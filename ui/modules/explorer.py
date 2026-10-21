@@ -1,26 +1,34 @@
+import itertools
+import json
 from datetime import date
-from typing import Dict, List, Optional
+from typing import Any, Dict, Optional
 
-import matplotlib
+import numpy as np
+import pandas as pd
+from shiny import module, reactive, render, req, ui
 
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import pandas as pd  # noqa: E402
-from shiny import module, reactive, render, req, ui  # noqa: E402
-
-from i18n import t, table_title  # noqa: E402
-from schema import Labels, attribute_lists, linked_ids  # noqa: E402
-from state import State, keep  # noqa: E402
+import charts
+import queries
+from i18n import t, table_title
+from schema import Labels, attribute_lists
+from state import State, encode_view, keep
 
 DEFAULT_START: date = date(2000, 1, 1)
+DEFAULT_BASE_YEAR: int = 2015
+MODES = ("absolute", "index", "change")
+_loads = itertools.count(1)
 
 
 @module.ui
 def explorer_ui():
     return ui.layout_sidebar(
-        ui.sidebar(ui.output_ui("controls"), width=320),
-        ui.output_ui("hint"),
-        ui.output_plot("chart", height="380px"),
+        ui.sidebar(ui.output_ui("controls"), ui.output_ui("views"), width=340),
+        ui.navset_card_underline(
+            ui.nav_panel(ui.output_text("tab_time", inline=True), ui.output_ui("hint"), ui.output_plot("chart", height="400px"), value="time"),
+            ui.nav_panel(ui.output_text("tab_scatter", inline=True), ui.output_ui("scatter_controls"), ui.output_plot("scatter", height="420px"), value="scatter"),
+            id="tab",
+            footer=ui.output_ui("chart_tools"),
+        ),
         ui.layout_columns(
             ui.card(ui.output_data_frame("values_grid"), ui.output_ui("download_button")),
             ui.output_ui("details"),
@@ -31,97 +39,137 @@ def explorer_ui():
 
 @module.server
 def explorer_server(input, output, session, state: State):
+    # a selection to apply, from another page, a saved view or remembered settings: (number, config)
+    applied: reactive.Value[Optional[tuple]] = reactive.value(None)
+    used_request = {"number": None}
+    # values of the last render, for inputs the browser has not reported back yet
+    rendered: Dict[str, Any] = {}
+
+    @reactive.effect
+    def _open_request():
+        request = state.request_for("explorer")
+        if not request:
+            return
+        config = dict(request.get("config") or {})
+        if "countries" in request:
+            config["countries"] = [str(c) for c in request["countries"]]
+        applied.set((next(_loads), config))
+        if config.get("tab") in ("time", "scatter"):
+            ui.update_navset("tab", selected=config["tab"])
 
     @reactive.calc
     def labels() -> Labels:
         state.version()
-        db = state.db()
-        req(db)
-        return Labels(db, state.lang())
+        req(state.db())
+        return Labels(state.db(), state.lang())
 
     @reactive.calc
     def indicators() -> pd.DataFrame:
         state.version()
-        db = state.db()
-        req(db)
-        return db.current("indikatoren")
+        req(state.db())
+        return queries.indicators(state.db())
+
+    def indicator_choices(lang: str) -> Dict[str, Dict[str, str]]:
+        grouped: Dict[str, Dict[str, str]] = {}
+        for row in indicators().to_dict("records"):
+            grouped.setdefault(row[f"thema_{lang}"] or "—", {})[str(row["indikatoren_id"])] = row[f"name_{lang}"]
+        return {k: dict(sorted(v.items(), key=lambda i: i[1])) for k, v in sorted(grouped.items())}
 
     @render.ui
     def controls():
         lang = state.lang()
         lbl = labels()
+        request = applied()
+        use_config = request is not None and request[0] != used_request["number"]
+        config = request[1] if use_config else {}
+        if use_config:
+            used_request["number"] = request[0]
 
-        # indicators grouped by topic
-        grouped: Dict[str, Dict[str, str]] = {}
-        for _, row in indicators().iterrows():
-            topic = lbl.label("themen", row["themen_id"])
-            grouped.setdefault(topic, {})[str(int(row["indikatoren_id"]))] = row[f"name_{lang}"]
-        grouped = {k: dict(sorted(v.items(), key=lambda i: i[1])) for k, v in sorted(grouped.items())}
+        def value(name: str, default: Any = None) -> Any:
+            if name in config:
+                result = config[name]
+            elif name in input:
+                result = keep(input, name, default)
+            else:
+                result = rendered.get(name, default)
+            if isinstance(result, tuple):
+                # stored settings come back as tuples; selectize only takes a list as several values
+                result = list(result)
+            rendered[name] = result
+            return result
 
-        start, end = keep(input, "period", (DEFAULT_START, date.today()))
-
+        period = value("period", (DEFAULT_START, date.today()))
+        modes = {m: t(f"mode_{m}", lang) for m in MODES}
         return ui.TagList(
-            ui.input_selectize(
-                "indicator", t("indicator", lang), grouped, selected=keep(input, "indicator"), width="100%"
-            ),
-            ui.input_selectize(
-                "countries",
-                t("countries", lang),
-                lbl.choices("laender"),
-                selected=keep(input, "countries", []),
-                multiple=True,
-                width="100%",
-            ),
+            ui.input_selectize("indicator", t("indicator", lang), indicator_choices(lang), selected=value("indicator"), width="100%"),
+            ui.input_selectize("countries", t("countries", lang), lbl.choices("laender"), selected=value("countries", []), multiple=True, width="100%"),
             ui.div(
-                ui.input_selectize(
-                    "group", t("country_group", lang), lbl.choices("laendergruppen"), width="100%"
-                ),
+                ui.input_selectize("group", t("country_group", lang), lbl.choices("laendergruppen"), width="100%"),
                 ui.input_action_button("add_group", t("add_group", lang), class_="btn-sm btn-outline-secondary mb-3"),
             ),
-            ui.input_date_range(
-                "period",
-                t("date_range", lang),
-                start=start,
-                end=end,
-                separator=t("date_separator", lang),
-                width="100%",
-            ),
+            ui.input_date_range("period", t("date_range", lang), start=period[0], end=period[1], separator=t("date_separator", lang), width="100%"),
+            ui.input_selectize("breakdown", t("breakdown", lang), {"": t("all", lang), **lbl.choices("ugl_werte")}, selected=value("breakdown", ""), width="100%"),
+            ui.input_radio_buttons("mode", t("display", lang), modes, selected=value("mode", "absolute")),
+            ui.input_numeric("base_year", t("base_year", lang), value=value("base_year", DEFAULT_BASE_YEAR), min=1900, max=2100, step=1, width="100%"),
             ui.input_selectize(
-                "breakdown",
-                t("breakdown", lang),
-                {"": t("all", lang), **lbl.choices("ugl_werte")},
-                selected=keep(input, "breakdown", ""),
-                width="100%",
+                "averages", t("group_lines", lang), lbl.choices("laendergruppen"),
+                selected=value("averages", []), multiple=True, width="100%",
             ),
         )
+
+    def config_now() -> Dict[str, Any]:
+        start, end = input.period()
+        return {
+            "indicator": input.indicator(),
+            "countries": list(input.countries() or []),
+            "period": [str(start), str(end)],
+            "breakdown": input.breakdown() or "",
+            "mode": input.mode(),
+            "base_year": input.base_year(),
+            "averages": list(input.averages() or []),
+            "tab": input.tab(),
+            "x_indicator": keep(input, "x_indicator", None),
+            "scatter_year": keep(input, "scatter_year", None),
+        }
+
+    @reactive.effect
+    def _remember_config():
+        try:
+            state.explorer_config.set(config_now())
+        except Exception:
+            pass  # controls not rendered yet
 
     @reactive.effect
     @reactive.event(input.add_group)
     def _add_group():
         req(input.group())
-        zo = state.db().current("laendergruppen_zo")
-        members = zo[zo["laendergruppen_id"] == int(input.group())]["laender_id"]
-        selected = list(input.countries() or []) + [str(int(m)) for m in members]
+        members = queries.group_members(state.db(), int(input.group()))
+        selected = list(input.countries() or []) + [str(m) for m in members]
         ui.update_selectize("countries", selected=list(dict.fromkeys(selected)))
 
     # data
 
-    @reactive.calc
-    def indicator() -> Optional[pd.Series]:
-        if not input.indicator():
+    def indicator_row(id_) -> Optional[pd.Series]:
+        if not id_:
             return None
         df = indicators()
-        match = df[df["indikatoren_id"] == int(input.indicator())]
+        match = df[df["indikatoren_id"] == int(id_)]
         return None if match.empty else match.iloc[0]
 
     @reactive.calc
+    def indicator() -> Optional[pd.Series]:
+        return indicator_row(input.indicator())
+
     def unit() -> str:
         row = indicator()
-        if row is None:
-            return ""
-        units = state.db().current("einheiten")
-        match = units[units["einheiten_id"] == row["einheiten_id"]]
-        return "" if match.empty else str(match.iloc[0][f"symbol_{state.lang()}"])
+        return "" if row is None else (row[f"einheit_{state.lang()}"] or "")
+
+    def filter_breakdown(df: pd.DataFrame) -> pd.DataFrame:
+        if not input.breakdown() or df.empty:
+            return df
+        links = queries.links_for(state.db(), list(df["daten_id"]))["ugl"]
+        wanted = int(input.breakdown())
+        return df[[wanted in links.get(int(i), []) for i in df["daten_id"]]]
 
     @reactive.calc
     def values() -> pd.DataFrame:
@@ -129,25 +177,68 @@ def explorer_server(input, output, session, state: State):
         countries = [int(c) for c in input.countries() or []]
         req(indicator() is not None, countries)
         start, end = input.period()
-        sql = f"""
-            SELECT d.daten_id, d.laender_id, d.datum, d.wert, d.berechnet
-            FROM view_daten_aktuell d
-            WHERE d.indikatoren_id = %s
-            AND d.laender_id IN ({", ".join(["%s"] * len(countries))})
-            AND d.datum BETWEEN %s AND %s
-        """
-        params: List[object] = [int(input.indicator()), *countries, start, end]
-        if input.breakdown():
-            sql += """
-            AND EXISTS (
-                SELECT 1 FROM view_ugl_zo_aktuell z
-                WHERE z.daten_id = d.daten_id AND z.untergliederungswerte_id = %s
-            )"""
-            params.append(int(input.breakdown()))
-        df = state.db().fetch_df(sql + " ORDER BY d.laender_id, d.datum;", params)
+        df = queries.values(state.db(), [int(input.indicator())], countries, start.year, end.year)
+        df = filter_breakdown(df)
         df["land"] = [labels().label("laender", i) for i in df["laender_id"]]
         df["wert"] = df["wert"].round(int(indicator()["dezimalstellen"]))
         return df
+
+    @reactive.calc
+    def averages() -> pd.DataFrame:
+        """Unweighted mean over the members of each chosen group that reported, per year."""
+        groups = [int(g) for g in input.averages() or []]
+        empty = pd.DataFrame(columns=["land", "jahr", "datum", "wert"])
+        if not groups or indicator() is None:
+            return empty
+        start, end = input.period()
+        memberships = queries.memberships(state.db())
+        df = queries.values(state.db(), [int(input.indicator())], first_year=start.year, last_year=end.year)
+        parts = []
+        for group in groups:
+            members = memberships[memberships["laendergruppen_id"] == group]["laender_id"]
+            own = df[df["laender_id"].isin(members)]
+            mean = own.groupby(["jahr", "datum"], as_index=False)["wert"].mean()
+            mean["land"] = f"Ø {labels().label('laendergruppen', group)}"
+            parts.append(mean)
+        return pd.concat(parts, ignore_index=True) if parts else empty
+
+    def transform(df: pd.DataFrame) -> pd.DataFrame:
+        """Adds the column `shown` for the chosen display mode."""
+        df = df.sort_values(["land", "jahr"]).copy()
+        mode = input.mode()
+        if mode == "index":
+            base_year = int(input.base_year() or DEFAULT_BASE_YEAR)
+            base = df[df["jahr"] == base_year].set_index("land")["wert"]
+            df["shown"] = df["wert"] / df["land"].map(base) * 100
+        elif mode == "change":
+            previous = df.groupby("land")["wert"].shift(1)
+            consecutive = df.groupby("land")["jahr"].shift(1) == df["jahr"] - 1
+            df["shown"] = np.where(consecutive, (df["wert"] - previous) / previous.abs() * 100, np.nan)
+        else:
+            df["shown"] = df["wert"]
+        return df
+
+    def y_label() -> str:
+        lang = state.lang()
+        if input.mode() == "index":
+            return t("index_label", lang, int(input.base_year() or DEFAULT_BASE_YEAR))
+        if input.mode() == "change":
+            return t("change_label", lang)
+        return unit()
+
+    def citation() -> str:
+        df = values()
+        return queries.citation(state.db(), list(df["daten_id"]), state.lang()) if not df.empty else ""
+
+    # time series
+
+    @render.text
+    def tab_time():
+        return t("tab_time", state.lang())
+
+    @render.text
+    def tab_scatter():
+        return t("tab_scatter", state.lang())
 
     @render.ui
     def hint():
@@ -158,38 +249,124 @@ def explorer_server(input, output, session, state: State):
             return ui.p(t("no_data", lang), class_="text-muted")
         return None
 
-    @render.plot
-    def chart():
+    def time_figure(with_source: bool):
         df = values()
         req(not df.empty)
+        lines = transform(pd.concat([df, averages()], ignore_index=True))
+        series = {
+            name: (group["datum"], group["shown"])
+            for name, group in lines.groupby("land", sort=False)
+            if group["shown"].notna().any()
+        }
+        dashed = set(averages()["land"])
+        title = indicator()[f"name_{state.lang()}"]
+        return charts.line_chart(series, title, y_label(), state.lang(), citation() if with_source else None, dashed)
+
+    @render.plot
+    def chart():
+        return time_figure(with_source=False)
+
+    # relationship of two indicators
+
+    @render.ui
+    def scatter_controls():
         lang = state.lang()
-        fig, ax = plt.subplots()
-        for country, group in df.groupby("land"):
-            ax.plot(group["datum"], group["wert"], marker="o", label=country)
-        ax.set_title(indicator()[f"name_{lang}"])
-        ax.set_ylabel(unit())
-        ax.grid(alpha=0.3)
-        ax.legend()
-        fig.autofmt_xdate()
-        return fig
+        request = applied()
+        config = request[1] if request else {}
+        x_default = keep(input, "x_indicator", None) or config.get("x_indicator")
+        year_default = keep(input, "scatter_year", None) or config.get("scatter_year")
+        years = [str(y) for y in range(date.today().year - 1, 1999, -1)]
+        return ui.layout_columns(
+            ui.input_selectize("x_indicator", t("x_indicator", lang), indicator_choices(lang), selected=x_default, width="100%"),
+            ui.input_select("scatter_year", t("year", lang), years, selected=year_default or str(date.today().year - 3), width="100%"),
+        )
+
+    @reactive.calc
+    def scatter_data() -> pd.DataFrame:
+        state.version()
+        x_row, y_row = indicator_row(input.x_indicator()), indicator()
+        req(x_row is not None, y_row is not None, input.scatter_year())
+        year = int(input.scatter_year())
+        countries = [int(c) for c in input.countries() or []] or None
+        df = queries.values(state.db(), [int(x_row["indikatoren_id"]), int(y_row["indikatoren_id"])], countries, year, year)
+        table = df.pivot_table(index="laender_id", columns="indikatoren_id", values="wert").dropna()
+        req(not table.empty and len(table.columns) == 2)
+        return pd.DataFrame(
+            {
+                "land": [labels().label("laender", i) for i in table.index],
+                "x": table[int(x_row["indikatoren_id"])].values,
+                "y": table[int(y_row["indikatoren_id"])].values,
+            }
+        )
+
+    def scatter_figure(with_source: bool):
+        lang = state.lang()
+        df = scatter_data()
+        x_row, y_row = indicator_row(input.x_indicator()), indicator()
+        x_label = f"{x_row[f'name_{lang}']} ({x_row[f'einheit_{lang}']})"
+        y_label_ = f"{y_row[f'name_{lang}']} ({y_row[f'einheit_{lang}']})"
+        title = f"{y_row[f'name_{lang}']} / {x_row[f'name_{lang}']} {input.scatter_year()}"
+        return charts.scatter_chart(df["x"], df["y"], df["land"], x_label, y_label_, title, lang, citation() if with_source else None)
+
+    @render.plot
+    def scatter():
+        return scatter_figure(with_source=False)
+
+    # downloads and citation (#18, #19)
+
+    @render.ui
+    def chart_tools():
+        lang = state.lang()
+        req(indicator() is not None and input.countries())
+        return ui.div(
+            ui.div(
+                ui.download_button("png", "PNG", class_="btn-sm btn-outline-secondary"),
+                ui.download_button("svg", "SVG", class_="btn-sm btn-outline-secondary"),
+                ui.input_action_button("copy_citation", t("copy_citation", lang), class_="btn-sm btn-outline-secondary"),
+                class_="d-flex gap-2 mb-2",
+            ),
+            ui.div(citation(), class_="small text-muted"),
+        )
+
+    def figure_for_tab(with_source: bool):
+        return scatter_figure(with_source) if input.tab() == "scatter" else time_figure(with_source)
+
+    @render.download(filename=lambda: f"intstat2_{date.today().isoformat()}.png")
+    def png():
+        yield charts.figure_bytes(figure_for_tab(True), "png")
+
+    @render.download(filename=lambda: f"intstat2_{date.today().isoformat()}.svg")
+    def svg():
+        yield charts.figure_bytes(figure_for_tab(True), "svg")
+
+    @reactive.effect
+    @reactive.event(input.copy_citation)
+    async def _copy_citation():
+        await session.send_custom_message("copy-text", citation())
+        ui.notification_show(t("copied", state.lang()), type="message", duration=3)
+
+    # table, details, CSV
 
     def table_frame() -> pd.DataFrame:
         lang = state.lang()
-        df = values()
+        df = transform(values())
         value_title = f"{t('value', lang)} ({unit()})" if unit() else t("value", lang)
-        return pd.DataFrame(
+        frame = pd.DataFrame(
             {
                 "ID": df["daten_id"].astype(int),
                 t("country", lang): df["land"],
-                t("date", lang): df["datum"].astype(str),
+                t("year", lang): df["jahr"].astype(int),
                 value_title: df["wert"],
                 t("calculated", lang): ["✓" if b else "" for b in df["berechnet"]],
             }
         )
+        if input.mode() != "absolute":
+            frame[y_label()] = df["shown"].round(1).values
+        return frame
 
     @render.data_frame
     def values_grid():
-        return render.DataGrid(table_frame(), selection_mode="row", width="100%", height="300px")
+        return render.DataGrid(table_frame(), selection_mode="row", width="100%", height="300px", filters=True)
 
     @render.ui
     def download_button():
@@ -211,10 +388,78 @@ def explorer_server(input, output, session, state: State):
             body = [ui.p(t("details_hint", lang), class_="text-muted mb-0")]
         else:
             daten_id = int(selected.iloc[0, 0])
+            links = queries.links_for(state.db(), [daten_id])
             body = []
             for alist in attribute_lists("daten"):
-                names = sorted(labels().label(alist.references, i) for i in linked_ids(state.db(), alist, daten_id))
-                body.append(
-                    ui.div(ui.strong(table_title(alist.name, lang)), ": ", ", ".join(names) or "—", class_="mb-1")
-                )
+                names = sorted(labels().label(alist.references, i) for i in links[alist.name].get(daten_id, []))
+                body.append(ui.div(ui.strong(table_title(alist.name, lang)), ": ", ", ".join(names) or "—", class_="mb-1"))
         return ui.card(ui.card_header(t("details", lang)), *body)
+
+    # saved views (#9): kept in the browser with the other settings, shared as links that carry the view
+
+    @render.ui
+    def views():
+        lang = state.lang()
+        choices = {"": "—", **{name: name for name in sorted(state.saved_views(), key=str.lower)}}
+        return ui.TagList(
+            ui.hr(),
+            ui.h6(t("saved_views", lang)),
+            ui.input_selectize("view", None, choices, width="100%"),
+            ui.div(
+                ui.input_action_button("copy_link", t("copy_link", lang), class_="btn-sm btn-outline-secondary"),
+                ui.input_action_button("delete_view", t("delete", lang), class_="btn-sm btn-outline-danger"),
+                class_="d-flex gap-2 mb-3",
+            ),
+            ui.input_text("view_name", t("view_name", lang), width="100%"),
+            ui.input_action_button("save_view", t("save_view", lang), class_="btn-sm btn-primary"),
+            ui.p(t("views_local_hint", lang), class_="small text-muted mt-2"),
+        )
+
+    def selected_view() -> Optional[Dict[str, Any]]:
+        return state.saved_views().get(input.view()) if input.view() else None
+
+    @reactive.effect
+    @reactive.event(input.view)
+    def _load_view():
+        config = selected_view()
+        if config is None:
+            return
+        applied.set((next(_loads), config))
+        if config.get("tab") in ("time", "scatter"):
+            ui.update_navset("tab", selected=config["tab"])
+
+    @reactive.effect
+    @reactive.event(input.save_view)
+    def _save_view():
+        lang = state.lang()
+        name = (input.view_name() or "").strip()
+        if not name:
+            ui.notification_show(t("required", lang, t("view_name", lang)), type="warning")
+            return
+        # through JSON, so dates and tuples are stored the way they come back from the browser
+        config = json.loads(json.dumps(config_now(), default=str))
+        state.saved_views.set({**state.saved_views(), name: config})
+        ui.notification_show(t("view_saved", lang, name), type="message")
+
+    @reactive.effect
+    @reactive.event(input.delete_view)
+    def _delete_view():
+        if selected_view() is None:
+            ui.notification_show(t("choose_view_first", state.lang()), type="warning")
+            return
+        views = dict(state.saved_views())
+        views.pop(input.view(), None)
+        state.saved_views.set(views)
+
+    @reactive.effect
+    @reactive.event(input.copy_link)
+    async def _copy_link():
+        config = selected_view()
+        if config is None:
+            ui.notification_show(t("choose_view_first", state.lang()), type="warning")
+            return
+        c = session.clientdata
+        port = f":{c.url_port()}" if c.url_port() else ""
+        link = f"{c.url_protocol()}//{c.url_hostname()}{port}{c.url_pathname()}?ansicht={encode_view(config)}"
+        await session.send_custom_message("copy-text", link)
+        ui.notification_show(t("link_copied", state.lang(), link), type="message", duration=8)

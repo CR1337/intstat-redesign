@@ -5,6 +5,20 @@ from i18n import t
 from state import State
 
 
+# MySQL error numbers
+ACCESS_DENIED: int = 1045
+ACCOUNT_LOCKED: int = 3118
+
+
+def _login_error(error: Exception, lang: str) -> str:
+    number = getattr(error, "errno", None)
+    if number == ACCESS_DENIED:
+        return t("login_wrong", lang)
+    if number == ACCOUNT_LOCKED:
+        return t("login_locked", lang)
+    return t("login_failed", lang, error_message(error))
+
+
 @module.server
 def login_server(input, output, session, state: State):
     failure = reactive.value("")
@@ -37,7 +51,7 @@ def login_server(input, output, session, state: State):
         try:
             db = Database(input.user(), input.password())
         except Exception as e:
-            failure.set(t("login_failed", state.lang(), error_message(e)))
+            failure.set(_login_error(e, state.lang()))
             return
         failure.set("")
         ui.modal_remove()

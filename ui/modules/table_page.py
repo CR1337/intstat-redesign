@@ -4,7 +4,7 @@ from typing import Dict, List, Optional, Set
 import pandas as pd
 from shiny import module, reactive, render, req, ui
 
-from db import error_message
+from messages import friendly
 from display import table_frame
 from forms import form_fields, read_form, row_values
 from i18n import t, table_title
@@ -16,6 +16,7 @@ from schema import (
     attribute_lists,
     blocking_references,
     id_column,
+    restore_deleted,
     linked_ids,
     table_groups,
     zo_args,
@@ -23,6 +24,7 @@ from schema import (
 from state import State, keep
 
 DEFAULT_TABLE: str = "daten"
+FOCUS_STYLE = {"background-color": "rgba(13, 110, 253, 0.12)", "font-weight": "600"}
 
 
 @module.ui
@@ -39,6 +41,8 @@ def table_page_ui():
 def table_page_server(input, output, session, state: State):
     # id of the row being edited, None while adding a new row
     editing: reactive.Value[Optional[int]] = reactive.value(None)
+    # table asked for by another page; used when the controls render for the first time
+    requested_table: reactive.Value[Optional[str]] = reactive.value(None)
 
     # controls
 
@@ -55,7 +59,10 @@ def table_page_server(input, output, session, state: State):
             "deleted": t("mode_deleted", lang),
         }
         return ui.TagList(
-            ui.input_select("table", t("table", lang), choices, selected=keep(input, "table", DEFAULT_TABLE)),
+            ui.input_select(
+                "table", t("table", lang), choices,
+                selected=keep(input, "table", None) or requested_table.get() or DEFAULT_TABLE,
+            ),
             ui.input_radio_buttons("mode", t("mode", lang), modes, selected=keep(input, "mode", "current")),
             ui.input_date("as_of_date", t("as_of_date", lang), value=keep(input, "as_of_date", date.today())),
         )
@@ -106,6 +113,8 @@ def table_page_server(input, output, session, state: State):
             ]
         elif table() in READ_ONLY_TABLES:
             buttons = [ui.span(t("read_only_table", lang), class_="text-muted small")]
+        elif input.mode() == "deleted" and state.db().can_write:
+            buttons = [ui.input_action_button("restore", t("restore", lang), class_="btn-outline-primary btn-sm")]
         return ui.div(
             ui.div(
                 ui.h4(table_title(table(), lang), class_="mb-0"),
@@ -115,23 +124,42 @@ def table_page_server(input, output, session, state: State):
             class_="d-flex justify-content-between align-items-end mb-2 gap-3",
         )
 
+    # a row asked for by another page (e.g. the search): shown first, highlighted and used
+    # like a selected row until the user selects another one; (table, id)
+    focused: reactive.Value[Optional[tuple]] = reactive.value(None)
+
+    def focused_id() -> Optional[int]:
+        current = focused()
+        return current[1] if current and current[0] == input.table() and input.mode() == "current" else None
+
+    def ordered_rows() -> pd.DataFrame:
+        df = rows()
+        id_ = focused_id()
+        if id_ is None:
+            return df
+        is_focused = df[id_column(table())] == id_
+        return pd.concat([df[is_focused], df[~is_focused]])
+
     @render.data_frame
     def grid():
         db = state.db()
         req(db)
         frame = table_frame(
-            db, table(), rows(), labels(), state.lang(), with_links=input.mode() == "current"
+            db, table(), ordered_rows(), labels(), state.lang(), with_links=input.mode() == "current"
         )
-        return render.DataGrid(frame, selection_mode="row", filters=True, width="100%", height="55vh")
+        styles = [{"rows": [0], "style": FOCUS_STYLE}] if focused_id() is not None else None
+        return render.DataGrid(
+            frame, selection_mode="row", filters=True, width="100%", height="55vh", styles=styles
+        )
 
     @reactive.calc
     def selected_id() -> Optional[int]:
         try:
             selected = grid.data_view(selected=True)
         except Exception:
-            return None
+            selected = None
         if selected is None or len(selected) == 0:
-            return None
+            return focused_id()
         return int(selected.iloc[0, 0])
 
     def selected_row() -> Optional[pd.Series]:
@@ -142,7 +170,22 @@ def table_page_server(input, output, session, state: State):
         match = df[df[id_column(table())] == id_]
         return None if match.empty else match.iloc[0]
 
-    history_server("history", state, table, selected_id, labels)
+    def keep_focus(id_: Optional[int]) -> None:
+        """Keep showing a row (and its history) after it was saved or restored."""
+        focused.set((table(), int(id_)) if id_ is not None else None)
+
+    history_server("history", state, table, selected_id, labels, keep_focus)
+
+    @reactive.effect
+    def _open_request():
+        """Requests from other pages, e.g. {"table": "quellen", "row": 3}."""
+        request = state.request_for("tables")
+        if not request:
+            return
+        requested_table.set(request["table"])
+        ui.update_select("table", selected=request["table"])
+        ui.update_radio_buttons("mode", selected="current")
+        focused.set((request["table"], request.get("row")) if request.get("row") is not None else None)
 
     # add / edit
 
@@ -208,12 +251,13 @@ def table_page_server(input, output, session, state: State):
                     changed = True
             changed = save_links(id_, result.linked) or changed
         except Exception as e:
-            ui.notification_show(t("error", lang, error_message(e)), type="error", duration=10)
+            ui.notification_show(friendly(e, lang), type="error", duration=10)
             state.changed()
             return
 
         ui.modal_remove()
         ui.notification_show(t("saved", lang) if changed else t("no_changes", lang), type="message")
+        keep_focus(id_)
         state.changed()
 
     def save_links(main_id: int, wanted: Dict[str, Set[int]]) -> bool:
@@ -275,7 +319,27 @@ def table_page_server(input, output, session, state: State):
                     db.call_proc(f"delete_from_{alist.zo_table}", [zo_id])
             db.call_proc(f"delete_from_{table()}", [id_])
         except Exception as e:
-            ui.notification_show(t("error", lang, error_message(e)), type="error", duration=10)
+            ui.notification_show(friendly(e, lang), type="error", duration=10)
         else:
             ui.notification_show(t("deleted", lang), type="message")
+        state.changed()
+
+    # restore (#15)
+
+    @reactive.effect
+    @reactive.event(input.restore)
+    def _restore():
+        lang = state.lang()
+        id_ = selected_id()
+        if id_ is None:
+            ui.notification_show(t("select_row_first", lang), type="warning")
+            return
+        try:
+            new_id, links = restore_deleted(state.db(), table(), id_)
+        except Exception as e:
+            ui.notification_show(friendly(e, lang), type="error", duration=10)
+            return
+        ui.notification_show(t("restored_as_new", lang, new_id, links), type="message")
+        ui.update_radio_buttons("mode", selected="current")
+        keep_focus(new_id)
         state.changed()

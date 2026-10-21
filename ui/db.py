@@ -26,11 +26,16 @@ class Database:
             database=DATABASE,
             autocommit=True,
         )
-        self.can_write = self._detect_write_permission()
-
-    def _detect_write_permission(self) -> bool:
         grants = [row[0] for row in self._execute("SHOW GRANTS;")]
-        return any("ALL PRIVILEGES" in g or "EXECUTE" in g for g in grants)
+        self.can_write = any("ALL PRIVILEGES" in g or "EXECUTE" in g for g in grants)
+        # may manage other users: needs CREATE USER, which none of the roles in users.json has (e.g. root)
+        self.is_admin = any("CREATE USER" in g or ("ALL PRIVILEGES ON *.*" in g) for g in grants)
+        if self.is_admin:
+            self.role = "admin"
+        elif any("ALL PRIVILEGES" in g for g in grants):
+            self.role = "super"
+        else:
+            self.role = "write" if self.can_write else "read"
 
     def _execute(self, sql: str, params: Optional[Sequence[Any]] = None) -> List[tuple]:
         self.connection.ping(reconnect=True)
@@ -40,6 +45,18 @@ class Database:
             return cursor.fetchall()
         finally:
             cursor.close()
+
+    def execute(self, sql: str, params: Optional[Sequence[Any]] = None) -> None:
+        """A statement without a result, e.g. CREATE USER (only for administrators)."""
+        self.connection.ping(reconnect=True)
+        cursor = self.connection.cursor()
+        try:
+            cursor.execute(sql, params)
+        finally:
+            cursor.close()
+
+    def rows(self, sql: str, params: Optional[Sequence[Any]] = None) -> List[tuple]:
+        return self._execute(sql, params)
 
     def fetch_df(self, sql: str, params: Optional[Sequence[Any]] = None) -> pd.DataFrame:
         self.connection.ping(reconnect=True)

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Dict, List, Optional, Set
+from typing import Any, Dict, List, Mapping, Optional, Set
 
 import pandas as pd
 
@@ -18,6 +18,12 @@ LABEL_COLUMNS: List[str] = ["name_{lang}", "name", "symbol_{lang}", "kuerzel"]
 # only used when there is no name to follow, e.g. a country without names
 FALLBACK_LABEL_COLUMNS: List[str] = ["iso3"]
 LABEL_SEPARATOR: str = " · "
+
+
+def _period(value: Any) -> str:
+    """Annual values are stored on 31 December and shown as the year."""
+    value = pd.Timestamp(value)
+    return str(value.year) if (value.month, value.day) == (12, 31) else value.strftime("%Y-%m-%d")
 
 
 def table_groups() -> Dict[str, List[str]]:
@@ -105,46 +111,44 @@ class Labels:
         return self.of(table).get(int(id_), f"#{int(id_)}")
 
     def _resolve(self, table: str) -> Dict[int, str]:
-        definition = DEFINITIONS[table]
         df = self.db.current(table)
-        ids = [int(i) for i in df[id_column(table)]]
+        return {int(row[id_column(table)]): self.row_label(table, row) for row in df.to_dict("records")}
+
+    def row_label(self, table: str, row: Mapping[str, Any]) -> str:
+        """Label of one row, also for rows that are no longer current (e.g. in the change history)."""
+        definition = DEFINITIONS[table]
         columns = [c["name"] for c in definition["columns"]]
 
-        # 1. a name-like column
+        # 1. a name-like column; a code with its description, e.g. "v – Vorläufiger Wert"
+        if "kuerzel" in columns and "bezeichnung" in columns:
+            return f"{row['kuerzel']} – {row['bezeichnung']}"
         for candidate in LABEL_COLUMNS:
             candidate = candidate.format(lang=self.lang)
             if candidate in columns:
-                return dict(zip(ids, df[candidate].astype(str)))
+                return str(row[candidate])
 
         # 2. a foreign key in the current language, e.g. laender -> laendernamen_de
         for fk in definition["foreign_keys"]:
             if fk["name"].endswith(f"_{self.lang}") and fk["references"] not in self._visiting:
-                return {
-                    i: self.label(fk["references"], v)
-                    for i, v in zip(ids, df[fk_column(fk)])
-                }
+                return self.label(fk["references"], row[fk_column(fk)])
 
         for candidate in FALLBACK_LABEL_COLUMNS:
             if candidate in columns:
-                return dict(zip(ids, df[candidate].astype(str)))
+                return str(row[candidate])
 
-        # 3. the required foreign keys, plus the date if there is one
+        # 3. the required foreign keys, plus the year or date if there is one
         parts = [
             fk for fk in definition["foreign_keys"]
             if fk["not_null"] and fk["references"] not in self._visiting
         ]
         if parts:
-            result = {}
-            for row_index, i in enumerate(ids):
-                row = df.iloc[row_index]
-                text = [self.label(fk["references"], row[fk_column(fk)]) for fk in parts]
-                if "datum" in columns:
-                    text.append(str(row["datum"]))
-                result[i] = LABEL_SEPARATOR.join(text)
-            return result
+            text = [self.label(fk["references"], row[fk_column(fk)]) for fk in parts]
+            if "datum" in columns and row["datum"] is not None:
+                text.append(_period(row["datum"]))
+            return LABEL_SEPARATOR.join(text)
 
         # 4. just the id
-        return {i: f"#{i}" for i in ids}
+        return f"#{int(row[id_column(table)])}"
 
     def choices(self, table: str) -> Dict[str, str]:
         """Options for a selectize input: id (as string) -> label, sorted by label."""
@@ -179,3 +183,48 @@ def blocking_references(db: Database, table: str, id_: int) -> List[str]:
             if count:
                 result.append(f"{other} ({count})")
     return result
+
+
+# links deleted at most this long before or after their main row count as deleted together with it
+LINKED_DELETE_WINDOW_SECONDS: int = 10
+
+
+def restore_version(db: Database, table: str, id_: int, version: pd.Series) -> None:
+    """Write an older version of a current row again as its newest version (through update_<t>)."""
+    from forms import row_values
+
+    db.call_proc(f"update_{table}", [id_] + row_values(table, version))
+
+
+def restore_deleted(db: Database, table: str, id_: int) -> tuple[int, int]:
+    """Recreate a deleted row from its last active version, with the m:n links deleted together with it.
+
+    The procedures can't revive a deleted id, so the row comes back under a new id.
+    Returns the new id and the number of restored links.
+    """
+    from forms import row_values
+
+    history = db.history(table, id_)
+    if history.empty or bool(history.iloc[-1]["ist_aktiv"]):
+        raise ValueError(f"{table} {id_} is not deleted")
+    deleted_at = pd.Timestamp(history.iloc[-1]["gueltig_seit"])
+    last_active = history[history["ist_aktiv"].astype(bool)].iloc[-1]
+    new_id = int(db.call_proc(f"insert_into_{table}", row_values(table, last_active) + [0])[-1])
+
+    restored = 0
+    window = pd.Timedelta(seconds=LINKED_DELETE_WINDOW_SECONDS)
+    for alist in attribute_lists(table):
+        deleted_links = db.deleted(alist.zo_table)
+        deleted_links = deleted_links[deleted_links[alist.main_fk] == id_]
+        for row in deleted_links.to_dict("records"):
+            if abs(pd.Timestamp(row["gueltig_seit"]) - deleted_at) > window:
+                continue
+            links_history = db.history(alist.zo_table, int(row[id_column(alist.zo_table)]))
+            active = links_history[links_history["ist_aktiv"].astype(bool)]
+            if active.empty:
+                continue
+            link = active.iloc[-1].copy()
+            link[alist.main_fk] = new_id
+            db.call_proc(f"insert_into_{alist.zo_table}", row_values(alist.zo_table, link) + [0])
+            restored += 1
+    return new_id, restored

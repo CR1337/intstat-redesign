@@ -6,7 +6,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import pandas as pd
 
 from db import Database
-from i18n import field_title, t
+from i18n import field_title, t, table_title
 from schema import DEFINITIONS, Labels, attribute_lists, fk_column, id_column, is_hidden_for_language
 
 HIGHLIGHT_STYLE: Dict[str, str] = {"background-color": "rgba(255, 193, 7, 0.35)"}
@@ -66,7 +66,7 @@ def table_frame(
             names: Dict[int, List[str]] = {}
             for main_id, other_id in zip(zo[alist.main_fk], zo[alist.other_fk]):
                 names.setdefault(int(main_id), []).append(labels.label(alist.references, other_id))
-            out[field_title(alist.name, lang)] = [
+            out[table_title(alist.name, lang)] = [
                 ", ".join(sorted(names.get(int(i), []))) for i in df[id_column(table)]
             ]
 

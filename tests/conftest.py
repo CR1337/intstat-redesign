@@ -29,12 +29,25 @@ USED_RADNOM_VALUES_FILENAME: str = os.path.join("tests", "tmp", "used_random_val
 CREATED_IDS_FILENAME: str = os.path.join("tests", "tmp", "created_ids.json")
 
 
+def existing_texts() -> List[str]:
+    """Text values already in the database (e.g. ISO codes of loaded countries), so random ones avoid them."""
+    connection = mysql.connector.connect(**DATABASES[0])
+    values = set()
+    for definition in get_table_definitions():
+        for column in definition["columns"]:
+            if column["type"].startswith("VARCHAR"):
+                rows = fetch(connection, f"SELECT DISTINCT {column['name']} FROM view_{definition['table_name']}_aktuell;")
+                values.update(str(r[0]).lower() for r in rows if r[0] is not None)
+    connection.close()
+    return sorted(values)
+
+
 def pytest_sessionstart(session):
     used_random_values = {
         "INTEGER": [],
         "DATE": [],
         "DOUBLE": [],
-        "VARCHAR": [],
+        "VARCHAR": existing_texts(),
         "TINYINT UNSIGNED": []
     }
     with open(USED_RADNOM_VALUES_FILENAME, 'w') as f:

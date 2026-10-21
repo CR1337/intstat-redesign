@@ -7,7 +7,7 @@ from typing import Any, Dict, List, Optional, Set
 import pandas as pd
 from shiny import Inputs, ui
 
-from i18n import field_title, t
+from i18n import field_title, t, table_title
 from schema import DEFINITIONS, Labels, attribute_lists, fk_column
 
 
@@ -95,7 +95,7 @@ def form_fields(
         fields.append(
             ui.input_selectize(
                 alist_input_id(alist.name),
-                field_title(alist.name, lang),
+                table_title(alist.name, lang),
                 choices=labels.choices(alist.references),
                 selected=[str(i) for i in linked.get(alist.name, set())],
                 multiple=True,
