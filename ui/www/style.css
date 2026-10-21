@@ -1,0 +1,353 @@
+/* Corporate design: blue and red highlight a light page. The values repeat ui/colours.py; keep both in sync. */
+
+:root,
+[data-bs-theme="light"] {
+  color-scheme: light;
+
+  --cd-blue: #006298;
+  --cd-blue-rgb: 0, 98, 152;
+  --cd-blue-dark: #003B5B;
+  --cd-blue-hover: #004F7A;
+  --cd-blue-medium: #80B0CC;
+  --cd-blue-light: #CCE0EA;
+  --cd-blue-pale: #E6EFF5;
+  --cd-red: #EC4E60;
+  --cd-red-rgb: 236, 78, 96;
+  --cd-red-dark: #BD3E4D;
+  --cd-red-light: #FBDCDF;
+  --cd-gray: #999999;
+  --cd-gray-light: #EBEBEB;
+  --cd-gray-pale: #F5F5F5;
+  --cd-white: #FFFFFF;
+  --cd-black: #1E1E1E;
+  --cd-black-rgb: 30, 30, 30;
+  --cd-muted: #666666;
+  /* not part of the corporate design, only for "complete" / "saved" */
+  --cd-green: #00B288;
+
+  --bs-body-bg: var(--cd-white);
+  --bs-body-bg-rgb: 255, 255, 255;
+  --bs-body-color: var(--cd-black);
+  --bs-body-color-rgb: var(--cd-black-rgb);
+  --bs-emphasis-color: var(--cd-black);
+  --bs-emphasis-color-rgb: var(--cd-black-rgb);
+  --bs-secondary-color: var(--cd-muted);
+  --bs-tertiary-bg: var(--cd-gray-pale);
+  --bs-border-color: var(--cd-gray-light);
+
+  --bs-primary: var(--cd-blue);
+  --bs-primary-rgb: var(--cd-blue-rgb);
+  --bs-primary-text-emphasis: var(--cd-blue-dark);
+  --bs-primary-bg-subtle: var(--cd-blue-pale);
+  --bs-primary-border-subtle: var(--cd-blue-light);
+  --bs-danger: var(--cd-red);
+  --bs-danger-rgb: var(--cd-red-rgb);
+  --bs-danger-text-emphasis: var(--cd-red-dark);
+  --bs-danger-bg-subtle: var(--cd-red-light);
+  --bs-danger-border-subtle: var(--cd-red);
+  --bs-secondary: var(--cd-gray);
+  --bs-secondary-rgb: 153, 153, 153;
+  --bs-info: var(--cd-blue);
+  --bs-info-rgb: var(--cd-blue-rgb);
+  --bs-info-text-emphasis: var(--cd-blue-dark);
+  --bs-info-bg-subtle: var(--cd-blue-pale);
+  --bs-info-border-subtle: var(--cd-blue-light);
+  /* no yellow in the corporate design: warnings are red on a pale background */
+  --bs-warning: var(--cd-red);
+  --bs-warning-rgb: var(--cd-red-rgb);
+  --bs-warning-text-emphasis: var(--cd-red-dark);
+  --bs-warning-bg-subtle: var(--cd-white);
+  --bs-warning-border-subtle: var(--cd-red);
+  --bs-success: var(--cd-blue);
+  --bs-success-rgb: var(--cd-blue-rgb);
+  --bs-success-text-emphasis: var(--cd-blue-dark);
+  --bs-success-bg-subtle: var(--cd-blue-pale);
+  --bs-success-border-subtle: var(--cd-blue-light);
+
+  --bs-link-color: var(--cd-blue);
+  --bs-link-color-rgb: var(--cd-blue-rgb);
+  --bs-link-hover-color: var(--cd-blue-dark);
+  --bs-link-hover-color-rgb: 0, 59, 91;
+  --bs-focus-ring-color: rgba(var(--cd-blue-rgb), 0.25);
+
+  --shiny-spinner-color: var(--cd-blue);
+  --shiny-pulse-background: linear-gradient(120deg, transparent, var(--cd-blue), var(--cd-red), transparent);
+}
+
+body {
+  background-color: var(--cd-white);
+  color: var(--cd-black);
+}
+
+.text-muted,
+.text-body-secondary {
+  color: var(--cd-muted) !important;
+}
+
+.text-danger {
+  color: var(--cd-red-dark) !important;
+}
+
+.text-success {
+  color: var(--cd-blue) !important;
+}
+
+/* navigation: white bar with a blue rule, the active page underlined in red */
+
+.navbar {
+  background-color: var(--cd-white) !important;
+  border-bottom: 3px solid var(--cd-blue) !important;
+  --bs-navbar-color: var(--cd-black);
+  --bs-navbar-hover-color: var(--cd-blue);
+  --bs-navbar-active-color: var(--cd-blue);
+}
+
+.navbar .navbar-brand {
+  color: var(--cd-blue);
+  font-weight: 700;
+}
+
+.navbar .nav-link.active,
+.navbar .nav-item.show > .nav-link {
+  color: var(--cd-blue);
+  box-shadow: inset 0 -3px 0 var(--cd-red);
+}
+
+.dropdown-menu {
+  --bs-dropdown-link-hover-bg: var(--cd-blue-pale);
+  --bs-dropdown-link-hover-color: var(--cd-black);
+  --bs-dropdown-link-active-bg: var(--cd-blue);
+  --bs-dropdown-link-active-color: var(--cd-white);
+}
+
+.nav-tabs,
+.nav-pills,
+.nav-underline {
+  --bs-nav-link-color: var(--cd-black);
+  --bs-nav-link-hover-color: var(--cd-blue);
+  --bs-nav-tabs-link-active-color: var(--cd-blue);
+  --bs-nav-pills-link-active-bg: var(--cd-blue);
+  --bs-nav-underline-link-active-color: var(--cd-blue);
+}
+
+.nav-tabs .nav-link.active {
+  border-top: 3px solid var(--cd-red);
+}
+
+/* buttons */
+
+/* Shiny gives every button btn-default, so this comes first and the coloured classes below win */
+.btn-outline-secondary,
+.btn-default {
+  --bs-btn-color: var(--cd-black);
+  --bs-btn-bg: var(--cd-white);
+  --bs-btn-border-color: var(--cd-gray);
+  --bs-btn-hover-bg: var(--cd-blue-pale);
+  --bs-btn-hover-border-color: var(--cd-blue);
+  --bs-btn-hover-color: var(--cd-blue-dark);
+  --bs-btn-active-bg: var(--cd-blue-light);
+  --bs-btn-active-border-color: var(--cd-blue);
+  --bs-btn-active-color: var(--cd-blue-dark);
+  --bs-btn-focus-shadow-rgb: var(--cd-blue-rgb);
+}
+
+.btn-primary {
+  --bs-btn-bg: var(--cd-blue);
+  --bs-btn-border-color: var(--cd-blue);
+  --bs-btn-color: var(--cd-white);
+  --bs-btn-hover-bg: var(--cd-blue-hover);
+  --bs-btn-hover-border-color: var(--cd-blue-hover);
+  --bs-btn-hover-color: var(--cd-white);
+  --bs-btn-active-bg: var(--cd-blue-dark);
+  --bs-btn-active-border-color: var(--cd-blue-dark);
+  --bs-btn-disabled-bg: var(--cd-blue-medium);
+  --bs-btn-disabled-border-color: var(--cd-blue-medium);
+  --bs-btn-focus-shadow-rgb: var(--cd-blue-rgb);
+}
+
+.btn-outline-primary {
+  --bs-btn-color: var(--cd-blue);
+  --bs-btn-border-color: var(--cd-blue);
+  --bs-btn-hover-bg: var(--cd-blue);
+  --bs-btn-hover-border-color: var(--cd-blue);
+  --bs-btn-hover-color: var(--cd-white);
+  --bs-btn-active-bg: var(--cd-blue-dark);
+  --bs-btn-active-border-color: var(--cd-blue-dark);
+  --bs-btn-active-color: var(--cd-white);
+  --bs-btn-disabled-color: var(--cd-blue-medium);
+  --bs-btn-disabled-border-color: var(--cd-blue-medium);
+  --bs-btn-focus-shadow-rgb: var(--cd-blue-rgb);
+}
+
+.btn-danger {
+  --bs-btn-bg: var(--cd-red);
+  --bs-btn-border-color: var(--cd-red);
+  --bs-btn-color: var(--cd-white);
+  --bs-btn-hover-bg: var(--cd-red-dark);
+  --bs-btn-hover-border-color: var(--cd-red-dark);
+  --bs-btn-hover-color: var(--cd-white);
+  --bs-btn-active-bg: var(--cd-red-dark);
+  --bs-btn-active-border-color: var(--cd-red-dark);
+  --bs-btn-focus-shadow-rgb: var(--cd-red-rgb);
+  font-weight: 600;
+}
+
+.btn-outline-danger {
+  --bs-btn-color: var(--cd-red-dark);
+  --bs-btn-border-color: var(--cd-red);
+  --bs-btn-hover-bg: var(--cd-red);
+  --bs-btn-hover-border-color: var(--cd-red);
+  --bs-btn-hover-color: var(--cd-white);
+  --bs-btn-active-bg: var(--cd-red-dark);
+  --bs-btn-active-border-color: var(--cd-red-dark);
+  --bs-btn-active-color: var(--cd-white);
+  --bs-btn-focus-shadow-rgb: var(--cd-red-rgb);
+}
+
+/* inputs */
+
+.form-control:focus,
+.form-select:focus,
+.selectize-input.focus {
+  border-color: var(--cd-blue-medium) !important;
+  box-shadow: 0 0 0 0.25rem rgba(var(--cd-blue-rgb), 0.25) !important;
+}
+
+.form-check-input:checked {
+  background-color: var(--cd-blue);
+  border-color: var(--cd-blue);
+}
+
+.form-check-input:focus {
+  border-color: var(--cd-blue-medium);
+  box-shadow: 0 0 0 0.25rem rgba(var(--cd-blue-rgb), 0.25);
+}
+
+.selectize-dropdown .active:not(.selected) {
+  background-color: var(--cd-blue-pale);
+  color: var(--cd-black);
+}
+
+.selectize-dropdown .selected {
+  background-color: var(--cd-blue);
+  color: var(--cd-white);
+}
+
+.selectize-control.multi .selectize-input > div {
+  background-color: var(--cd-blue-pale);
+  color: var(--cd-blue-dark);
+  border: 1px solid var(--cd-blue-light);
+}
+
+.selectize-control.multi .selectize-input > div.active {
+  background-color: var(--cd-blue);
+  color: var(--cd-white);
+}
+
+.irs--shiny .irs-bar {
+  background: var(--cd-blue);
+  border-top-color: var(--cd-blue);
+  border-bottom-color: var(--cd-blue);
+}
+
+.irs--shiny .irs-from,
+.irs--shiny .irs-to,
+.irs--shiny .irs-single {
+  background-color: var(--cd-blue);
+  color: var(--cd-white);
+}
+
+.irs--shiny .irs-from:before,
+.irs--shiny .irs-to:before,
+.irs--shiny .irs-single:before {
+  border-top-color: var(--cd-blue);
+}
+
+.irs--shiny .irs-handle {
+  border-color: var(--cd-blue);
+}
+
+.datepicker table tr td.active,
+.datepicker table tr td.active:hover,
+.datepicker table tr td.active.active,
+.datepicker table tr td span.active,
+.datepicker table tr td span.active:hover {
+  background-color: var(--cd-blue) !important;
+  background-image: none !important;
+  border-color: var(--cd-blue) !important;
+  color: var(--cd-white) !important;
+}
+
+.datepicker table tr td.today {
+  background-color: var(--cd-red-light) !important;
+  background-image: none !important;
+}
+
+.progress {
+  --bs-progress-bar-bg: var(--cd-blue);
+}
+
+/* data grids */
+
+html shiny-data-frame {
+  --shiny-datagrid-grid-header-bgcolor: var(--cd-gray-pale);
+  --shiny-datagrid-grid-body-selected-bgcolor: var(--cd-blue-light);
+  --shiny-datagrid-grid-body-selected-color: var(--cd-black);
+  --shiny-datagrid-grid-gridlines-color: var(--cd-gray-light);
+  --shiny-datagrid-grid-header-gridlines-color: var(--cd-gray-light);
+}
+
+/* cards and key figures */
+
+.card {
+  --bs-card-cap-bg: var(--cd-gray-pale);
+  --bs-card-border-color: var(--cd-gray-light);
+}
+
+.bslib-value-box {
+  border-top: 3px solid var(--cd-blue) !important;
+}
+
+.bslib-value-box .value-box-value {
+  color: var(--cd-blue);
+}
+
+.badge.text-bg-light {
+  background-color: var(--cd-blue-pale) !important;
+  color: var(--cd-blue-dark) !important;
+}
+
+/* notifications */
+
+.shiny-notification {
+  background-color: var(--cd-white);
+  color: var(--cd-black);
+  border: 1px solid var(--cd-gray-light);
+  border-left: 5px solid var(--cd-gray);
+  opacity: 1;
+}
+
+.shiny-notification-message {
+  border-left-color: var(--cd-blue);
+}
+
+.shiny-notification-warning {
+  border-left-color: var(--cd-red);
+}
+
+.shiny-notification-error {
+  background-color: var(--cd-red-light);
+  border-left-color: var(--cd-red);
+}
+
+.shiny-notification .progress-bar {
+  background-color: var(--cd-blue);
+}
+
+a {
+  color: var(--cd-blue);
+}
+
+a:hover {
+  color: var(--cd-blue-dark);
+}

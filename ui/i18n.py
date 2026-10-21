@@ -168,7 +168,7 @@ TEXTS: Dict[str, Tuple[str, str]] = {
     "check_no_licence": ("Ohne Lizenz", "Without licence"),
     "check_provisional": ("Lange vorläufig", "Provisional for a long time"),
     "check_decimals": ("Zu viele Nachkommastellen", "Too many decimal places"),
-    "start_due_line": ("{} {}: {} der Länder gemeldet", "{} {}: {} of countries reported"),
+    "start_due_line": ("{}: {} der Länder haben {} gemeldet", "{}: {} of countries have reported {}"),
     # citation
     "citation_sources": ("Quelle: {}", "Source: {}"),
     "citation_licences": ("Lizenz: {}", "Licence: {}"),
@@ -302,9 +302,12 @@ TEXTS: Dict[str, Tuple[str, str]] = {
     "available": ("vorhanden", "available"),
     "missing": ("fehlt", "missing"),
     "status_hint": (
-        "Grün: mindestens {} % der Länder haben das Jahr {} gemeldet. Gelb: teilweise. Rot: deutlich im Rückstand.",
-        "Green: at least {} % of countries have reported the year {}. Yellow: partly. Red: well behind.",
+        "Vollständig: mindestens {} % der Länder haben das Jahr {} gemeldet. Teilweise: einige fehlen noch. Im Rückstand: deutlich zu wenige.",
+        "Complete: at least {} % of countries have reported the year {}. Partly: some are still missing. Behind: far too few.",
     ),
+    "light_green": ("vollständig", "complete"),
+    "light_yellow": ("teilweise", "partly"),
+    "light_red": ("im Rückstand", "behind"),
     "topic": ("Thema", "Topic"),
     "latest_year": ("Neuestes Jahr", "Latest year"),
     "reported_latest": ("gemeldet (neuestes Jahr)", "reported (latest year)"),

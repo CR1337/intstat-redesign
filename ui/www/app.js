@@ -1,5 +1,8 @@
 // Browser-side helpers: remembered settings, menu visibility per role, copying text.
 (function () {
+  // the corporate design is light only, whatever the system prefers
+  document.documentElement.setAttribute("data-bs-theme", "light");
+
   const SETTINGS_KEY = "intstat2-settings";
 
   function loadSettings() {

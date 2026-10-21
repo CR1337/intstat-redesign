@@ -8,12 +8,12 @@ import queries
 from formatting import number, percent, timestamp
 from i18n import t
 from make import ORDERED_TABLE_NAMES
+from modules.quality_pages import traffic_light
 from schema import Labels
 from state import State
 
 MY_CHANGES_DAYS: int = 30
 MY_CHANGES_COUNT: int = 8
-LIGHTS = {"green": "🟢", "yellow": "🟡", "red": "🔴"}
 
 
 @module.ui
@@ -90,14 +90,17 @@ def start_server(input, output, session, state: State):
         due_list = ui.tags.ul(
             *[
                 ui.tags.li(
+                    traffic_light(row["light"]),
+                    " ",
                     t(
-                        "start_due_line", lang, LIGHTS[row["light"]], names.get(row["indikatoren_id"], ""),
-                        row["expected_year"], percent(row["share_expected"] * 100, lang, 0, signed=False),
+                        "start_due_line", lang, names.get(row["indikatoren_id"], ""),
+                        percent(row["share_expected"] * 100, lang, 0, signed=False), row["expected_year"],
                     ),
                     class_="mb-1",
                 )
                 for row in due.to_dict("records")
-            ]
+            ],
+            class_="list-unstyled",
         ) if not due.empty else ui.p(t("start_all_current", lang), class_="text-success")
 
         def card(title, body, target):

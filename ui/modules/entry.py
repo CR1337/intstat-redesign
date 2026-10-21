@@ -4,6 +4,7 @@ from typing import Dict, List
 import pandas as pd
 from shiny import module, reactive, render, req, ui
 
+import colours
 import queries
 from formatting import missing, number, parse_number, percent
 from i18n import t
@@ -12,7 +13,7 @@ from quality import DEFAULT_JUMP_PERCENT, DEFAULT_JUMP_POINTS, rate_indicators
 from schema import Labels
 from state import State, keep
 
-JUMP_STYLE = {"background-color": "rgba(255, 193, 7, 0.35)"}
+JUMP_STYLE = colours.cell_background(colours.RED_LIGHT)
 # columns of the grid, in this order; only "value" and "footnotes" can be edited
 COLUMNS = ("country", "previous", "value", "change", "footnotes")
 

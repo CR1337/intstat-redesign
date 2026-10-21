@@ -16,17 +16,37 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 from matplotlib.backends.backend_pdf import PdfPages  # noqa: E402
 from matplotlib.collections import PatchCollection  # noqa: E402
-from matplotlib.colors import ListedColormap  # noqa: E402
+from matplotlib.colors import LinearSegmentedColormap, ListedColormap  # noqa: E402
 from matplotlib.figure import Figure  # noqa: E402
 from matplotlib.patches import Polygon  # noqa: E402
 from matplotlib.ticker import FuncFormatter  # noqa: E402
 
+import colours  # noqa: E402
 from formatting import day, number  # noqa: E402
 
 COUNTRY_SHAPES: str = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "countries.geojson")
-MISSING_COLOUR: str = "#dddddd"
-COLOUR_MAP: str = "viridis"
+MISSING_COLOUR: str = colours.MISSING
+COLOUR_MAP = LinearSegmentedColormap.from_list("corporate", colours.SCALE)
 SCATTER_LABEL_LIMIT: int = 25
+
+plt.rcParams.update(
+    {
+        "figure.facecolor": colours.WHITE,
+        "axes.facecolor": colours.WHITE,
+        "savefig.facecolor": colours.WHITE,
+        "text.color": colours.BLACK,
+        "axes.labelcolor": colours.BLACK,
+        "axes.titlecolor": colours.BLACK,
+        "axes.edgecolor": colours.GRAY,
+        "xtick.color": colours.BLACK,
+        "ytick.color": colours.BLACK,
+        "grid.color": colours.GRAY,
+        "axes.prop_cycle": matplotlib.cycler(color=colours.SERIES),
+        "legend.frameon": False,
+        "axes.spines.top": False,
+        "axes.spines.right": False,
+    }
+)
 
 
 def _number_axis(axis, lang: str) -> None:
@@ -35,7 +55,7 @@ def _number_axis(axis, lang: str) -> None:
 
 def _source_line(fig: Figure, text: Optional[str]) -> None:
     if text:
-        fig.text(0.01, 0.01, text, fontsize=7, color="#555555", ha="left", va="bottom", wrap=True)
+        fig.text(0.01, 0.01, text, fontsize=7, color=colours.TEXT_MUTED, ha="left", va="bottom", wrap=True)
 
 
 def line_chart(
@@ -49,11 +69,15 @@ def line_chart(
     """One line per series name; series in `dashed` (e.g. group averages) are dashed."""
     dashed = set(dashed)
     fig, ax = plt.subplots(figsize=(10, 4.6))
-    for name, (x, y) in series.items():
+    for i, (name, (x, y)) in enumerate(series.items()):
+        colour = colours.SERIES[i % len(colours.SERIES)]
         if name in dashed:
-            ax.plot(x, y, linestyle="--", linewidth=2, label=name)
+            ax.plot(x, y, linestyle="--", linewidth=2, color=colour, label=name)
         else:
-            ax.plot(x, y, marker="o", markersize=3, label=name)
+            # once the colours repeat, marker and line style still tell the lines apart
+            repeat = i // len(colours.SERIES)
+            ax.plot(x, y, marker=colours.MARKERS[repeat % len(colours.MARKERS)], markersize=3.5,
+                    linestyle=":" if repeat else "-", color=colour, label=name)
     ax.set_title(title)
     ax.set_ylabel(y_label)
     _number_axis(ax.yaxis, lang)
@@ -71,7 +95,7 @@ def scatter_chart(
     x_label: str, y_label: str, title: str, lang: str, source: Optional[str] = None,
 ) -> Figure:
     fig, ax = plt.subplots(figsize=(10, 5))
-    ax.scatter(x, y, alpha=0.7)
+    ax.scatter(x, y, alpha=0.75, color=colours.BLUE, edgecolors=colours.WHITE, linewidths=0.5)
     x, y, names = list(x), list(y), list(names)
     labelled = range(len(names))
     if len(names) > SCATTER_LABEL_LIMIT:
@@ -114,12 +138,12 @@ def world_map(values: Dict[str, float], title: str, unit: str, lang: str, source
     known = [v for v in values.values() if v is not None and np.isfinite(v)]
     low, high = (min(known), max(known)) if known else (0, 1)
     norm = plt.Normalize(vmin=low, vmax=high if high > low else low + 1)
-    colours = plt.get_cmap(COLOUR_MAP)
+    scale = COLOUR_MAP
 
     patches, faces = [], []
     for iso3, rings in _shapes():
         value = values.get(iso3)
-        colour = colours(norm(value)) if value is not None and np.isfinite(value) else MISSING_COLOUR
+        colour = scale(norm(value)) if value is not None and np.isfinite(value) else MISSING_COLOUR
         for ring in rings:
             patches.append(Polygon(ring, closed=True))
             faces.append(colour)
@@ -130,7 +154,7 @@ def world_map(values: Dict[str, float], title: str, unit: str, lang: str, source
     ax.axis("off")
     ax.set_title(title)
 
-    mappable = plt.cm.ScalarMappable(norm=norm, cmap=colours)
+    mappable = plt.cm.ScalarMappable(norm=norm, cmap=scale)
     bar = fig.colorbar(mappable, ax=ax, fraction=0.025, pad=0.01)
     bar.set_label(unit)
     _number_axis(bar.ax.yaxis, lang)
@@ -143,13 +167,13 @@ def coverage_map(matrix: pd.DataFrame, row_names: Sequence[str], title: str, lab
     """Countries × years; dark where a value exists. `labels` = (legend text available, missing)."""
     height = max(3.0, 0.16 * len(row_names) + 1.2)
     fig, ax = plt.subplots(figsize=(11, height))
-    ax.imshow(matrix.values.astype(float), aspect="auto", cmap=ListedColormap(["#f3c5c5", "#2f6f9f"]),
+    ax.imshow(matrix.values.astype(float), aspect="auto", cmap=ListedColormap([colours.RED_LIGHT, colours.BLUE]),
               vmin=0, vmax=1, interpolation="nearest")
     ax.set_yticks(range(len(row_names)), labels=row_names, fontsize=7)
     ax.set_xticks(range(len(matrix.columns)), labels=[str(c) for c in matrix.columns], fontsize=7, rotation=90)
     ax.set_title(title)
     ax.tick_params(length=0)
-    handles = [plt.Rectangle((0, 0), 1, 1, color="#2f6f9f"), plt.Rectangle((0, 0), 1, 1, color="#f3c5c5")]
+    handles = [plt.Rectangle((0, 0), 1, 1, color=colours.BLUE), plt.Rectangle((0, 0), 1, 1, color=colours.RED_LIGHT)]
     ax.legend(handles, labels, loc="upper left", bbox_to_anchor=(1.0, 1.0), fontsize=8)
     fig.tight_layout()
     return fig
@@ -176,8 +200,8 @@ def sparkline(values: Sequence[float], width: int = 110, height: int = 26) -> st
     last_x, last_y = points.split(" ")[-1].split(",")
     return (
         f'<svg width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img">'
-        f'<polyline points="{points}" fill="none" stroke="#2f6f9f" stroke-width="1.5"/>'
-        f'<circle cx="{last_x}" cy="{last_y}" r="2" fill="#2f6f9f"/></svg>'
+        f'<polyline points="{points}" fill="none" stroke="{colours.BLUE}" stroke-width="1.5"/>'
+        f'<circle cx="{last_x}" cy="{last_y}" r="2" fill="{colours.RED}"/></svg>'
     )
 
 
@@ -198,7 +222,7 @@ def factsheet_pdf(
     with PdfPages(buffer) as pdf:
         fig = plt.figure(figsize=(8.27, 11.69))  # A4
         fig.text(0.06, 0.95, title, fontsize=20, weight="bold")
-        fig.text(0.06, 0.925, subtitle, fontsize=10, color="#444444")
+        fig.text(0.06, 0.925, subtitle, fontsize=10, color=colours.TEXT_MUTED)
         ax = fig.add_axes((0.06, 0.08, 0.88, 0.82))
         ax.axis("off")
         cells = [[str(row[h]) for h in headings] for row in rows]
@@ -207,11 +231,11 @@ def factsheet_pdf(
         table.set_fontsize(7.5)
         table.scale(1, 1.35)
         for (r, _), cell in table.get_celld().items():
-            cell.set_edgecolor("#dddddd")
+            cell.set_edgecolor(colours.GRAY_LIGHT)
             if r == 0:
                 cell.set_text_props(weight="bold")
-                cell.set_facecolor("#eef3f8")
-        fig.text(0.06, 0.03, footer, fontsize=7, color="#555555")
+                cell.set_facecolor(colours.BLUE_PALE)
+        fig.text(0.06, 0.03, footer, fontsize=7, color=colours.TEXT_MUTED)
         pdf.savefig(fig)
         plt.close(fig)
 
@@ -223,12 +247,12 @@ def factsheet_pdf(
                     ax.axis("off")
                     continue
                 x, y = series[name]
-                ax.plot(x, y, color="#2f6f9f")
+                ax.plot(x, y, color=colours.BLUE)
                 ax.set_title(name, fontsize=8)
                 ax.tick_params(labelsize=6)
                 ax.grid(alpha=0.3)
             fig.suptitle(title, fontsize=12)
-            fig.text(0.06, 0.015, footer, fontsize=7, color="#555555")
+            fig.text(0.06, 0.015, footer, fontsize=7, color=colours.TEXT_MUTED)
             fig.tight_layout(rect=(0, 0.03, 1, 0.97))
             pdf.savefig(fig)
             plt.close(fig)

@@ -11,12 +11,14 @@ from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 from shiny import module, reactive, render, req, ui
 
+import colours
 import queries
 from i18n import t
 from schema import Labels
 from state import State, keep
 
-HEADER_FILL = PatternFill("solid", fgColor="EEF3F8")
+HEADER_FILL = PatternFill("solid", fgColor=colours.excel(colours.BLUE_PALE))
+MUTED = colours.excel(colours.TEXT_MUTED)
 
 
 @module.ui
@@ -151,11 +153,11 @@ def _write_sheet(sheet, indicator: pd.Series, table: Dict[str, object], lang: st
     number_format = "#,##0" + ("." + "0" * decimals if decimals > 0 else "")
 
     sheet["A1"] = indicator[f"name_{lang}"]
-    sheet["A1"].font = Font(bold=True, size=14)
+    sheet["A1"].font = Font(bold=True, size=14, color=colours.excel(colours.BLUE))
     sheet["A2"] = f"{t('unit', lang)}: {indicator[f'einheit_{lang}']}"
     if indicator[f"beschreibung_{lang}"]:
         sheet["A3"] = indicator[f"beschreibung_{lang}"]
-        sheet["A3"].font = Font(italic=True, color="555555")
+        sheet["A3"].font = Font(italic=True, color=MUTED)
 
     header_row = 5
     sheet.cell(header_row, 1, table["row_title"])
@@ -187,7 +189,7 @@ def _write_sheet(sheet, indicator: pd.Series, table: Dict[str, object], lang: st
             sheet.cell(row, 1, text)
         row += 2
     # the citation ends with "Stand: <date>"
-    sheet.cell(row, 1, table["citation"]).font = Font(color="555555")
+    sheet.cell(row, 1, table["citation"]).font = Font(color=MUTED)
 
     sheet.column_dimensions["A"].width = 28
     for j in range(2, len(pivot.columns) + 2):

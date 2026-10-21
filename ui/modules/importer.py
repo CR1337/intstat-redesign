@@ -3,6 +3,7 @@ from typing import Dict, List, Optional
 import pandas as pd
 from shiny import module, reactive, render, req, ui
 
+import colours
 import importing
 import queries
 from formatting import missing, number
@@ -13,9 +14,9 @@ from schema import Labels
 from state import State, keep
 
 STATUS_STYLES = {
-    "new": {"background-color": "rgba(25, 135, 84, 0.15)"},
-    "changed": {"background-color": "rgba(13, 110, 253, 0.15)"},
-    "error": {"background-color": "rgba(220, 53, 69, 0.18)"},
+    "new": colours.cell_background(colours.BLUE_PALE),
+    "changed": colours.cell_background(colours.BLUE_LIGHT),
+    "error": colours.cell_background(colours.RED_LIGHT),
 }
 
 

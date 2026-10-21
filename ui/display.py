@@ -5,11 +5,12 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import pandas as pd
 
+import colours
 from db import Database
 from i18n import field_title, t, table_title
 from schema import DEFINITIONS, Labels, attribute_lists, fk_column, id_column, is_hidden_for_language
 
-HIGHLIGHT_STYLE: Dict[str, str] = {"background-color": "rgba(255, 193, 7, 0.35)"}
+HIGHLIGHT_STYLE: Dict[str, str] = colours.cell_background(colours.BLUE_LIGHT)
 
 
 @dataclass

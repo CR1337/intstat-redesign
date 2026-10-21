@@ -98,7 +98,7 @@ app_ui = ui.page_navbar(
     title="Intstat2",
     id="nav",
     fillable=False,
-    header=ui.tags.script(src="app.js"),
+    header=ui.TagList(ui.tags.link(rel="stylesheet", href="style.css"), ui.tags.script(src="app.js")),
 )
 
 

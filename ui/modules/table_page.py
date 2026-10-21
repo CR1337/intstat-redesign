@@ -4,6 +4,7 @@ from typing import Dict, List, Optional, Set
 import pandas as pd
 from shiny import module, reactive, render, req, ui
 
+import colours
 from messages import friendly
 from display import table_frame
 from forms import form_fields, read_form, row_values
@@ -24,7 +25,7 @@ from schema import (
 from state import State, keep
 
 DEFAULT_TABLE: str = "daten"
-FOCUS_STYLE = {"background-color": "rgba(13, 110, 253, 0.12)", "font-weight": "600"}
+FOCUS_STYLE = {**colours.cell_background(colours.BLUE_PALE), "font-weight": "600"}
 
 
 @module.ui

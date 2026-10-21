@@ -6,6 +6,7 @@ import pandas as pd
 from shiny import module, reactive, render, req, ui
 
 import charts
+import colours
 import quality
 import queries
 from formatting import number, percent
@@ -13,7 +14,12 @@ from i18n import t
 from schema import Labels
 from state import State, keep
 
-LIGHTS = {"green": "🟢", "yellow": "🟡", "red": "🔴"}
+# a dot in the corporate colours; emoji would come in the colours of the viewer's system font
+LIGHT_SYMBOL = "●"
+
+
+def traffic_light(light: str) -> ui.Tag:
+    return ui.span(LIGHT_SYMBOL, style=f"color: {colours.TRAFFIC_LIGHTS[light]}; font-size: 1.25em; line-height: 1")
 
 
 def _indicator_choices(indicators: pd.DataFrame, lang: str) -> Dict[str, Dict[str, str]]:
@@ -281,7 +287,10 @@ def status_server(input, output, session, state: State):
         df = table()
         frame = pd.DataFrame(
             {
-                t("light", lang): [LIGHTS[light] for light in df["light"]],
+                t("light", lang): [
+                    ui.span(traffic_light(light), " ", t(f"light_{light}", lang))
+                    for light in df["light"]
+                ],
                 t("indicator", lang): df["name"],
                 t("topic", lang): df["topic"],
                 t("latest_year", lang): df["latest_year"],
