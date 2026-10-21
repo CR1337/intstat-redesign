@@ -1,0 +1,57 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project
+
+Intstat2: a redesign of the Destatis international statistics database (MySQL 8.0). The schema is declared in JSON, and `make.py` generates the full database (tables, views, triggers, stored procedures, users), Pydantic models and the German documentation from Jinja2 templates. Identifiers, comments, documentation and error messages are in German.
+
+## Commands
+
+Run everything from the repo root (all paths are relative). The Python venv is `.venv`, and dependencies are in `requirements.txt`.
+
+- `bin/make` (`python3 make.py`): regenerates `container/init.sql`, `ui/models.py` and `doc/documentation.md`.
+- `bin/pipeline`: full cycle. It picks the arch-specific compose file (`docker-compose.yml.amd64`/`.arm64` → `docker-compose.yml`), stops and removes the old container, builds, regenerates the SQL and runs `docker compose up`.
+- `bin/stop`, `bin/remove`, `bin/run-interactive`, `bin/check-running`: container helpers (the container is named `mysql-test-container`, on port 3306).
+- `bin/test` (`python3 -m pytest -v tests/`): needs the container running with a freshly loaded `init.sql`.
+- Single test file: `python3 -m pytest -v tests/test_procedure_insert.py`
+- Single table: `python3 -m pytest -v tests/ -k kontinente`. Tests are parametrized over every table definition, and the table name is part of the test id.
+
+`init.sql` is only run by MySQL's entrypoint on first container creation. After changing the schema or templates, the container must be recreated (`bin/pipeline`), not just restarted.
+
+## Architecture
+
+### Generation pipeline (`make.py`)
+- **Schema source:** `database_definition/tables/<name>.json`. Each file has `table_name`, `description`, `columns` (name/type/not_null/default/description), `foreign_keys` (name/references/not_null/min_1/diagram_description), `unique_sets`, `attribute_lists` (m:n relations via a `*_zo` link table) and `is_zo`.
+- **Users:** `database_definition/users/users.json` (privilege levels `read`, `write`, `super`).
+- **SQL templates:** `templates/sql/<statement_type>/<scope>/*.jinja2`.
+  - Statement types are emitted in the fixed order of `ORDERED_CREATE_STATEMENT_TYPES` (database → users → functions → tables → foreign_keys → indices → views → triggers → procedures).
+  - The scope decides how often a template is rendered:
+    - `per_db`: once, with all tables and users
+    - `per_table`: once per table
+    - `per_fk`: once per foreign key
+    - `per_column`: once per column and FK column
+  - To add generated SQL, drop a template into the right directory; no code change is needed. Rendered statements containing `DO 1;` are dropped, so a template can opt out for a given table by rendering that.
+- **Table order:** `ORDERED_TABLE_NAMES` in `make.py` sets the table order (FK dependency order). A new table JSON must also be added there.
+- **Other outputs:** `templates/py/models.py.jinja2` produces `ui/models.py`. `templates/documentation/NN_*.md[.jinja2]` are concatenated in filename order into `doc/documentation.md`, and `diagram.mermaid.jinja2` produces the ER diagram.
+- **Generated files:** do not hand-edit `container/init.sql`, `doc/documentation.md` or `ui/models.py`; change the JSON or templates instead.
+
+### Database semantics (enforced by generated SQL)
+- **Versioning (SCD type 2 style):**
+  - Every `tab_<name>` has `gueltig_seit` (TIMESTAMP(6)), `ist_aktiv`, `ersteller_nutzer_id` and `<name>_id`. The PK is `(<name>_id, gueltig_seit)`.
+  - Rows are never modified. An update inserts a new version, and a delete inserts a tombstone with `ist_aktiv = 0`.
+- **Views:** `view_<name>_aktuell` gives the latest active version per id, and `view_<name>_historie` gives the full history.
+- **Write path:** writes must go through the stored procedures `insert_into_<t>` (last OUT parameter is the new id), `update_value_<t>_<col>`, `delete_from_<t>` and the bulk insert.
+  - BEFORE INSERT/UPDATE/DELETE triggers reject direct DML.
+  - Inserts are only allowed while the procedure has put a row into the temporary table `__insert_allowed__`. The insert trigger also enforces `unique_sets` across different ids.
+- **User tracking:** procedures call `insert_current_nutzer()` to auto-register the current MySQL user in `tab_nutzer` and set `ersteller_nutzer_id`.
+- **Server config:** `container/my.cnf` sets `log_bin_trust_function_creators = 1`, which the generated functions need.
+
+### Tests (`tests/`)
+- Run against the live DB at `127.0.0.1:3306`, database `intstat2`, user `super`.
+- Test files run in a fixed order via `pytest-order` (`pytestmark = pytest.mark.order(n)`), and later tests depend on state from earlier ones.
+- `conftest.py` generates random values per SQL type and deduplicates them across the session through `tests/tmp/used_random_values.json`, so they don't collide with `unique_sets`.
+
+### Other
+- `fill_db.py` loads `database_definition/initial_data/*.csv` (`;`-separated, first column is a pseudo id) through the insert procedures. It is incomplete: foreign-key translation and table ordering are still TODO.
+- The UI experiments were removed so a new UI can be started from scratch. `make.py` still writes `ui/models.py`, so the `ui/` directory has to exist for `bin/make` to succeed.
