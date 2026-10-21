@@ -473,139 +473,139 @@ CREATE TABLE IF NOT EXISTS tab_lizenzen_zo (
 );
 
 ALTER TABLE tab_einheiten
-ADD CONSTRAINT fk_einheiten_einheiten_1bc5281087ca4d54940a  --  Optionale Referenz auf eine Basiseinheit, falls die Einheit abgeleitet ist.
+ADD CONSTRAINT fk_einheiten_einheiten_a5d8cbe9f0b34e43bfb6  --  Optionale Referenz auf eine Basiseinheit, falls die Einheit abgeleitet ist.
 FOREIGN KEY (basis_einheiten_id) REFERENCES tab_einheiten(einheiten_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
 ALTER TABLE tab_laendernamen
-ADD CONSTRAINT fk_laendernamen_laender_719e50ed9b2843d69aa0  --  Verweis auf das Land, dem der Name zugeordnet ist. (optional)
+ADD CONSTRAINT fk_laendernamen_laender_935718f432da4e40b7f6  --  Verweis auf das Land, dem der Name zugeordnet ist. (optional)
 FOREIGN KEY (laender_id) REFERENCES tab_laender(laender_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
 ALTER TABLE tab_indikatoren
-ADD CONSTRAINT fk_indikatoren_themen_4353c11b720a49ca91ff  --  Verweis auf das Thema, dem der Indikator zugeordnet ist.
+ADD CONSTRAINT fk_indikatoren_themen_34c5437791ed4f9a8a64  --  Verweis auf das Thema, dem der Indikator zugeordnet ist.
 FOREIGN KEY (themen_id) REFERENCES tab_themen(themen_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
 ALTER TABLE tab_indikatoren
-ADD CONSTRAINT fk_indikatoren_einheiten_22b11647446f400d906f  --  Verweis auf die Einheit, in der der Indikator gemessen wird.
+ADD CONSTRAINT fk_indikatoren_einheiten_e1427615af6f435c9fd0  --  Verweis auf die Einheit, in der der Indikator gemessen wird.
 FOREIGN KEY (einheiten_id) REFERENCES tab_einheiten(einheiten_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
 ALTER TABLE tab_laender
-ADD CONSTRAINT fk_laender_kontinente_ab0248f52c9748da91b3  --  Verweis auf den Kontinent, dem das Land zugeordnet ist.
+ADD CONSTRAINT fk_laender_kontinente_bbae1bbb0c0348f299e6  --  Verweis auf den Kontinent, dem das Land zugeordnet ist.
 FOREIGN KEY (kontinente_id) REFERENCES tab_kontinente(kontinente_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
 ALTER TABLE tab_laender
-ADD CONSTRAINT fk_laender_laendernamen_2ad9e16f3caf46d6bd0f  --  Verweis auf den deutschen Namen des Landes.
+ADD CONSTRAINT fk_laender_laendernamen_e99f378b958f48d29802  --  Verweis auf den deutschen Namen des Landes.
 FOREIGN KEY (laendernamen_de_id) REFERENCES tab_laendernamen(laendernamen_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
 ALTER TABLE tab_laender
-ADD CONSTRAINT fk_laender_laendernamen_c711ad83bb604199978c  --  Verweis auf den englischen Namen des Landes.
+ADD CONSTRAINT fk_laender_laendernamen_9bf8080e2e474b089b6b  --  Verweis auf den englischen Namen des Landes.
 FOREIGN KEY (laendernamen_en_id) REFERENCES tab_laendernamen(laendernamen_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
 ALTER TABLE tab_daten
-ADD CONSTRAINT fk_daten_laender_0658e65cea30449cb358  --  Verweis auf das Land, für das der Wert gilt.
+ADD CONSTRAINT fk_daten_laender_7e3230edb93548dfbabd  --  Verweis auf das Land, für das der Wert gilt.
 FOREIGN KEY (laender_id) REFERENCES tab_laender(laender_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
 ALTER TABLE tab_daten
-ADD CONSTRAINT fk_daten_indikatoren_8c5d3de2827a4c919b48  --  Verweis auf den Indikator, zu dem der Wert gehört.
+ADD CONSTRAINT fk_daten_indikatoren_b2f1703e7bca4111851c  --  Verweis auf den Indikator, zu dem der Wert gehört.
 FOREIGN KEY (indikatoren_id) REFERENCES tab_indikatoren(indikatoren_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
 ALTER TABLE tab_ugl_werte
-ADD CONSTRAINT fk_ugl_werte_ugl_30271a76e6e745bdb698  --  Optionalee Referenz auf die Untergliederung.
+ADD CONSTRAINT fk_ugl_werte_ugl_68aacb4cefdd4407b745  --  Optionalee Referenz auf die Untergliederung.
 FOREIGN KEY (untergliederungen_id) REFERENCES tab_ugl(ugl_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
 ALTER TABLE tab_ugl_werte
-ADD CONSTRAINT fk_ugl_werte_laender_915779871f2b4f198e62  --  Referenz auf ein Land.
+ADD CONSTRAINT fk_ugl_werte_laender_27568aa302f14f4abe15  --  Referenz auf ein Land.
 FOREIGN KEY (laender_id) REFERENCES tab_laender(laender_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
 ALTER TABLE tab_ugl_zo
-ADD CONSTRAINT fk_ugl_zo_ugl_werte_375f35cd5ae241d6b2fa  --  Verweis auf den zugeordneten Untergliederungswert.
+ADD CONSTRAINT fk_ugl_zo_ugl_werte_54f4db1d6a1f4ec99337  --  Verweis auf den zugeordneten Untergliederungswert.
 FOREIGN KEY (untergliederungswerte_id) REFERENCES tab_ugl_werte(ugl_werte_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
 ALTER TABLE tab_ugl_zo
-ADD CONSTRAINT fk_ugl_zo_daten_6d48e00bb7794d8db189  --  Verweis auf den zugeordneten Datenpunkt.
+ADD CONSTRAINT fk_ugl_zo_daten_326f66a91a664a1da20c  --  Verweis auf den zugeordneten Datenpunkt.
 FOREIGN KEY (daten_id) REFERENCES tab_daten(daten_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
 ALTER TABLE tab_laendergruppen_zo
-ADD CONSTRAINT fk_laendergruppen_zo_laender_a652bdcc632a4cd5bf65  --  Verweis auf das zugeordnete Land.
+ADD CONSTRAINT fk_laendergruppen_zo_laender_9d5d08730ea34bbba9ba  --  Verweis auf das zugeordnete Land.
 FOREIGN KEY (laender_id) REFERENCES tab_laender(laender_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
 ALTER TABLE tab_laendergruppen_zo
-ADD CONSTRAINT fk_laendergruppen_zo_laendergruppen_ece077deb31b448d8778  --  Verweis auf die zugeordnete Ländergruppe.
+ADD CONSTRAINT fk_laendergruppen_zo_laendergruppen_a8c71088d91543a38045  --  Verweis auf die zugeordnete Ländergruppe.
 FOREIGN KEY (laendergruppen_id) REFERENCES tab_laendergruppen(laendergruppen_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
 ALTER TABLE tab_metadaten_zo
-ADD CONSTRAINT fk_metadaten_zo_daten_97acecdd1a3749f78825  --  Verweis auf den zugeordneten Datenpunkt.
+ADD CONSTRAINT fk_metadaten_zo_daten_d6aac9b9c89e47fdbf84  --  Verweis auf den zugeordneten Datenpunkt.
 FOREIGN KEY (daten_id) REFERENCES tab_daten(daten_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
 ALTER TABLE tab_metadaten_zo
-ADD CONSTRAINT fk_metadaten_zo_metadaten_19800145794c495ea7ab  --  Verweis auf das zugeordnete Metadatum.
+ADD CONSTRAINT fk_metadaten_zo_metadaten_b6619d856f6f4d27b398  --  Verweis auf das zugeordnete Metadatum.
 FOREIGN KEY (metadaten_id) REFERENCES tab_metadaten(metadaten_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
 ALTER TABLE tab_quellen_zo
-ADD CONSTRAINT fk_quellen_zo_daten_c8a0109656ed4a6d9184  --  Verweis auf den zugeordneten Datenpunkt.
+ADD CONSTRAINT fk_quellen_zo_daten_99e23a1e14cc4cf1a55f  --  Verweis auf den zugeordneten Datenpunkt.
 FOREIGN KEY (daten_id) REFERENCES tab_daten(daten_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
 ALTER TABLE tab_quellen_zo
-ADD CONSTRAINT fk_quellen_zo_quellen_e4da087fc5c4420b8de1  --  Verweis auf die zugeordnete Quelle.
+ADD CONSTRAINT fk_quellen_zo_quellen_2e8434fd13d245f4ad47  --  Verweis auf die zugeordnete Quelle.
 FOREIGN KEY (quellen_id) REFERENCES tab_quellen(quellen_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
 ALTER TABLE tab_downloadquellen_zo
-ADD CONSTRAINT fk_downloadquellen_zo_daten_b9a9f8c5db6044c4b847  --  Verweis auf den zugeordneten Datenpunkt.
+ADD CONSTRAINT fk_downloadquellen_zo_daten_a57b9e3a9c1f40ea9e5f  --  Verweis auf den zugeordneten Datenpunkt.
 FOREIGN KEY (daten_id) REFERENCES tab_daten(daten_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
 ALTER TABLE tab_downloadquellen_zo
-ADD CONSTRAINT fk_downloadquellen_zo_quellen_2fc9af8dccec4904b1ff  --  Verweis auf die zugeordnete Download-Quelle.
+ADD CONSTRAINT fk_downloadquellen_zo_quellen_b49cc1f111c04110b93e  --  Verweis auf die zugeordnete Download-Quelle.
 FOREIGN KEY (quellen_id) REFERENCES tab_quellen(quellen_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
 ALTER TABLE tab_lizenzen_zo
-ADD CONSTRAINT fk_lizenzen_zo_daten_b82edbaa4a50414c9471  --  Verweis auf den zugeordneten Datenpunkt.
+ADD CONSTRAINT fk_lizenzen_zo_daten_bb1864d8bfb34bb89cc7  --  Verweis auf den zugeordneten Datenpunkt.
 FOREIGN KEY (daten_id) REFERENCES tab_daten(daten_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
 ALTER TABLE tab_lizenzen_zo
-ADD CONSTRAINT fk_lizenzen_zo_lizenzen_0eca2ff19a7b4716b13e  --  Verweis auf die zugeordnet Lizenz.
+ADD CONSTRAINT fk_lizenzen_zo_lizenzen_ebf964ad9f894c719c77  --  Verweis auf die zugeordnet Lizenz.
 FOREIGN KEY (lizenzen_id) REFERENCES tab_lizenzen(lizenzen_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
@@ -2345,6 +2345,1349 @@ BEGIN
         SET @__insert_allowed__ = NULL;
 
     END IF;
+END$$
+
+DELIMITER ;
+
+DELIMITER $$
+
+CREATE PROCEDURE update_nutzer(
+    IN nutzer_id_in INTEGER,
+    IN name_in VARCHAR(256)
+)
+BEGIN
+    DECLARE v_nutzer_id INTEGER;
+    DECLARE v_current_username VARCHAR(256);
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_nutzer_aktuell
+        WHERE nutzer_id = nutzer_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in nutzer!';
+    END IF;
+
+    CALL insert_current_nutzer();
+
+    SET v_current_username = get_aktuellen_nutzer_namen();
+    SET v_nutzer_id = (
+        SELECT nutzer_id
+        FROM view_nutzer_aktuell
+        WHERE name = v_current_username
+        LIMIT 1
+    );
+
+    SET @__insert_allowed__ = TRUE;
+
+    INSERT INTO tab_nutzer(
+        gueltig_seit,
+        ist_aktiv,
+        ersteller_nutzer_id,
+        name,
+        nutzer_id
+    ) VALUES (
+        CURRENT_TIMESTAMP(6),
+        TRUE,
+        v_nutzer_id,
+        name_in,
+        nutzer_id_in
+    );
+
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
+END$$
+
+DELIMITER ;
+
+DELIMITER $$
+
+CREATE PROCEDURE update_quellen(
+    IN quellen_id_in INTEGER,
+    IN name_de_in VARCHAR(256),
+    IN name_en_in VARCHAR(256),
+    IN name_kurz_de_in VARCHAR(16),
+    IN name_kurz_en_in VARCHAR(16),
+    IN url_in VARCHAR(512)
+)
+BEGIN
+    DECLARE v_nutzer_id INTEGER;
+    DECLARE v_current_username VARCHAR(256);
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_quellen_aktuell
+        WHERE quellen_id = quellen_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in quellen!';
+    END IF;
+
+    CALL insert_current_nutzer();
+
+    SET v_current_username = get_aktuellen_nutzer_namen();
+    SET v_nutzer_id = (
+        SELECT nutzer_id
+        FROM view_nutzer_aktuell
+        WHERE name = v_current_username
+        LIMIT 1
+    );
+
+    SET @__insert_allowed__ = TRUE;
+
+    INSERT INTO tab_quellen(
+        gueltig_seit,
+        ist_aktiv,
+        ersteller_nutzer_id,
+        name_de,
+        name_en,
+        name_kurz_de,
+        name_kurz_en,
+        url,
+        quellen_id
+    ) VALUES (
+        CURRENT_TIMESTAMP(6),
+        TRUE,
+        v_nutzer_id,
+        name_de_in,
+        name_en_in,
+        name_kurz_de_in,
+        name_kurz_en_in,
+        url_in,
+        quellen_id_in
+    );
+
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
+END$$
+
+DELIMITER ;
+
+DELIMITER $$
+
+CREATE PROCEDURE update_themen(
+    IN themen_id_in INTEGER,
+    IN name_de_in VARCHAR(64),
+    IN name_en_in VARCHAR(64),
+    IN farbe_r_in TINYINT UNSIGNED,
+    IN farbe_g_in TINYINT UNSIGNED,
+    IN farbe_b_in TINYINT UNSIGNED
+)
+BEGIN
+    DECLARE v_nutzer_id INTEGER;
+    DECLARE v_current_username VARCHAR(256);
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_themen_aktuell
+        WHERE themen_id = themen_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in themen!';
+    END IF;
+
+    CALL insert_current_nutzer();
+
+    SET v_current_username = get_aktuellen_nutzer_namen();
+    SET v_nutzer_id = (
+        SELECT nutzer_id
+        FROM view_nutzer_aktuell
+        WHERE name = v_current_username
+        LIMIT 1
+    );
+
+    SET @__insert_allowed__ = TRUE;
+
+    INSERT INTO tab_themen(
+        gueltig_seit,
+        ist_aktiv,
+        ersteller_nutzer_id,
+        name_de,
+        name_en,
+        farbe_r,
+        farbe_g,
+        farbe_b,
+        themen_id
+    ) VALUES (
+        CURRENT_TIMESTAMP(6),
+        TRUE,
+        v_nutzer_id,
+        name_de_in,
+        name_en_in,
+        farbe_r_in,
+        farbe_g_in,
+        farbe_b_in,
+        themen_id_in
+    );
+
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
+END$$
+
+DELIMITER ;
+
+DELIMITER $$
+
+CREATE PROCEDURE update_einheiten(
+    IN einheiten_id_in INTEGER,
+    IN faktor_in DOUBLE,
+    IN symbol_de_in VARCHAR(64),
+    IN symbol_en_in VARCHAR(64),
+    IN basis_einheiten_in INTEGER
+)
+BEGIN
+    DECLARE v_nutzer_id INTEGER;
+    DECLARE v_current_username VARCHAR(256);
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_einheiten_aktuell
+        WHERE einheiten_id = einheiten_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in einheiten!';
+    END IF;
+
+    CALL insert_current_nutzer();
+
+    SET v_current_username = get_aktuellen_nutzer_namen();
+    SET v_nutzer_id = (
+        SELECT nutzer_id
+        FROM view_nutzer_aktuell
+        WHERE name = v_current_username
+        LIMIT 1
+    );
+
+    SET @__insert_allowed__ = TRUE;
+
+    INSERT INTO tab_einheiten(
+        gueltig_seit,
+        ist_aktiv,
+        ersteller_nutzer_id,
+        faktor,
+        symbol_de,
+        symbol_en,
+        basis_einheiten_id,
+        einheiten_id
+    ) VALUES (
+        CURRENT_TIMESTAMP(6),
+        TRUE,
+        v_nutzer_id,
+        faktor_in,
+        symbol_de_in,
+        symbol_en_in,
+        basis_einheiten_in,
+        einheiten_id_in
+    );
+
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
+END$$
+
+DELIMITER ;
+
+DELIMITER $$
+
+CREATE PROCEDURE update_laendernamen(
+    IN laendernamen_id_in INTEGER,
+    IN name_in VARCHAR(256),
+    IN laender_in INTEGER
+)
+BEGIN
+    DECLARE v_nutzer_id INTEGER;
+    DECLARE v_current_username VARCHAR(256);
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_laendernamen_aktuell
+        WHERE laendernamen_id = laendernamen_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in laendernamen!';
+    END IF;
+
+    CALL insert_current_nutzer();
+
+    SET v_current_username = get_aktuellen_nutzer_namen();
+    SET v_nutzer_id = (
+        SELECT nutzer_id
+        FROM view_nutzer_aktuell
+        WHERE name = v_current_username
+        LIMIT 1
+    );
+
+    SET @__insert_allowed__ = TRUE;
+
+    INSERT INTO tab_laendernamen(
+        gueltig_seit,
+        ist_aktiv,
+        ersteller_nutzer_id,
+        name,
+        laender_id,
+        laendernamen_id
+    ) VALUES (
+        CURRENT_TIMESTAMP(6),
+        TRUE,
+        v_nutzer_id,
+        name_in,
+        laender_in,
+        laendernamen_id_in
+    );
+
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
+END$$
+
+DELIMITER ;
+
+DELIMITER $$
+
+CREATE PROCEDURE update_kontinente(
+    IN kontinente_id_in INTEGER,
+    IN name_de_in VARCHAR(64),
+    IN name_en_in VARCHAR(64)
+)
+BEGIN
+    DECLARE v_nutzer_id INTEGER;
+    DECLARE v_current_username VARCHAR(256);
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_kontinente_aktuell
+        WHERE kontinente_id = kontinente_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in kontinente!';
+    END IF;
+
+    CALL insert_current_nutzer();
+
+    SET v_current_username = get_aktuellen_nutzer_namen();
+    SET v_nutzer_id = (
+        SELECT nutzer_id
+        FROM view_nutzer_aktuell
+        WHERE name = v_current_username
+        LIMIT 1
+    );
+
+    SET @__insert_allowed__ = TRUE;
+
+    INSERT INTO tab_kontinente(
+        gueltig_seit,
+        ist_aktiv,
+        ersteller_nutzer_id,
+        name_de,
+        name_en,
+        kontinente_id
+    ) VALUES (
+        CURRENT_TIMESTAMP(6),
+        TRUE,
+        v_nutzer_id,
+        name_de_in,
+        name_en_in,
+        kontinente_id_in
+    );
+
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
+END$$
+
+DELIMITER ;
+
+DELIMITER $$
+
+CREATE PROCEDURE update_laendergruppen(
+    IN laendergruppen_id_in INTEGER,
+    IN name_de_in VARCHAR(256),
+    IN name_en_in VARCHAR(256)
+)
+BEGIN
+    DECLARE v_nutzer_id INTEGER;
+    DECLARE v_current_username VARCHAR(256);
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_laendergruppen_aktuell
+        WHERE laendergruppen_id = laendergruppen_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in laendergruppen!';
+    END IF;
+
+    CALL insert_current_nutzer();
+
+    SET v_current_username = get_aktuellen_nutzer_namen();
+    SET v_nutzer_id = (
+        SELECT nutzer_id
+        FROM view_nutzer_aktuell
+        WHERE name = v_current_username
+        LIMIT 1
+    );
+
+    SET @__insert_allowed__ = TRUE;
+
+    INSERT INTO tab_laendergruppen(
+        gueltig_seit,
+        ist_aktiv,
+        ersteller_nutzer_id,
+        name_de,
+        name_en,
+        laendergruppen_id
+    ) VALUES (
+        CURRENT_TIMESTAMP(6),
+        TRUE,
+        v_nutzer_id,
+        name_de_in,
+        name_en_in,
+        laendergruppen_id_in
+    );
+
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
+END$$
+
+DELIMITER ;
+
+DELIMITER $$
+
+CREATE PROCEDURE update_lizenzen(
+    IN lizenzen_id_in INTEGER,
+    IN name_in VARCHAR(64),
+    IN url_in VARCHAR(512),
+    IN extra_bedingungen_in BOOLEAN
+)
+BEGIN
+    DECLARE v_nutzer_id INTEGER;
+    DECLARE v_current_username VARCHAR(256);
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_lizenzen_aktuell
+        WHERE lizenzen_id = lizenzen_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in lizenzen!';
+    END IF;
+
+    CALL insert_current_nutzer();
+
+    SET v_current_username = get_aktuellen_nutzer_namen();
+    SET v_nutzer_id = (
+        SELECT nutzer_id
+        FROM view_nutzer_aktuell
+        WHERE name = v_current_username
+        LIMIT 1
+    );
+
+    SET @__insert_allowed__ = TRUE;
+
+    INSERT INTO tab_lizenzen(
+        gueltig_seit,
+        ist_aktiv,
+        ersteller_nutzer_id,
+        name,
+        url,
+        extra_bedingungen,
+        lizenzen_id
+    ) VALUES (
+        CURRENT_TIMESTAMP(6),
+        TRUE,
+        v_nutzer_id,
+        name_in,
+        url_in,
+        extra_bedingungen_in,
+        lizenzen_id_in
+    );
+
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
+END$$
+
+DELIMITER ;
+
+DELIMITER $$
+
+CREATE PROCEDURE update_metadaten(
+    IN metadaten_id_in INTEGER,
+    IN kuerzel_in VARCHAR(8),
+    IN bezeichnung_in VARCHAR(256)
+)
+BEGIN
+    DECLARE v_nutzer_id INTEGER;
+    DECLARE v_current_username VARCHAR(256);
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_metadaten_aktuell
+        WHERE metadaten_id = metadaten_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in metadaten!';
+    END IF;
+
+    CALL insert_current_nutzer();
+
+    SET v_current_username = get_aktuellen_nutzer_namen();
+    SET v_nutzer_id = (
+        SELECT nutzer_id
+        FROM view_nutzer_aktuell
+        WHERE name = v_current_username
+        LIMIT 1
+    );
+
+    SET @__insert_allowed__ = TRUE;
+
+    INSERT INTO tab_metadaten(
+        gueltig_seit,
+        ist_aktiv,
+        ersteller_nutzer_id,
+        kuerzel,
+        bezeichnung,
+        metadaten_id
+    ) VALUES (
+        CURRENT_TIMESTAMP(6),
+        TRUE,
+        v_nutzer_id,
+        kuerzel_in,
+        bezeichnung_in,
+        metadaten_id_in
+    );
+
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
+END$$
+
+DELIMITER ;
+
+DELIMITER $$
+
+CREATE PROCEDURE update_indikatoren(
+    IN indikatoren_id_in INTEGER,
+    IN faktor_in DOUBLE,
+    IN dezimalstellen_in TINYINT UNSIGNED,
+    IN name_de_in VARCHAR(256),
+    IN name_en_in VARCHAR(256),
+    IN beschreibung_de_in VARCHAR(4096),
+    IN beschreibung_en_in VARCHAR(4096),
+    IN quellen_indikatoren_id_in VARCHAR(128),
+    IN themen_in INTEGER,
+    IN einheiten_in INTEGER
+)
+BEGIN
+    DECLARE v_nutzer_id INTEGER;
+    DECLARE v_current_username VARCHAR(256);
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_indikatoren_aktuell
+        WHERE indikatoren_id = indikatoren_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in indikatoren!';
+    END IF;
+
+    CALL insert_current_nutzer();
+
+    SET v_current_username = get_aktuellen_nutzer_namen();
+    SET v_nutzer_id = (
+        SELECT nutzer_id
+        FROM view_nutzer_aktuell
+        WHERE name = v_current_username
+        LIMIT 1
+    );
+
+    SET @__insert_allowed__ = TRUE;
+
+    INSERT INTO tab_indikatoren(
+        gueltig_seit,
+        ist_aktiv,
+        ersteller_nutzer_id,
+        faktor,
+        dezimalstellen,
+        name_de,
+        name_en,
+        beschreibung_de,
+        beschreibung_en,
+        quellen_indikatoren_id,
+        themen_id,
+        einheiten_id,
+        indikatoren_id
+    ) VALUES (
+        CURRENT_TIMESTAMP(6),
+        TRUE,
+        v_nutzer_id,
+        faktor_in,
+        dezimalstellen_in,
+        name_de_in,
+        name_en_in,
+        beschreibung_de_in,
+        beschreibung_en_in,
+        quellen_indikatoren_id_in,
+        themen_in,
+        einheiten_in,
+        indikatoren_id_in
+    );
+
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
+END$$
+
+DELIMITER ;
+
+DELIMITER $$
+
+CREATE PROCEDURE update_laender(
+    IN laender_id_in INTEGER,
+    IN iso2_in VARCHAR(2),
+    IN iso3_in VARCHAR(3),
+    IN kontinente_in INTEGER,
+    IN laendernamen_de_in INTEGER,
+    IN laendernamen_en_in INTEGER
+)
+BEGIN
+    DECLARE v_nutzer_id INTEGER;
+    DECLARE v_current_username VARCHAR(256);
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_laender_aktuell
+        WHERE laender_id = laender_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in laender!';
+    END IF;
+
+    CALL insert_current_nutzer();
+
+    SET v_current_username = get_aktuellen_nutzer_namen();
+    SET v_nutzer_id = (
+        SELECT nutzer_id
+        FROM view_nutzer_aktuell
+        WHERE name = v_current_username
+        LIMIT 1
+    );
+
+    SET @__insert_allowed__ = TRUE;
+
+    INSERT INTO tab_laender(
+        gueltig_seit,
+        ist_aktiv,
+        ersteller_nutzer_id,
+        iso2,
+        iso3,
+        kontinente_id,
+        laendernamen_de_id,
+        laendernamen_en_id,
+        laender_id
+    ) VALUES (
+        CURRENT_TIMESTAMP(6),
+        TRUE,
+        v_nutzer_id,
+        iso2_in,
+        iso3_in,
+        kontinente_in,
+        laendernamen_de_in,
+        laendernamen_en_in,
+        laender_id_in
+    );
+
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
+END$$
+
+DELIMITER ;
+
+DELIMITER $$
+
+CREATE PROCEDURE update_daten(
+    IN daten_id_in INTEGER,
+    IN datum_in DATE,
+    IN wert_in DOUBLE,
+    IN berechnet_in BOOLEAN,
+    IN laender_in INTEGER,
+    IN indikatoren_in INTEGER
+)
+BEGIN
+    DECLARE v_nutzer_id INTEGER;
+    DECLARE v_current_username VARCHAR(256);
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_daten_aktuell
+        WHERE daten_id = daten_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in daten!';
+    END IF;
+
+    CALL insert_current_nutzer();
+
+    SET v_current_username = get_aktuellen_nutzer_namen();
+    SET v_nutzer_id = (
+        SELECT nutzer_id
+        FROM view_nutzer_aktuell
+        WHERE name = v_current_username
+        LIMIT 1
+    );
+
+    SET @__insert_allowed__ = TRUE;
+
+    INSERT INTO tab_daten(
+        gueltig_seit,
+        ist_aktiv,
+        ersteller_nutzer_id,
+        datum,
+        wert,
+        berechnet,
+        laender_id,
+        indikatoren_id,
+        daten_id
+    ) VALUES (
+        CURRENT_TIMESTAMP(6),
+        TRUE,
+        v_nutzer_id,
+        datum_in,
+        wert_in,
+        berechnet_in,
+        laender_in,
+        indikatoren_in,
+        daten_id_in
+    );
+
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
+END$$
+
+DELIMITER ;
+
+DELIMITER $$
+
+CREATE PROCEDURE update_ugl(
+    IN ugl_id_in INTEGER,
+    IN name_in VARCHAR(64)
+)
+BEGIN
+    DECLARE v_nutzer_id INTEGER;
+    DECLARE v_current_username VARCHAR(256);
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_ugl_aktuell
+        WHERE ugl_id = ugl_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in ugl!';
+    END IF;
+
+    CALL insert_current_nutzer();
+
+    SET v_current_username = get_aktuellen_nutzer_namen();
+    SET v_nutzer_id = (
+        SELECT nutzer_id
+        FROM view_nutzer_aktuell
+        WHERE name = v_current_username
+        LIMIT 1
+    );
+
+    SET @__insert_allowed__ = TRUE;
+
+    INSERT INTO tab_ugl(
+        gueltig_seit,
+        ist_aktiv,
+        ersteller_nutzer_id,
+        name,
+        ugl_id
+    ) VALUES (
+        CURRENT_TIMESTAMP(6),
+        TRUE,
+        v_nutzer_id,
+        name_in,
+        ugl_id_in
+    );
+
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
+END$$
+
+DELIMITER ;
+
+DELIMITER $$
+
+CREATE PROCEDURE update_ugl_werte(
+    IN ugl_werte_id_in INTEGER,
+    IN name_in VARCHAR(64),
+    IN untergliederungen_in INTEGER,
+    IN laender_in INTEGER
+)
+BEGIN
+    DECLARE v_nutzer_id INTEGER;
+    DECLARE v_current_username VARCHAR(256);
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_ugl_werte_aktuell
+        WHERE ugl_werte_id = ugl_werte_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in ugl_werte!';
+    END IF;
+
+    CALL insert_current_nutzer();
+
+    SET v_current_username = get_aktuellen_nutzer_namen();
+    SET v_nutzer_id = (
+        SELECT nutzer_id
+        FROM view_nutzer_aktuell
+        WHERE name = v_current_username
+        LIMIT 1
+    );
+
+    SET @__insert_allowed__ = TRUE;
+
+    INSERT INTO tab_ugl_werte(
+        gueltig_seit,
+        ist_aktiv,
+        ersteller_nutzer_id,
+        name,
+        untergliederungen_id,
+        laender_id,
+        ugl_werte_id
+    ) VALUES (
+        CURRENT_TIMESTAMP(6),
+        TRUE,
+        v_nutzer_id,
+        name_in,
+        untergliederungen_in,
+        laender_in,
+        ugl_werte_id_in
+    );
+
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
+END$$
+
+DELIMITER ;
+
+DELIMITER $$
+
+CREATE PROCEDURE update_ugl_zo(
+    IN ugl_zo_id_in INTEGER,
+    IN untergliederungswerte_in INTEGER,
+    IN daten_in INTEGER
+)
+BEGIN
+    DECLARE v_nutzer_id INTEGER;
+    DECLARE v_current_username VARCHAR(256);
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_ugl_zo_aktuell
+        WHERE ugl_zo_id = ugl_zo_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in ugl_zo!';
+    END IF;
+
+    CALL insert_current_nutzer();
+
+    SET v_current_username = get_aktuellen_nutzer_namen();
+    SET v_nutzer_id = (
+        SELECT nutzer_id
+        FROM view_nutzer_aktuell
+        WHERE name = v_current_username
+        LIMIT 1
+    );
+
+    SET @__insert_allowed__ = TRUE;
+
+    INSERT INTO tab_ugl_zo(
+        gueltig_seit,
+        ist_aktiv,
+        ersteller_nutzer_id,
+        untergliederungswerte_id,
+        daten_id,
+        ugl_zo_id
+    ) VALUES (
+        CURRENT_TIMESTAMP(6),
+        TRUE,
+        v_nutzer_id,
+        untergliederungswerte_in,
+        daten_in,
+        ugl_zo_id_in
+    );
+
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
+END$$
+
+DELIMITER ;
+
+DELIMITER $$
+
+CREATE PROCEDURE update_laendergruppen_zo(
+    IN laendergruppen_zo_id_in INTEGER,
+    IN laender_in INTEGER,
+    IN laendergruppen_in INTEGER
+)
+BEGIN
+    DECLARE v_nutzer_id INTEGER;
+    DECLARE v_current_username VARCHAR(256);
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_laendergruppen_zo_aktuell
+        WHERE laendergruppen_zo_id = laendergruppen_zo_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in laendergruppen_zo!';
+    END IF;
+
+    CALL insert_current_nutzer();
+
+    SET v_current_username = get_aktuellen_nutzer_namen();
+    SET v_nutzer_id = (
+        SELECT nutzer_id
+        FROM view_nutzer_aktuell
+        WHERE name = v_current_username
+        LIMIT 1
+    );
+
+    SET @__insert_allowed__ = TRUE;
+
+    INSERT INTO tab_laendergruppen_zo(
+        gueltig_seit,
+        ist_aktiv,
+        ersteller_nutzer_id,
+        laender_id,
+        laendergruppen_id,
+        laendergruppen_zo_id
+    ) VALUES (
+        CURRENT_TIMESTAMP(6),
+        TRUE,
+        v_nutzer_id,
+        laender_in,
+        laendergruppen_in,
+        laendergruppen_zo_id_in
+    );
+
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
+END$$
+
+DELIMITER ;
+
+DELIMITER $$
+
+CREATE PROCEDURE update_metadaten_zo(
+    IN metadaten_zo_id_in INTEGER,
+    IN daten_in INTEGER,
+    IN metadaten_in INTEGER
+)
+BEGIN
+    DECLARE v_nutzer_id INTEGER;
+    DECLARE v_current_username VARCHAR(256);
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_metadaten_zo_aktuell
+        WHERE metadaten_zo_id = metadaten_zo_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in metadaten_zo!';
+    END IF;
+
+    CALL insert_current_nutzer();
+
+    SET v_current_username = get_aktuellen_nutzer_namen();
+    SET v_nutzer_id = (
+        SELECT nutzer_id
+        FROM view_nutzer_aktuell
+        WHERE name = v_current_username
+        LIMIT 1
+    );
+
+    SET @__insert_allowed__ = TRUE;
+
+    INSERT INTO tab_metadaten_zo(
+        gueltig_seit,
+        ist_aktiv,
+        ersteller_nutzer_id,
+        daten_id,
+        metadaten_id,
+        metadaten_zo_id
+    ) VALUES (
+        CURRENT_TIMESTAMP(6),
+        TRUE,
+        v_nutzer_id,
+        daten_in,
+        metadaten_in,
+        metadaten_zo_id_in
+    );
+
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
+END$$
+
+DELIMITER ;
+
+DELIMITER $$
+
+CREATE PROCEDURE update_quellen_zo(
+    IN quellen_zo_id_in INTEGER,
+    IN daten_in INTEGER,
+    IN quellen_in INTEGER
+)
+BEGIN
+    DECLARE v_nutzer_id INTEGER;
+    DECLARE v_current_username VARCHAR(256);
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_quellen_zo_aktuell
+        WHERE quellen_zo_id = quellen_zo_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in quellen_zo!';
+    END IF;
+
+    CALL insert_current_nutzer();
+
+    SET v_current_username = get_aktuellen_nutzer_namen();
+    SET v_nutzer_id = (
+        SELECT nutzer_id
+        FROM view_nutzer_aktuell
+        WHERE name = v_current_username
+        LIMIT 1
+    );
+
+    SET @__insert_allowed__ = TRUE;
+
+    INSERT INTO tab_quellen_zo(
+        gueltig_seit,
+        ist_aktiv,
+        ersteller_nutzer_id,
+        daten_id,
+        quellen_id,
+        quellen_zo_id
+    ) VALUES (
+        CURRENT_TIMESTAMP(6),
+        TRUE,
+        v_nutzer_id,
+        daten_in,
+        quellen_in,
+        quellen_zo_id_in
+    );
+
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
+END$$
+
+DELIMITER ;
+
+DELIMITER $$
+
+CREATE PROCEDURE update_downloadquellen_zo(
+    IN downloadquellen_zo_id_in INTEGER,
+    IN daten_in INTEGER,
+    IN quellen_in INTEGER
+)
+BEGIN
+    DECLARE v_nutzer_id INTEGER;
+    DECLARE v_current_username VARCHAR(256);
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_downloadquellen_zo_aktuell
+        WHERE downloadquellen_zo_id = downloadquellen_zo_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in downloadquellen_zo!';
+    END IF;
+
+    CALL insert_current_nutzer();
+
+    SET v_current_username = get_aktuellen_nutzer_namen();
+    SET v_nutzer_id = (
+        SELECT nutzer_id
+        FROM view_nutzer_aktuell
+        WHERE name = v_current_username
+        LIMIT 1
+    );
+
+    SET @__insert_allowed__ = TRUE;
+
+    INSERT INTO tab_downloadquellen_zo(
+        gueltig_seit,
+        ist_aktiv,
+        ersteller_nutzer_id,
+        daten_id,
+        quellen_id,
+        downloadquellen_zo_id
+    ) VALUES (
+        CURRENT_TIMESTAMP(6),
+        TRUE,
+        v_nutzer_id,
+        daten_in,
+        quellen_in,
+        downloadquellen_zo_id_in
+    );
+
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
+END$$
+
+DELIMITER ;
+
+DELIMITER $$
+
+CREATE PROCEDURE update_lizenzen_zo(
+    IN lizenzen_zo_id_in INTEGER,
+    IN daten_in INTEGER,
+    IN lizenzen_in INTEGER
+)
+BEGIN
+    DECLARE v_nutzer_id INTEGER;
+    DECLARE v_current_username VARCHAR(256);
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_lizenzen_zo_aktuell
+        WHERE lizenzen_zo_id = lizenzen_zo_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in lizenzen_zo!';
+    END IF;
+
+    CALL insert_current_nutzer();
+
+    SET v_current_username = get_aktuellen_nutzer_namen();
+    SET v_nutzer_id = (
+        SELECT nutzer_id
+        FROM view_nutzer_aktuell
+        WHERE name = v_current_username
+        LIMIT 1
+    );
+
+    SET @__insert_allowed__ = TRUE;
+
+    INSERT INTO tab_lizenzen_zo(
+        gueltig_seit,
+        ist_aktiv,
+        ersteller_nutzer_id,
+        daten_id,
+        lizenzen_id,
+        lizenzen_zo_id
+    ) VALUES (
+        CURRENT_TIMESTAMP(6),
+        TRUE,
+        v_nutzer_id,
+        daten_in,
+        lizenzen_in,
+        lizenzen_zo_id_in
+    );
+
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;

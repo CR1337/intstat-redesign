@@ -1,0 +1,3 @@
+#!/bin/bash
+
+python3 -m shiny run --reload --launch-browser ui/app.py

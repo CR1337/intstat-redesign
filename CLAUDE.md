@@ -16,6 +16,10 @@ Run everything from the repo root (all paths are relative). The Python venv is `
 - `bin/test` (`python3 -m pytest -v tests/`): needs the container running with a freshly loaded `init.sql`.
 - Single test file: `python3 -m pytest -v tests/test_procedure_insert.py`
 - Single table: `python3 -m pytest -v tests/ -k kontinente`. Tests are parametrized over every table definition, and the table name is part of the test id.
+- `python3 fill_db.py`: loads the seed data from `database_definition/initial_data/*.csv` into a fresh database.
+- `bin/ui` (`python3 -m shiny run --reload --launch-browser ui/app.py`): starts the GUI. Log in with a database user from `users.json`. The connection target comes from the env vars `INTSTAT_DB_HOST`, `INTSTAT_DB_PORT` and `INTSTAT_DB_NAME`.
+
+The `bin/` scripts call the system `python3`, so activate `.venv` first.
 
 `init.sql` is only run by MySQL's entrypoint on first container creation. After changing the schema or templates, the container must be recreated (`bin/pipeline`), not just restarted.
 
@@ -41,11 +45,11 @@ Run everything from the repo root (all paths are relative). The Python venv is `
   - Every `tab_<name>` has `gueltig_seit` (TIMESTAMP(6)), `ist_aktiv`, `ersteller_nutzer_id` and `<name>_id`. The PK is `(<name>_id, gueltig_seit)`.
   - Rows are never modified. An update inserts a new version, and a delete inserts a tombstone with `ist_aktiv = 0`.
 - **Views:** `view_<name>_aktuell` gives the latest active version per id, and `view_<name>_historie` gives the full history.
-- **Write path:** writes must go through the stored procedures `insert_into_<t>` (last OUT parameter is the new id), `update_value_<t>_<col>`, `delete_from_<t>` and the bulk insert.
+- **Write path:** writes must go through the stored procedures `insert_into_<t>` (last OUT parameter is the new id), `update_<t>` (all fields at once, so one new version), `update_value_<t>_<col>` and `delete_from_<t>`. The bulk insert template is commented out.
   - BEFORE INSERT/UPDATE/DELETE triggers reject direct DML.
   - Inserts are only allowed while the procedure has set the session variable `@__insert_allowed__`. Each procedure runs in its own transaction, and an `EXIT HANDLER` resets the flag, rolls back and re-signals on any error. Don't use `TRUNCATE` or other DDL inside the procedures, because it implicitly commits.
   - The insert trigger enforces `unique_sets` against the current rows (`view_<t>_aktuell`) of other ids, so values from history and tombstones can be reused.
-  - `update_value_*` and `delete_from_*` signal 45000 when the id doesn't exist or is already deleted.
+  - `update_*` and `delete_from_*` signal 45000 when the id doesn't exist or is already deleted.
   - Users are identified through `USER()`, not `CURRENT_USER()`, because procedures run as their definer (root).
 - **User tracking:** procedures call `insert_current_nutzer()` to auto-register the current MySQL user in `tab_nutzer` and set `ersteller_nutzer_id`.
 - **Server config:** `container/my.cnf` sets `log_bin_trust_function_creators = 1`, which the generated functions need.
@@ -53,8 +57,20 @@ Run everything from the repo root (all paths are relative). The Python venv is `
 ### Tests (`tests/`)
 - Run against the live DB at `127.0.0.1:3306`, database `intstat2`, user `super`.
 - Test files run in a fixed order via `pytest-order` (`pytestmark = pytest.mark.order(n)`), and later tests depend on state from earlier ones.
-- `conftest.py` generates random values per SQL type and deduplicates them across the session through `tests/tmp/used_random_values.json`, so they don't collide with `unique_sets`.
+- `conftest.py` generates random values per SQL type and deduplicates them across the session through `tests/tmp/used_random_values.json`, so they don't collide with `unique_sets`. VARCHARs are deduplicated in lower case, because MySQL compares strings case-insensitively.
+- Every row created through `procedure_insert` is recorded in `tests/tmp/created_ids.json`. At the end of the session only those rows are deleted, so seed data survives.
 
-### Other
-- `fill_db.py` loads `database_definition/initial_data/*.csv` (`;`-separated, first column is a pseudo id) through the insert procedures. It is incomplete: foreign-key translation and table ordering are still TODO.
-- The UI experiments were removed so a new UI can be started from scratch. `make.py` still writes `ui/models.py`, so the `ui/` directory has to exist for `bin/make` to succeed.
+### Seed data (`fill_db.py`)
+- Loads the CSV files in `ORDERED_TABLE_NAMES` order through the insert procedures.
+- The CSVs are `;`-separated, and the first column is a pseudo id. Foreign-key columns hold pseudo ids, which are translated to the real ids.
+
+### GUI (`ui/`, Shiny for Python)
+- **Startup:** `app.py` changes the working directory to the repo root and puts the root and `ui/` on `sys.path`. Its modules are imported as top-level names (`db`, `schema`, …), so `ui/` is not a package.
+- **Runtime build:** screens are built at runtime from the table JSON (`schema.DEFINITIONS`, loaded through `make.get_all_table_definitions`). New tables and columns show up after a restart; nothing is generated. `ui/models.py` is generated by `make.py` but not used by the app.
+- **Connections:** each browser session gets its own `db.Database` connection, logged in as the person using the app, so user tracking works. It uses `autocommit=True` because every procedure manages its own transaction. A user without `EXECUTE` gets a read-only interface (`Database.can_write`).
+- **State:** `state.State` is shared by all modules: the connection, the language and `version`. Call `state.changed()` after every write so every view reloads.
+- **Labels:** `schema.Labels` turns ids into readable names. Rules: a name-like column; otherwise a foreign key ending in the current language (`laender` → `laendernamen_de`); otherwise `iso3`; otherwise the joined labels of the required foreign keys.
+- **Forms:** `forms.py` maps SQL types to inputs and parses them back into procedure arguments, in the order columns then foreign keys.
+- **Saving:** `modules/table_page.py` saves with `insert_into_<t>`/`update_<t>`. m:n `attribute_lists` are edited in the main record's form and saved as a diff on the `*_zo` table.
+- **Deleting:** a delete is refused while other current rows reference the row (`schema.blocking_references`). The row's own links are deleted along with it.
+- **Language:** all UI text lives in `i18n.py`, in German and English. Columns ending in `_de`/`_en` show only the active language. Inputs that are re-rendered on a language switch keep their value through `state.keep()`.
