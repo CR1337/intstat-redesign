@@ -3,11 +3,15 @@ import csv
 import mysql.connector
 from typing import Dict
 
+from make import ORDERED_TABLE_NAMES, get_all_table_definitions
+
 INITIAL_DATA_DIRECTORY: str = os.path.join("database_definition", "initial_data")
-csv_files = [
-    os.path.join(INITIAL_DATA_DIRECTORY, filename)
-    for filename in os.listdir(INITIAL_DATA_DIRECTORY)
-    if filename.endswith(".csv")
+
+table_definitions = get_all_table_definitions()
+csv_tables = [
+    table_name
+    for table_name in ORDERED_TABLE_NAMES
+    if os.path.exists(os.path.join(INITIAL_DATA_DIRECTORY, f"{table_name}.csv"))
 ]
 
 connection = mysql.connector.connect(**{
@@ -18,35 +22,38 @@ connection = mysql.connector.connect(**{
     "database": "intstat2"
 })
 
-id_translation: Dict[str, Dict[int, int]] = {}
+# pseudo_id from the csv -> real id in the database, per table
+id_translation: Dict[str, Dict[str, int]] = {}
 
-for csv_file in csv_files:
-    table_name = csv_file.split(os.path.sep)[-1].split(".")[0]
+for table_name in csv_tables:
     id_translation[table_name] = {}
+    references = {
+        f"{fk['name']}_id": fk["references"]
+        for fk in table_definitions[table_name]["foreign_keys"]
+    }
 
+    csv_file = os.path.join(INITIAL_DATA_DIRECTORY, f"{table_name}.csv")
     with open(csv_file, newline="", encoding="utf-8") as f:
         reader = csv.reader(f, delimiter=";")
+        header = next(reader)[1:]
 
-        for i, row in enumerate(reader):
-            if i == 0:
-                continue
+        for row in reader:
             cursor = connection.cursor()
 
             pseudo_id = row[0]
-            values = row[1:]
-            arguments = values + [0]
-            arguments = [(a if a else "NULL") for a in arguments]
+            arguments = []
+            for column_name, value in zip(header, row[1:]):
+                if not value:
+                    arguments.append(None)
+                elif column_name in references:
+                    arguments.append(id_translation[references[column_name]][value])
+                else:
+                    arguments.append(value)
 
-            result = cursor.callproc(f"insert_into_{table_name}", arguments)
-            real_id = result[-1]
-
-            id_translation[table_name][pseudo_id] = real_id
+            result = cursor.callproc(f"insert_into_{table_name}", arguments + [0])
+            id_translation[table_name][pseudo_id] = result[-1]
 
             cursor.close()
 
+connection.commit()
 connection.close()
-
-
-# TODO
-# know what column is a foreign key and perform is translation
-# In which order should the tables be filled?

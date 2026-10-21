@@ -6,6 +6,12 @@ BEGIN
     DECLARE v_current_user_exists BOOL;
     DECLARE v_new_nutzer_id INTEGER;
 
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        RESIGNAL;
+    END;
+
     SET v_current_username = get_aktuellen_nutzer_namen();
     SET v_current_user_exists = EXISTS (
         SELECT 1
@@ -20,9 +26,7 @@ BEGIN
             FROM view_nutzer_neue_id
         );
 
-        CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-        TRUNCATE TABLE __insert_allowed__;
-        INSERT INTO __insert_allowed__ VALUES(TRUE);
+        SET @__insert_allowed__ = TRUE;
 
         INSERT INTO tab_nutzer(
             gueltig_seit,
@@ -38,7 +42,7 @@ BEGIN
             v_current_username
         );
 
-        TRUNCATE TABLE __insert_allowed__;
+        SET @__insert_allowed__ = NULL;
 
     END IF;
 END$$

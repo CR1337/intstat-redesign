@@ -1,6 +1,6 @@
 import pytest
 from mysql.connector.errors import DatabaseError
-from tests.conftest import USER_TABLE_NAME, procedure_insert
+from tests.conftest import USER_TABLE_NAME, procedure_insert, run
 
 pytestmark = pytest.mark.order(8)
 
@@ -21,3 +21,12 @@ def test_restrict_duplicates(database_connection, table_definition):
 
     assert "Einfuegen (INSERT) von Duplikaten (" in str(exc_info.value)
     assert exc_info.value.sqlstate == "45000"
+
+    # the failed procedure must not leave direct inserts unlocked
+    with pytest.raises(DatabaseError) as exc_info:
+        run(connection, f"INSERT INTO tab_{table_name}({table_name}_id) VALUES (-1);")
+
+    assert (
+        "Einfuegen (INSERT) ist nur von der entsprechenden PROCEDURE aus erlaubt!"
+        in str(exc_info.value)
+    )

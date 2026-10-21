@@ -1,5 +1,5 @@
 import pytest
-from tests.conftest import procedure_insert, fetch
+from tests.conftest import USERNAME, procedure_insert, fetch
 
 pytestmark = pytest.mark.order(3)
 
@@ -20,8 +20,9 @@ def test_user_tracking(database_connection, table_definition):
 
     result = fetch(
         connection,
-        f"SELECT nutzer_id FROM view_nutzer_aktuell WHERE nutzer_id = {ersteller_nutzer_id};",
+        f"SELECT nutzer_id, name FROM view_nutzer_aktuell WHERE nutzer_id = {ersteller_nutzer_id};",
     )
 
     assert len(result) == 1
     assert result[0][0] == ersteller_nutzer_id
+    assert result[0][1] == USERNAME

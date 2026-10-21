@@ -26,7 +26,7 @@ CREATE FUNCTION get_aktuellen_nutzer_namen()
 RETURNS VARCHAR(256)
 NO SQL
 BEGIN
-    RETURN SUBSTRING_INDEX(CURRENT_USER(), '@', 1);
+    RETURN SUBSTRING_INDEX(USER(), '@', 1);
 END$$
 
 DELIMITER ;
@@ -473,139 +473,139 @@ CREATE TABLE IF NOT EXISTS tab_lizenzen_zo (
 );
 
 ALTER TABLE tab_einheiten
-ADD CONSTRAINT fk_einheiten_einheiten_d075b984b4c444fa8cca  --  Optionale Referenz auf eine Basiseinheit, falls die Einheit abgeleitet ist.
+ADD CONSTRAINT fk_einheiten_einheiten_1bc5281087ca4d54940a  --  Optionale Referenz auf eine Basiseinheit, falls die Einheit abgeleitet ist.
 FOREIGN KEY (basis_einheiten_id) REFERENCES tab_einheiten(einheiten_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
 ALTER TABLE tab_laendernamen
-ADD CONSTRAINT fk_laendernamen_laender_ec8565f1b9e54f48b734  --  Verweis auf das Land, dem der Name zugeordnet ist. (optional)
+ADD CONSTRAINT fk_laendernamen_laender_719e50ed9b2843d69aa0  --  Verweis auf das Land, dem der Name zugeordnet ist. (optional)
 FOREIGN KEY (laender_id) REFERENCES tab_laender(laender_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
 ALTER TABLE tab_indikatoren
-ADD CONSTRAINT fk_indikatoren_themen_0ccf4d043b2e45cbbd63  --  Verweis auf das Thema, dem der Indikator zugeordnet ist.
+ADD CONSTRAINT fk_indikatoren_themen_4353c11b720a49ca91ff  --  Verweis auf das Thema, dem der Indikator zugeordnet ist.
 FOREIGN KEY (themen_id) REFERENCES tab_themen(themen_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
 ALTER TABLE tab_indikatoren
-ADD CONSTRAINT fk_indikatoren_einheiten_ddf0ede8110346d7bd70  --  Verweis auf die Einheit, in der der Indikator gemessen wird.
+ADD CONSTRAINT fk_indikatoren_einheiten_22b11647446f400d906f  --  Verweis auf die Einheit, in der der Indikator gemessen wird.
 FOREIGN KEY (einheiten_id) REFERENCES tab_einheiten(einheiten_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
 ALTER TABLE tab_laender
-ADD CONSTRAINT fk_laender_kontinente_a4980cf334d345ada9da  --  Verweis auf den Kontinent, dem das Land zugeordnet ist.
+ADD CONSTRAINT fk_laender_kontinente_ab0248f52c9748da91b3  --  Verweis auf den Kontinent, dem das Land zugeordnet ist.
 FOREIGN KEY (kontinente_id) REFERENCES tab_kontinente(kontinente_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
 ALTER TABLE tab_laender
-ADD CONSTRAINT fk_laender_laendernamen_2a18d90944524c9c859d  --  Verweis auf den deutschen Namen des Landes.
+ADD CONSTRAINT fk_laender_laendernamen_2ad9e16f3caf46d6bd0f  --  Verweis auf den deutschen Namen des Landes.
 FOREIGN KEY (laendernamen_de_id) REFERENCES tab_laendernamen(laendernamen_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
 ALTER TABLE tab_laender
-ADD CONSTRAINT fk_laender_laendernamen_284b7bf2b3324e098279  --  Verweis auf den englischen Namen des Landes.
+ADD CONSTRAINT fk_laender_laendernamen_c711ad83bb604199978c  --  Verweis auf den englischen Namen des Landes.
 FOREIGN KEY (laendernamen_en_id) REFERENCES tab_laendernamen(laendernamen_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
 ALTER TABLE tab_daten
-ADD CONSTRAINT fk_daten_laender_fa92db97cb83440087bc  --  Verweis auf das Land, für das der Wert gilt.
+ADD CONSTRAINT fk_daten_laender_0658e65cea30449cb358  --  Verweis auf das Land, für das der Wert gilt.
 FOREIGN KEY (laender_id) REFERENCES tab_laender(laender_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
 ALTER TABLE tab_daten
-ADD CONSTRAINT fk_daten_indikatoren_25451bc15b874b93a7c0  --  Verweis auf den Indikator, zu dem der Wert gehört.
+ADD CONSTRAINT fk_daten_indikatoren_8c5d3de2827a4c919b48  --  Verweis auf den Indikator, zu dem der Wert gehört.
 FOREIGN KEY (indikatoren_id) REFERENCES tab_indikatoren(indikatoren_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
 ALTER TABLE tab_ugl_werte
-ADD CONSTRAINT fk_ugl_werte_ugl_c8e51f9c17c54e4ca5ab  --  Optionalee Referenz auf die Untergliederung.
+ADD CONSTRAINT fk_ugl_werte_ugl_30271a76e6e745bdb698  --  Optionalee Referenz auf die Untergliederung.
 FOREIGN KEY (untergliederungen_id) REFERENCES tab_ugl(ugl_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
 ALTER TABLE tab_ugl_werte
-ADD CONSTRAINT fk_ugl_werte_laender_f8a2163fe769472186cf  --  Referenz auf ein Land.
+ADD CONSTRAINT fk_ugl_werte_laender_915779871f2b4f198e62  --  Referenz auf ein Land.
 FOREIGN KEY (laender_id) REFERENCES tab_laender(laender_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
 ALTER TABLE tab_ugl_zo
-ADD CONSTRAINT fk_ugl_zo_ugl_werte_992d912fc99f4ee4b7fa  --  Verweis auf den zugeordneten Untergliederungswert.
+ADD CONSTRAINT fk_ugl_zo_ugl_werte_375f35cd5ae241d6b2fa  --  Verweis auf den zugeordneten Untergliederungswert.
 FOREIGN KEY (untergliederungswerte_id) REFERENCES tab_ugl_werte(ugl_werte_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
 ALTER TABLE tab_ugl_zo
-ADD CONSTRAINT fk_ugl_zo_daten_3e17c577f99b48c0a77e  --  Verweis auf den zugeordneten Datenpunkt.
+ADD CONSTRAINT fk_ugl_zo_daten_6d48e00bb7794d8db189  --  Verweis auf den zugeordneten Datenpunkt.
 FOREIGN KEY (daten_id) REFERENCES tab_daten(daten_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
 ALTER TABLE tab_laendergruppen_zo
-ADD CONSTRAINT fk_laendergruppen_zo_laender_ccb412b0c4ea4a80b8b0  --  Verweis auf das zugeordnete Land.
+ADD CONSTRAINT fk_laendergruppen_zo_laender_a652bdcc632a4cd5bf65  --  Verweis auf das zugeordnete Land.
 FOREIGN KEY (laender_id) REFERENCES tab_laender(laender_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
 ALTER TABLE tab_laendergruppen_zo
-ADD CONSTRAINT fk_laendergruppen_zo_laendergruppen_554bdc81ab6e49fd91b3  --  Verweis auf die zugeordnete Ländergruppe.
+ADD CONSTRAINT fk_laendergruppen_zo_laendergruppen_ece077deb31b448d8778  --  Verweis auf die zugeordnete Ländergruppe.
 FOREIGN KEY (laendergruppen_id) REFERENCES tab_laendergruppen(laendergruppen_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
 ALTER TABLE tab_metadaten_zo
-ADD CONSTRAINT fk_metadaten_zo_daten_25c0b57a376d4043a8a5  --  Verweis auf den zugeordneten Datenpunkt.
+ADD CONSTRAINT fk_metadaten_zo_daten_97acecdd1a3749f78825  --  Verweis auf den zugeordneten Datenpunkt.
 FOREIGN KEY (daten_id) REFERENCES tab_daten(daten_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
 ALTER TABLE tab_metadaten_zo
-ADD CONSTRAINT fk_metadaten_zo_metadaten_9241d776f84c4015bb52  --  Verweis auf das zugeordnete Metadatum.
+ADD CONSTRAINT fk_metadaten_zo_metadaten_19800145794c495ea7ab  --  Verweis auf das zugeordnete Metadatum.
 FOREIGN KEY (metadaten_id) REFERENCES tab_metadaten(metadaten_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
 ALTER TABLE tab_quellen_zo
-ADD CONSTRAINT fk_quellen_zo_daten_0b0568bc4c554102ab7e  --  Verweis auf den zugeordneten Datenpunkt.
+ADD CONSTRAINT fk_quellen_zo_daten_c8a0109656ed4a6d9184  --  Verweis auf den zugeordneten Datenpunkt.
 FOREIGN KEY (daten_id) REFERENCES tab_daten(daten_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
 ALTER TABLE tab_quellen_zo
-ADD CONSTRAINT fk_quellen_zo_quellen_484ed37872d2447cb46d  --  Verweis auf die zugeordnete Quelle.
+ADD CONSTRAINT fk_quellen_zo_quellen_e4da087fc5c4420b8de1  --  Verweis auf die zugeordnete Quelle.
 FOREIGN KEY (quellen_id) REFERENCES tab_quellen(quellen_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
 ALTER TABLE tab_downloadquellen_zo
-ADD CONSTRAINT fk_downloadquellen_zo_daten_617f9c5f65564541b716  --  Verweis auf den zugeordneten Datenpunkt.
+ADD CONSTRAINT fk_downloadquellen_zo_daten_b9a9f8c5db6044c4b847  --  Verweis auf den zugeordneten Datenpunkt.
 FOREIGN KEY (daten_id) REFERENCES tab_daten(daten_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
 ALTER TABLE tab_downloadquellen_zo
-ADD CONSTRAINT fk_downloadquellen_zo_quellen_c6a197626b594caca346  --  Verweis auf die zugeordnete Download-Quelle.
+ADD CONSTRAINT fk_downloadquellen_zo_quellen_2fc9af8dccec4904b1ff  --  Verweis auf die zugeordnete Download-Quelle.
 FOREIGN KEY (quellen_id) REFERENCES tab_quellen(quellen_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
 ALTER TABLE tab_lizenzen_zo
-ADD CONSTRAINT fk_lizenzen_zo_daten_4b25dbbc478345238faf  --  Verweis auf den zugeordneten Datenpunkt.
+ADD CONSTRAINT fk_lizenzen_zo_daten_b82edbaa4a50414c9471  --  Verweis auf den zugeordneten Datenpunkt.
 FOREIGN KEY (daten_id) REFERENCES tab_daten(daten_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
 ALTER TABLE tab_lizenzen_zo
-ADD CONSTRAINT fk_lizenzen_zo_lizenzen_ef4078c8d0e2427a92ed  --  Verweis auf die zugeordnet Lizenz.
+ADD CONSTRAINT fk_lizenzen_zo_lizenzen_0eca2ff19a7b4716b13e  --  Verweis auf die zugeordnet Lizenz.
 FOREIGN KEY (lizenzen_id) REFERENCES tab_lizenzen(lizenzen_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
@@ -1696,15 +1696,14 @@ CREATE TRIGGER trg_nutzer_insert
 BEFORE INSERT ON tab_nutzer
 FOR EACH ROW
 BEGIN
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    IF NOT EXISTS (SELECT 1 FROM __insert_allowed__) THEN
+    IF NOT COALESCE(@__insert_allowed__, FALSE) THEN
         SIGNAL SQLSTATE '45000'
         SET MESSAGE_TEXT = 'Einfuegen (INSERT) ist nur von der entsprechenden PROCEDURE aus erlaubt!';
     END IF;
 
     IF EXISTS (
         SELECT 1
-        FROM tab_nutzer
+        FROM view_nutzer_aktuell
         WHERE
              name = NEW.name
             AND nutzer_id <> NEW.nutzer_id
@@ -1722,15 +1721,14 @@ CREATE TRIGGER trg_quellen_insert
 BEFORE INSERT ON tab_quellen
 FOR EACH ROW
 BEGIN
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    IF NOT EXISTS (SELECT 1 FROM __insert_allowed__) THEN
+    IF NOT COALESCE(@__insert_allowed__, FALSE) THEN
         SIGNAL SQLSTATE '45000'
         SET MESSAGE_TEXT = 'Einfuegen (INSERT) ist nur von der entsprechenden PROCEDURE aus erlaubt!';
     END IF;
 
     IF EXISTS (
         SELECT 1
-        FROM tab_quellen
+        FROM view_quellen_aktuell
         WHERE
              name_de = NEW.name_de
             AND quellen_id <> NEW.quellen_id
@@ -1740,7 +1738,7 @@ BEGIN
     END IF;
     IF EXISTS (
         SELECT 1
-        FROM tab_quellen
+        FROM view_quellen_aktuell
         WHERE
              name_en = NEW.name_en
             AND quellen_id <> NEW.quellen_id
@@ -1750,7 +1748,7 @@ BEGIN
     END IF;
     IF EXISTS (
         SELECT 1
-        FROM tab_quellen
+        FROM view_quellen_aktuell
         WHERE
              name_kurz_de = NEW.name_kurz_de
             AND quellen_id <> NEW.quellen_id
@@ -1760,7 +1758,7 @@ BEGIN
     END IF;
     IF EXISTS (
         SELECT 1
-        FROM tab_quellen
+        FROM view_quellen_aktuell
         WHERE
              name_kurz_en = NEW.name_kurz_en
             AND quellen_id <> NEW.quellen_id
@@ -1778,15 +1776,14 @@ CREATE TRIGGER trg_themen_insert
 BEFORE INSERT ON tab_themen
 FOR EACH ROW
 BEGIN
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    IF NOT EXISTS (SELECT 1 FROM __insert_allowed__) THEN
+    IF NOT COALESCE(@__insert_allowed__, FALSE) THEN
         SIGNAL SQLSTATE '45000'
         SET MESSAGE_TEXT = 'Einfuegen (INSERT) ist nur von der entsprechenden PROCEDURE aus erlaubt!';
     END IF;
 
     IF EXISTS (
         SELECT 1
-        FROM tab_themen
+        FROM view_themen_aktuell
         WHERE
              name_de = NEW.name_de
             AND themen_id <> NEW.themen_id
@@ -1796,7 +1793,7 @@ BEGIN
     END IF;
     IF EXISTS (
         SELECT 1
-        FROM tab_themen
+        FROM view_themen_aktuell
         WHERE
              name_en = NEW.name_en
             AND themen_id <> NEW.themen_id
@@ -1814,15 +1811,14 @@ CREATE TRIGGER trg_einheiten_insert
 BEFORE INSERT ON tab_einheiten
 FOR EACH ROW
 BEGIN
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    IF NOT EXISTS (SELECT 1 FROM __insert_allowed__) THEN
+    IF NOT COALESCE(@__insert_allowed__, FALSE) THEN
         SIGNAL SQLSTATE '45000'
         SET MESSAGE_TEXT = 'Einfuegen (INSERT) ist nur von der entsprechenden PROCEDURE aus erlaubt!';
     END IF;
 
     IF EXISTS (
         SELECT 1
-        FROM tab_einheiten
+        FROM view_einheiten_aktuell
         WHERE
              symbol_de = NEW.symbol_de
             AND einheiten_id <> NEW.einheiten_id
@@ -1832,7 +1828,7 @@ BEGIN
     END IF;
     IF EXISTS (
         SELECT 1
-        FROM tab_einheiten
+        FROM view_einheiten_aktuell
         WHERE
              symbol_en = NEW.symbol_en
             AND einheiten_id <> NEW.einheiten_id
@@ -1850,15 +1846,14 @@ CREATE TRIGGER trg_laendernamen_insert
 BEFORE INSERT ON tab_laendernamen
 FOR EACH ROW
 BEGIN
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    IF NOT EXISTS (SELECT 1 FROM __insert_allowed__) THEN
+    IF NOT COALESCE(@__insert_allowed__, FALSE) THEN
         SIGNAL SQLSTATE '45000'
         SET MESSAGE_TEXT = 'Einfuegen (INSERT) ist nur von der entsprechenden PROCEDURE aus erlaubt!';
     END IF;
 
     IF EXISTS (
         SELECT 1
-        FROM tab_laendernamen
+        FROM view_laendernamen_aktuell
         WHERE
              name = NEW.name
             AND laendernamen_id <> NEW.laendernamen_id
@@ -1876,15 +1871,14 @@ CREATE TRIGGER trg_kontinente_insert
 BEFORE INSERT ON tab_kontinente
 FOR EACH ROW
 BEGIN
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    IF NOT EXISTS (SELECT 1 FROM __insert_allowed__) THEN
+    IF NOT COALESCE(@__insert_allowed__, FALSE) THEN
         SIGNAL SQLSTATE '45000'
         SET MESSAGE_TEXT = 'Einfuegen (INSERT) ist nur von der entsprechenden PROCEDURE aus erlaubt!';
     END IF;
 
     IF EXISTS (
         SELECT 1
-        FROM tab_kontinente
+        FROM view_kontinente_aktuell
         WHERE
              name_de = NEW.name_de
             AND kontinente_id <> NEW.kontinente_id
@@ -1894,7 +1888,7 @@ BEGIN
     END IF;
     IF EXISTS (
         SELECT 1
-        FROM tab_kontinente
+        FROM view_kontinente_aktuell
         WHERE
              name_en = NEW.name_en
             AND kontinente_id <> NEW.kontinente_id
@@ -1912,15 +1906,14 @@ CREATE TRIGGER trg_laendergruppen_insert
 BEFORE INSERT ON tab_laendergruppen
 FOR EACH ROW
 BEGIN
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    IF NOT EXISTS (SELECT 1 FROM __insert_allowed__) THEN
+    IF NOT COALESCE(@__insert_allowed__, FALSE) THEN
         SIGNAL SQLSTATE '45000'
         SET MESSAGE_TEXT = 'Einfuegen (INSERT) ist nur von der entsprechenden PROCEDURE aus erlaubt!';
     END IF;
 
     IF EXISTS (
         SELECT 1
-        FROM tab_laendergruppen
+        FROM view_laendergruppen_aktuell
         WHERE
              name_de = NEW.name_de
             AND laendergruppen_id <> NEW.laendergruppen_id
@@ -1930,7 +1923,7 @@ BEGIN
     END IF;
     IF EXISTS (
         SELECT 1
-        FROM tab_laendergruppen
+        FROM view_laendergruppen_aktuell
         WHERE
              name_en = NEW.name_en
             AND laendergruppen_id <> NEW.laendergruppen_id
@@ -1948,15 +1941,14 @@ CREATE TRIGGER trg_lizenzen_insert
 BEFORE INSERT ON tab_lizenzen
 FOR EACH ROW
 BEGIN
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    IF NOT EXISTS (SELECT 1 FROM __insert_allowed__) THEN
+    IF NOT COALESCE(@__insert_allowed__, FALSE) THEN
         SIGNAL SQLSTATE '45000'
         SET MESSAGE_TEXT = 'Einfuegen (INSERT) ist nur von der entsprechenden PROCEDURE aus erlaubt!';
     END IF;
 
     IF EXISTS (
         SELECT 1
-        FROM tab_lizenzen
+        FROM view_lizenzen_aktuell
         WHERE
              name = NEW.name
             AND lizenzen_id <> NEW.lizenzen_id
@@ -1974,15 +1966,14 @@ CREATE TRIGGER trg_metadaten_insert
 BEFORE INSERT ON tab_metadaten
 FOR EACH ROW
 BEGIN
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    IF NOT EXISTS (SELECT 1 FROM __insert_allowed__) THEN
+    IF NOT COALESCE(@__insert_allowed__, FALSE) THEN
         SIGNAL SQLSTATE '45000'
         SET MESSAGE_TEXT = 'Einfuegen (INSERT) ist nur von der entsprechenden PROCEDURE aus erlaubt!';
     END IF;
 
     IF EXISTS (
         SELECT 1
-        FROM tab_metadaten
+        FROM view_metadaten_aktuell
         WHERE
              kuerzel = NEW.kuerzel
             AND metadaten_id <> NEW.metadaten_id
@@ -2000,15 +1991,14 @@ CREATE TRIGGER trg_indikatoren_insert
 BEFORE INSERT ON tab_indikatoren
 FOR EACH ROW
 BEGIN
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    IF NOT EXISTS (SELECT 1 FROM __insert_allowed__) THEN
+    IF NOT COALESCE(@__insert_allowed__, FALSE) THEN
         SIGNAL SQLSTATE '45000'
         SET MESSAGE_TEXT = 'Einfuegen (INSERT) ist nur von der entsprechenden PROCEDURE aus erlaubt!';
     END IF;
 
     IF EXISTS (
         SELECT 1
-        FROM tab_indikatoren
+        FROM view_indikatoren_aktuell
         WHERE
              name_de = NEW.name_de
             AND indikatoren_id <> NEW.indikatoren_id
@@ -2018,7 +2008,7 @@ BEGIN
     END IF;
     IF EXISTS (
         SELECT 1
-        FROM tab_indikatoren
+        FROM view_indikatoren_aktuell
         WHERE
              name_en = NEW.name_en
             AND indikatoren_id <> NEW.indikatoren_id
@@ -2036,15 +2026,14 @@ CREATE TRIGGER trg_laender_insert
 BEFORE INSERT ON tab_laender
 FOR EACH ROW
 BEGIN
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    IF NOT EXISTS (SELECT 1 FROM __insert_allowed__) THEN
+    IF NOT COALESCE(@__insert_allowed__, FALSE) THEN
         SIGNAL SQLSTATE '45000'
         SET MESSAGE_TEXT = 'Einfuegen (INSERT) ist nur von der entsprechenden PROCEDURE aus erlaubt!';
     END IF;
 
     IF EXISTS (
         SELECT 1
-        FROM tab_laender
+        FROM view_laender_aktuell
         WHERE
              laendernamen_de_id = NEW.laendernamen_de_id
             AND laender_id <> NEW.laender_id
@@ -2054,7 +2043,7 @@ BEGIN
     END IF;
     IF EXISTS (
         SELECT 1
-        FROM tab_laender
+        FROM view_laender_aktuell
         WHERE
              laendernamen_en_id = NEW.laendernamen_en_id
             AND laender_id <> NEW.laender_id
@@ -2064,7 +2053,7 @@ BEGIN
     END IF;
     IF EXISTS (
         SELECT 1
-        FROM tab_laender
+        FROM view_laender_aktuell
         WHERE
              iso2 = NEW.iso2
             AND laender_id <> NEW.laender_id
@@ -2074,7 +2063,7 @@ BEGIN
     END IF;
     IF EXISTS (
         SELECT 1
-        FROM tab_laender
+        FROM view_laender_aktuell
         WHERE
              iso3 = NEW.iso3
             AND laender_id <> NEW.laender_id
@@ -2092,22 +2081,22 @@ CREATE TRIGGER trg_daten_insert
 BEFORE INSERT ON tab_daten
 FOR EACH ROW
 BEGIN
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    IF NOT EXISTS (SELECT 1 FROM __insert_allowed__) THEN
+    IF NOT COALESCE(@__insert_allowed__, FALSE) THEN
         SIGNAL SQLSTATE '45000'
         SET MESSAGE_TEXT = 'Einfuegen (INSERT) ist nur von der entsprechenden PROCEDURE aus erlaubt!';
     END IF;
 
     IF EXISTS (
         SELECT 1
-        FROM tab_daten
+        FROM view_daten_aktuell
         WHERE
              laender_id = NEW.laender_id
             AND indikatoren_id = NEW.indikatoren_id
+            AND datum = NEW.datum
             AND daten_id <> NEW.daten_id
     ) THEN
         SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = 'Einfuegen (INSERT) von Duplikaten ( laender_id  indikatoren_id ) in daten ist nicht erlaubt!';
+        SET MESSAGE_TEXT = 'Einfuegen (INSERT) von Duplikaten ( laender_id  indikatoren_id  datum ) in daten ist nicht erlaubt!';
     END IF;
 END$$
 
@@ -2119,15 +2108,14 @@ CREATE TRIGGER trg_ugl_insert
 BEFORE INSERT ON tab_ugl
 FOR EACH ROW
 BEGIN
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    IF NOT EXISTS (SELECT 1 FROM __insert_allowed__) THEN
+    IF NOT COALESCE(@__insert_allowed__, FALSE) THEN
         SIGNAL SQLSTATE '45000'
         SET MESSAGE_TEXT = 'Einfuegen (INSERT) ist nur von der entsprechenden PROCEDURE aus erlaubt!';
     END IF;
 
     IF EXISTS (
         SELECT 1
-        FROM tab_ugl
+        FROM view_ugl_aktuell
         WHERE
              name = NEW.name
             AND ugl_id <> NEW.ugl_id
@@ -2145,8 +2133,7 @@ CREATE TRIGGER trg_ugl_werte_insert
 BEFORE INSERT ON tab_ugl_werte
 FOR EACH ROW
 BEGIN
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    IF NOT EXISTS (SELECT 1 FROM __insert_allowed__) THEN
+    IF NOT COALESCE(@__insert_allowed__, FALSE) THEN
         SIGNAL SQLSTATE '45000'
         SET MESSAGE_TEXT = 'Einfuegen (INSERT) ist nur von der entsprechenden PROCEDURE aus erlaubt!';
     END IF;
@@ -2161,15 +2148,14 @@ CREATE TRIGGER trg_ugl_zo_insert
 BEFORE INSERT ON tab_ugl_zo
 FOR EACH ROW
 BEGIN
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    IF NOT EXISTS (SELECT 1 FROM __insert_allowed__) THEN
+    IF NOT COALESCE(@__insert_allowed__, FALSE) THEN
         SIGNAL SQLSTATE '45000'
         SET MESSAGE_TEXT = 'Einfuegen (INSERT) ist nur von der entsprechenden PROCEDURE aus erlaubt!';
     END IF;
 
     IF EXISTS (
         SELECT 1
-        FROM tab_ugl_zo
+        FROM view_ugl_zo_aktuell
         WHERE
              daten_id = NEW.daten_id
             AND untergliederungswerte_id = NEW.untergliederungswerte_id
@@ -2188,15 +2174,14 @@ CREATE TRIGGER trg_laendergruppen_zo_insert
 BEFORE INSERT ON tab_laendergruppen_zo
 FOR EACH ROW
 BEGIN
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    IF NOT EXISTS (SELECT 1 FROM __insert_allowed__) THEN
+    IF NOT COALESCE(@__insert_allowed__, FALSE) THEN
         SIGNAL SQLSTATE '45000'
         SET MESSAGE_TEXT = 'Einfuegen (INSERT) ist nur von der entsprechenden PROCEDURE aus erlaubt!';
     END IF;
 
     IF EXISTS (
         SELECT 1
-        FROM tab_laendergruppen_zo
+        FROM view_laendergruppen_zo_aktuell
         WHERE
              laender_id = NEW.laender_id
             AND laendergruppen_id = NEW.laendergruppen_id
@@ -2215,15 +2200,14 @@ CREATE TRIGGER trg_metadaten_zo_insert
 BEFORE INSERT ON tab_metadaten_zo
 FOR EACH ROW
 BEGIN
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    IF NOT EXISTS (SELECT 1 FROM __insert_allowed__) THEN
+    IF NOT COALESCE(@__insert_allowed__, FALSE) THEN
         SIGNAL SQLSTATE '45000'
         SET MESSAGE_TEXT = 'Einfuegen (INSERT) ist nur von der entsprechenden PROCEDURE aus erlaubt!';
     END IF;
 
     IF EXISTS (
         SELECT 1
-        FROM tab_metadaten_zo
+        FROM view_metadaten_zo_aktuell
         WHERE
              daten_id = NEW.daten_id
             AND metadaten_id = NEW.metadaten_id
@@ -2242,15 +2226,14 @@ CREATE TRIGGER trg_quellen_zo_insert
 BEFORE INSERT ON tab_quellen_zo
 FOR EACH ROW
 BEGIN
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    IF NOT EXISTS (SELECT 1 FROM __insert_allowed__) THEN
+    IF NOT COALESCE(@__insert_allowed__, FALSE) THEN
         SIGNAL SQLSTATE '45000'
         SET MESSAGE_TEXT = 'Einfuegen (INSERT) ist nur von der entsprechenden PROCEDURE aus erlaubt!';
     END IF;
 
     IF EXISTS (
         SELECT 1
-        FROM tab_quellen_zo
+        FROM view_quellen_zo_aktuell
         WHERE
              daten_id = NEW.daten_id
             AND quellen_id = NEW.quellen_id
@@ -2269,15 +2252,14 @@ CREATE TRIGGER trg_downloadquellen_zo_insert
 BEFORE INSERT ON tab_downloadquellen_zo
 FOR EACH ROW
 BEGIN
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    IF NOT EXISTS (SELECT 1 FROM __insert_allowed__) THEN
+    IF NOT COALESCE(@__insert_allowed__, FALSE) THEN
         SIGNAL SQLSTATE '45000'
         SET MESSAGE_TEXT = 'Einfuegen (INSERT) ist nur von der entsprechenden PROCEDURE aus erlaubt!';
     END IF;
 
     IF EXISTS (
         SELECT 1
-        FROM tab_downloadquellen_zo
+        FROM view_downloadquellen_zo_aktuell
         WHERE
              daten_id = NEW.daten_id
             AND quellen_id = NEW.quellen_id
@@ -2296,15 +2278,14 @@ CREATE TRIGGER trg_lizenzen_zo_insert
 BEFORE INSERT ON tab_lizenzen_zo
 FOR EACH ROW
 BEGIN
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    IF NOT EXISTS (SELECT 1 FROM __insert_allowed__) THEN
+    IF NOT COALESCE(@__insert_allowed__, FALSE) THEN
         SIGNAL SQLSTATE '45000'
         SET MESSAGE_TEXT = 'Einfuegen (INSERT) ist nur von der entsprechenden PROCEDURE aus erlaubt!';
     END IF;
 
     IF EXISTS (
         SELECT 1
-        FROM tab_lizenzen_zo
+        FROM view_lizenzen_zo_aktuell
         WHERE
              daten_id = NEW.daten_id
             AND lizenzen_id = NEW.lizenzen_id
@@ -2325,6 +2306,12 @@ BEGIN
     DECLARE v_current_user_exists BOOL;
     DECLARE v_new_nutzer_id INTEGER;
 
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        RESIGNAL;
+    END;
+
     SET v_current_username = get_aktuellen_nutzer_namen();
     SET v_current_user_exists = EXISTS (
         SELECT 1
@@ -2339,9 +2326,7 @@ BEGIN
             FROM view_nutzer_neue_id
         );
 
-        CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-        TRUNCATE TABLE __insert_allowed__;
-        INSERT INTO __insert_allowed__ VALUES(TRUE);
+        SET @__insert_allowed__ = TRUE;
 
         INSERT INTO tab_nutzer(
             gueltig_seit,
@@ -2357,7 +2342,7 @@ BEGIN
             v_current_username
         );
 
-        TRUNCATE TABLE __insert_allowed__;
+        SET @__insert_allowed__ = NULL;
 
     END IF;
 END$$
@@ -2414,7 +2399,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_nutzer_aktuell
+        WHERE nutzer_id = nutzer_id_to_delete
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in nutzer!';
+    END IF;
+
     CALL insert_current_nutzer();
     
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -2432,9 +2435,7 @@ BEGIN
     FROM view_nutzer_aktuell
     WHERE nutzer_id = nutzer_id_to_delete;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_nutzer(
         gueltig_seit,
@@ -2450,8 +2451,9 @@ BEGIN
         nutzer_id_to_delete
     );
 
-    TRUNCATE TABLE __insert_allowed__;
-   
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -2470,7 +2472,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_quellen_aktuell
+        WHERE quellen_id = quellen_id_to_delete
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in quellen!';
+    END IF;
+
     CALL insert_current_nutzer();
     
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -2496,9 +2516,7 @@ BEGIN
     FROM view_quellen_aktuell
     WHERE quellen_id = quellen_id_to_delete;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_quellen(
         gueltig_seit,
@@ -2522,8 +2540,9 @@ BEGIN
         quellen_id_to_delete
     );
 
-    TRUNCATE TABLE __insert_allowed__;
-   
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -2542,7 +2561,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_themen_aktuell
+        WHERE themen_id = themen_id_to_delete
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in themen!';
+    END IF;
+
     CALL insert_current_nutzer();
     
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -2568,9 +2605,7 @@ BEGIN
     FROM view_themen_aktuell
     WHERE themen_id = themen_id_to_delete;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_themen(
         gueltig_seit,
@@ -2594,8 +2629,9 @@ BEGIN
         themen_id_to_delete
     );
 
-    TRUNCATE TABLE __insert_allowed__;
-   
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -2613,7 +2649,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_einheiten_aktuell
+        WHERE einheiten_id = einheiten_id_to_delete
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in einheiten!';
+    END IF;
+
     CALL insert_current_nutzer();
     
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -2637,9 +2691,7 @@ BEGIN
     FROM view_einheiten_aktuell
     WHERE einheiten_id = einheiten_id_to_delete;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_einheiten(
         gueltig_seit,
@@ -2661,8 +2713,9 @@ BEGIN
         einheiten_id_to_delete
     );
 
-    TRUNCATE TABLE __insert_allowed__;
-   
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -2678,7 +2731,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_laendernamen_aktuell
+        WHERE laendernamen_id = laendernamen_id_to_delete
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in laendernamen!';
+    END IF;
+
     CALL insert_current_nutzer();
     
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -2698,9 +2769,7 @@ BEGIN
     FROM view_laendernamen_aktuell
     WHERE laendernamen_id = laendernamen_id_to_delete;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_laendernamen(
         gueltig_seit,
@@ -2718,8 +2787,9 @@ BEGIN
         laendernamen_id_to_delete
     );
 
-    TRUNCATE TABLE __insert_allowed__;
-   
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -2735,7 +2805,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_kontinente_aktuell
+        WHERE kontinente_id = kontinente_id_to_delete
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in kontinente!';
+    END IF;
+
     CALL insert_current_nutzer();
     
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -2755,9 +2843,7 @@ BEGIN
     FROM view_kontinente_aktuell
     WHERE kontinente_id = kontinente_id_to_delete;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_kontinente(
         gueltig_seit,
@@ -2775,8 +2861,9 @@ BEGIN
         kontinente_id_to_delete
     );
 
-    TRUNCATE TABLE __insert_allowed__;
-   
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -2792,7 +2879,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_laendergruppen_aktuell
+        WHERE laendergruppen_id = laendergruppen_id_to_delete
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in laendergruppen!';
+    END IF;
+
     CALL insert_current_nutzer();
     
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -2812,9 +2917,7 @@ BEGIN
     FROM view_laendergruppen_aktuell
     WHERE laendergruppen_id = laendergruppen_id_to_delete;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_laendergruppen(
         gueltig_seit,
@@ -2832,8 +2935,9 @@ BEGIN
         laendergruppen_id_to_delete
     );
 
-    TRUNCATE TABLE __insert_allowed__;
-   
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -2850,7 +2954,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_lizenzen_aktuell
+        WHERE lizenzen_id = lizenzen_id_to_delete
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in lizenzen!';
+    END IF;
+
     CALL insert_current_nutzer();
     
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -2872,9 +2994,7 @@ BEGIN
     FROM view_lizenzen_aktuell
     WHERE lizenzen_id = lizenzen_id_to_delete;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_lizenzen(
         gueltig_seit,
@@ -2894,8 +3014,9 @@ BEGIN
         lizenzen_id_to_delete
     );
 
-    TRUNCATE TABLE __insert_allowed__;
-   
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -2911,7 +3032,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_metadaten_aktuell
+        WHERE metadaten_id = metadaten_id_to_delete
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in metadaten!';
+    END IF;
+
     CALL insert_current_nutzer();
     
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -2931,9 +3070,7 @@ BEGIN
     FROM view_metadaten_aktuell
     WHERE metadaten_id = metadaten_id_to_delete;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_metadaten(
         gueltig_seit,
@@ -2951,8 +3088,9 @@ BEGIN
         metadaten_id_to_delete
     );
 
-    TRUNCATE TABLE __insert_allowed__;
-   
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -2975,7 +3113,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_indikatoren_aktuell
+        WHERE indikatoren_id = indikatoren_id_to_delete
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in indikatoren!';
+    END IF;
+
     CALL insert_current_nutzer();
     
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -3009,9 +3165,7 @@ BEGIN
     FROM view_indikatoren_aktuell
     WHERE indikatoren_id = indikatoren_id_to_delete;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_indikatoren(
         gueltig_seit,
@@ -3043,8 +3197,9 @@ BEGIN
         indikatoren_id_to_delete
     );
 
-    TRUNCATE TABLE __insert_allowed__;
-   
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -3063,7 +3218,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_laender_aktuell
+        WHERE laender_id = laender_id_to_delete
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in laender!';
+    END IF;
+
     CALL insert_current_nutzer();
     
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -3089,9 +3262,7 @@ BEGIN
     FROM view_laender_aktuell
     WHERE laender_id = laender_id_to_delete;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_laender(
         gueltig_seit,
@@ -3115,8 +3286,9 @@ BEGIN
         laender_id_to_delete
     );
 
-    TRUNCATE TABLE __insert_allowed__;
-   
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -3135,7 +3307,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_daten_aktuell
+        WHERE daten_id = daten_id_to_delete
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in daten!';
+    END IF;
+
     CALL insert_current_nutzer();
     
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -3161,9 +3351,7 @@ BEGIN
     FROM view_daten_aktuell
     WHERE daten_id = daten_id_to_delete;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_daten(
         gueltig_seit,
@@ -3187,8 +3375,9 @@ BEGIN
         daten_id_to_delete
     );
 
-    TRUNCATE TABLE __insert_allowed__;
-   
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -3203,7 +3392,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_ugl_aktuell
+        WHERE ugl_id = ugl_id_to_delete
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in ugl!';
+    END IF;
+
     CALL insert_current_nutzer();
     
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -3221,9 +3428,7 @@ BEGIN
     FROM view_ugl_aktuell
     WHERE ugl_id = ugl_id_to_delete;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_ugl(
         gueltig_seit,
@@ -3239,8 +3444,9 @@ BEGIN
         ugl_id_to_delete
     );
 
-    TRUNCATE TABLE __insert_allowed__;
-   
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -3257,7 +3463,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_ugl_werte_aktuell
+        WHERE ugl_werte_id = ugl_werte_id_to_delete
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in ugl_werte!';
+    END IF;
+
     CALL insert_current_nutzer();
     
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -3279,9 +3503,7 @@ BEGIN
     FROM view_ugl_werte_aktuell
     WHERE ugl_werte_id = ugl_werte_id_to_delete;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_ugl_werte(
         gueltig_seit,
@@ -3301,8 +3523,9 @@ BEGIN
         ugl_werte_id_to_delete
     );
 
-    TRUNCATE TABLE __insert_allowed__;
-   
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -3318,7 +3541,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_ugl_zo_aktuell
+        WHERE ugl_zo_id = ugl_zo_id_to_delete
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in ugl_zo!';
+    END IF;
+
     CALL insert_current_nutzer();
     
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -3338,9 +3579,7 @@ BEGIN
     FROM view_ugl_zo_aktuell
     WHERE ugl_zo_id = ugl_zo_id_to_delete;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_ugl_zo(
         gueltig_seit,
@@ -3358,8 +3597,9 @@ BEGIN
         ugl_zo_id_to_delete
     );
 
-    TRUNCATE TABLE __insert_allowed__;
-   
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -3375,7 +3615,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_laendergruppen_zo_aktuell
+        WHERE laendergruppen_zo_id = laendergruppen_zo_id_to_delete
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in laendergruppen_zo!';
+    END IF;
+
     CALL insert_current_nutzer();
     
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -3395,9 +3653,7 @@ BEGIN
     FROM view_laendergruppen_zo_aktuell
     WHERE laendergruppen_zo_id = laendergruppen_zo_id_to_delete;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_laendergruppen_zo(
         gueltig_seit,
@@ -3415,8 +3671,9 @@ BEGIN
         laendergruppen_zo_id_to_delete
     );
 
-    TRUNCATE TABLE __insert_allowed__;
-   
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -3432,7 +3689,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_metadaten_zo_aktuell
+        WHERE metadaten_zo_id = metadaten_zo_id_to_delete
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in metadaten_zo!';
+    END IF;
+
     CALL insert_current_nutzer();
     
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -3452,9 +3727,7 @@ BEGIN
     FROM view_metadaten_zo_aktuell
     WHERE metadaten_zo_id = metadaten_zo_id_to_delete;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_metadaten_zo(
         gueltig_seit,
@@ -3472,8 +3745,9 @@ BEGIN
         metadaten_zo_id_to_delete
     );
 
-    TRUNCATE TABLE __insert_allowed__;
-   
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -3489,7 +3763,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_quellen_zo_aktuell
+        WHERE quellen_zo_id = quellen_zo_id_to_delete
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in quellen_zo!';
+    END IF;
+
     CALL insert_current_nutzer();
     
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -3509,9 +3801,7 @@ BEGIN
     FROM view_quellen_zo_aktuell
     WHERE quellen_zo_id = quellen_zo_id_to_delete;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_quellen_zo(
         gueltig_seit,
@@ -3529,8 +3819,9 @@ BEGIN
         quellen_zo_id_to_delete
     );
 
-    TRUNCATE TABLE __insert_allowed__;
-   
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -3546,7 +3837,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_downloadquellen_zo_aktuell
+        WHERE downloadquellen_zo_id = downloadquellen_zo_id_to_delete
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in downloadquellen_zo!';
+    END IF;
+
     CALL insert_current_nutzer();
     
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -3566,9 +3875,7 @@ BEGIN
     FROM view_downloadquellen_zo_aktuell
     WHERE downloadquellen_zo_id = downloadquellen_zo_id_to_delete;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_downloadquellen_zo(
         gueltig_seit,
@@ -3586,8 +3893,9 @@ BEGIN
         downloadquellen_zo_id_to_delete
     );
 
-    TRUNCATE TABLE __insert_allowed__;
-   
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -3603,7 +3911,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_lizenzen_zo_aktuell
+        WHERE lizenzen_zo_id = lizenzen_zo_id_to_delete
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in lizenzen_zo!';
+    END IF;
+
     CALL insert_current_nutzer();
     
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -3623,9 +3949,7 @@ BEGIN
     FROM view_lizenzen_zo_aktuell
     WHERE lizenzen_zo_id = lizenzen_zo_id_to_delete;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_lizenzen_zo(
         gueltig_seit,
@@ -3643,8 +3967,9 @@ BEGIN
         lizenzen_zo_id_to_delete
     );
 
-    TRUNCATE TABLE __insert_allowed__;
-   
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -3660,6 +3985,15 @@ BEGIN
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
 
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -3670,16 +4004,12 @@ BEGIN
         LIMIT 1
     );
 
-    START TRANSACTION;
-
     SET v_new_id = (
         SELECT neue_nutzer_id
         FROM view_nutzer_neue_id
     );
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_nutzer(
         gueltig_seit,
@@ -3695,7 +4025,7 @@ BEGIN
         v_new_id
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
 
     SET new_nutzer_id_out = v_new_id;
     
@@ -3719,6 +4049,15 @@ BEGIN
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
 
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -3729,16 +4068,12 @@ BEGIN
         LIMIT 1
     );
 
-    START TRANSACTION;
-
     SET v_new_id = (
         SELECT neue_quellen_id
         FROM view_quellen_neue_id
     );
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_quellen(
         gueltig_seit,
@@ -3762,7 +4097,7 @@ BEGIN
         v_new_id
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
 
     SET new_quellen_id_out = v_new_id;
     
@@ -3786,6 +4121,15 @@ BEGIN
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
 
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -3796,16 +4140,12 @@ BEGIN
         LIMIT 1
     );
 
-    START TRANSACTION;
-
     SET v_new_id = (
         SELECT neue_themen_id
         FROM view_themen_neue_id
     );
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_themen(
         gueltig_seit,
@@ -3829,7 +4169,7 @@ BEGIN
         v_new_id
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
 
     SET new_themen_id_out = v_new_id;
     
@@ -3852,6 +4192,15 @@ BEGIN
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
 
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -3862,16 +4211,12 @@ BEGIN
         LIMIT 1
     );
 
-    START TRANSACTION;
-
     SET v_new_id = (
         SELECT neue_einheiten_id
         FROM view_einheiten_neue_id
     );
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_einheiten(
         gueltig_seit,
@@ -3893,7 +4238,7 @@ BEGIN
         v_new_id
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
 
     SET new_einheiten_id_out = v_new_id;
     
@@ -3914,6 +4259,15 @@ BEGIN
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
 
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -3924,16 +4278,12 @@ BEGIN
         LIMIT 1
     );
 
-    START TRANSACTION;
-
     SET v_new_id = (
         SELECT neue_laendernamen_id
         FROM view_laendernamen_neue_id
     );
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_laendernamen(
         gueltig_seit,
@@ -3951,7 +4301,7 @@ BEGIN
         v_new_id
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
 
     SET new_laendernamen_id_out = v_new_id;
     
@@ -3972,6 +4322,15 @@ BEGIN
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
 
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -3982,16 +4341,12 @@ BEGIN
         LIMIT 1
     );
 
-    START TRANSACTION;
-
     SET v_new_id = (
         SELECT neue_kontinente_id
         FROM view_kontinente_neue_id
     );
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_kontinente(
         gueltig_seit,
@@ -4009,7 +4364,7 @@ BEGIN
         v_new_id
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
 
     SET new_kontinente_id_out = v_new_id;
     
@@ -4030,6 +4385,15 @@ BEGIN
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
 
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -4040,16 +4404,12 @@ BEGIN
         LIMIT 1
     );
 
-    START TRANSACTION;
-
     SET v_new_id = (
         SELECT neue_laendergruppen_id
         FROM view_laendergruppen_neue_id
     );
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_laendergruppen(
         gueltig_seit,
@@ -4067,7 +4427,7 @@ BEGIN
         v_new_id
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
 
     SET new_laendergruppen_id_out = v_new_id;
     
@@ -4089,6 +4449,15 @@ BEGIN
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
 
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -4099,16 +4468,12 @@ BEGIN
         LIMIT 1
     );
 
-    START TRANSACTION;
-
     SET v_new_id = (
         SELECT neue_lizenzen_id
         FROM view_lizenzen_neue_id
     );
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_lizenzen(
         gueltig_seit,
@@ -4128,7 +4493,7 @@ BEGIN
         v_new_id
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
 
     SET new_lizenzen_id_out = v_new_id;
     
@@ -4149,6 +4514,15 @@ BEGIN
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
 
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -4159,16 +4533,12 @@ BEGIN
         LIMIT 1
     );
 
-    START TRANSACTION;
-
     SET v_new_id = (
         SELECT neue_metadaten_id
         FROM view_metadaten_neue_id
     );
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_metadaten(
         gueltig_seit,
@@ -4186,7 +4556,7 @@ BEGIN
         v_new_id
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
 
     SET new_metadaten_id_out = v_new_id;
     
@@ -4214,6 +4584,15 @@ BEGIN
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
 
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -4224,16 +4603,12 @@ BEGIN
         LIMIT 1
     );
 
-    START TRANSACTION;
-
     SET v_new_id = (
         SELECT neue_indikatoren_id
         FROM view_indikatoren_neue_id
     );
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_indikatoren(
         gueltig_seit,
@@ -4265,7 +4640,7 @@ BEGIN
         v_new_id
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
 
     SET new_indikatoren_id_out = v_new_id;
     
@@ -4289,6 +4664,15 @@ BEGIN
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
 
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -4299,16 +4683,12 @@ BEGIN
         LIMIT 1
     );
 
-    START TRANSACTION;
-
     SET v_new_id = (
         SELECT neue_laender_id
         FROM view_laender_neue_id
     );
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_laender(
         gueltig_seit,
@@ -4332,7 +4712,7 @@ BEGIN
         v_new_id
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
 
     SET new_laender_id_out = v_new_id;
     
@@ -4356,6 +4736,15 @@ BEGIN
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
 
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -4366,16 +4755,12 @@ BEGIN
         LIMIT 1
     );
 
-    START TRANSACTION;
-
     SET v_new_id = (
         SELECT neue_daten_id
         FROM view_daten_neue_id
     );
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_daten(
         gueltig_seit,
@@ -4399,7 +4784,7 @@ BEGIN
         v_new_id
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
 
     SET new_daten_id_out = v_new_id;
     
@@ -4419,6 +4804,15 @@ BEGIN
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
 
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -4429,16 +4823,12 @@ BEGIN
         LIMIT 1
     );
 
-    START TRANSACTION;
-
     SET v_new_id = (
         SELECT neue_ugl_id
         FROM view_ugl_neue_id
     );
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_ugl(
         gueltig_seit,
@@ -4454,7 +4844,7 @@ BEGIN
         v_new_id
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
 
     SET new_ugl_id_out = v_new_id;
     
@@ -4476,6 +4866,15 @@ BEGIN
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
 
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -4486,16 +4885,12 @@ BEGIN
         LIMIT 1
     );
 
-    START TRANSACTION;
-
     SET v_new_id = (
         SELECT neue_ugl_werte_id
         FROM view_ugl_werte_neue_id
     );
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_ugl_werte(
         gueltig_seit,
@@ -4515,7 +4910,7 @@ BEGIN
         v_new_id
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
 
     SET new_ugl_werte_id_out = v_new_id;
     
@@ -4536,6 +4931,15 @@ BEGIN
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
 
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -4546,16 +4950,12 @@ BEGIN
         LIMIT 1
     );
 
-    START TRANSACTION;
-
     SET v_new_id = (
         SELECT neue_ugl_zo_id
         FROM view_ugl_zo_neue_id
     );
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_ugl_zo(
         gueltig_seit,
@@ -4573,7 +4973,7 @@ BEGIN
         v_new_id
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
 
     SET new_ugl_zo_id_out = v_new_id;
     
@@ -4594,6 +4994,15 @@ BEGIN
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
 
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -4604,16 +5013,12 @@ BEGIN
         LIMIT 1
     );
 
-    START TRANSACTION;
-
     SET v_new_id = (
         SELECT neue_laendergruppen_zo_id
         FROM view_laendergruppen_zo_neue_id
     );
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_laendergruppen_zo(
         gueltig_seit,
@@ -4631,7 +5036,7 @@ BEGIN
         v_new_id
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
 
     SET new_laendergruppen_zo_id_out = v_new_id;
     
@@ -4652,6 +5057,15 @@ BEGIN
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
 
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -4662,16 +5076,12 @@ BEGIN
         LIMIT 1
     );
 
-    START TRANSACTION;
-
     SET v_new_id = (
         SELECT neue_metadaten_zo_id
         FROM view_metadaten_zo_neue_id
     );
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_metadaten_zo(
         gueltig_seit,
@@ -4689,7 +5099,7 @@ BEGIN
         v_new_id
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
 
     SET new_metadaten_zo_id_out = v_new_id;
     
@@ -4710,6 +5120,15 @@ BEGIN
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
 
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -4720,16 +5139,12 @@ BEGIN
         LIMIT 1
     );
 
-    START TRANSACTION;
-
     SET v_new_id = (
         SELECT neue_quellen_zo_id
         FROM view_quellen_zo_neue_id
     );
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_quellen_zo(
         gueltig_seit,
@@ -4747,7 +5162,7 @@ BEGIN
         v_new_id
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
 
     SET new_quellen_zo_id_out = v_new_id;
     
@@ -4768,6 +5183,15 @@ BEGIN
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
 
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -4778,16 +5202,12 @@ BEGIN
         LIMIT 1
     );
 
-    START TRANSACTION;
-
     SET v_new_id = (
         SELECT neue_downloadquellen_zo_id
         FROM view_downloadquellen_zo_neue_id
     );
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_downloadquellen_zo(
         gueltig_seit,
@@ -4805,7 +5225,7 @@ BEGIN
         v_new_id
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
 
     SET new_downloadquellen_zo_id_out = v_new_id;
     
@@ -4826,6 +5246,15 @@ BEGIN
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
 
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -4836,16 +5265,12 @@ BEGIN
         LIMIT 1
     );
 
-    START TRANSACTION;
-
     SET v_new_id = (
         SELECT neue_lizenzen_zo_id
         FROM view_lizenzen_zo_neue_id
     );
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_lizenzen_zo(
         gueltig_seit,
@@ -4863,7 +5288,7 @@ BEGIN
         v_new_id
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
 
     SET new_lizenzen_zo_id_out = v_new_id;
     
@@ -4882,7 +5307,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_nutzer_aktuell
+        WHERE nutzer_id = nutzer_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in nutzer!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -4894,9 +5337,7 @@ BEGIN
     );
 
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_nutzer(
         gueltig_seit,
@@ -4912,7 +5353,9 @@ BEGIN
         nutzer_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -4932,7 +5375,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_quellen_aktuell
+        WHERE quellen_id = quellen_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in quellen!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -4958,9 +5419,7 @@ BEGIN
     FROM view_quellen_aktuell
     WHERE quellen_id = quellen_id_in;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_quellen(
         gueltig_seit,
@@ -4984,7 +5443,9 @@ BEGIN
         quellen_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -5004,7 +5465,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_quellen_aktuell
+        WHERE quellen_id = quellen_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in quellen!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -5030,9 +5509,7 @@ BEGIN
     FROM view_quellen_aktuell
     WHERE quellen_id = quellen_id_in;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_quellen(
         gueltig_seit,
@@ -5056,7 +5533,9 @@ BEGIN
         quellen_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -5076,7 +5555,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_quellen_aktuell
+        WHERE quellen_id = quellen_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in quellen!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -5102,9 +5599,7 @@ BEGIN
     FROM view_quellen_aktuell
     WHERE quellen_id = quellen_id_in;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_quellen(
         gueltig_seit,
@@ -5128,7 +5623,9 @@ BEGIN
         quellen_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -5148,7 +5645,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_quellen_aktuell
+        WHERE quellen_id = quellen_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in quellen!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -5174,9 +5689,7 @@ BEGIN
     FROM view_quellen_aktuell
     WHERE quellen_id = quellen_id_in;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_quellen(
         gueltig_seit,
@@ -5200,7 +5713,9 @@ BEGIN
         quellen_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -5220,7 +5735,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_quellen_aktuell
+        WHERE quellen_id = quellen_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in quellen!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -5246,9 +5779,7 @@ BEGIN
     FROM view_quellen_aktuell
     WHERE quellen_id = quellen_id_in;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_quellen(
         gueltig_seit,
@@ -5272,7 +5803,9 @@ BEGIN
         quellen_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -5292,7 +5825,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_themen_aktuell
+        WHERE themen_id = themen_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in themen!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -5318,9 +5869,7 @@ BEGIN
     FROM view_themen_aktuell
     WHERE themen_id = themen_id_in;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_themen(
         gueltig_seit,
@@ -5344,7 +5893,9 @@ BEGIN
         themen_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -5364,7 +5915,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_themen_aktuell
+        WHERE themen_id = themen_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in themen!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -5390,9 +5959,7 @@ BEGIN
     FROM view_themen_aktuell
     WHERE themen_id = themen_id_in;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_themen(
         gueltig_seit,
@@ -5416,7 +5983,9 @@ BEGIN
         themen_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -5436,7 +6005,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_themen_aktuell
+        WHERE themen_id = themen_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in themen!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -5462,9 +6049,7 @@ BEGIN
     FROM view_themen_aktuell
     WHERE themen_id = themen_id_in;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_themen(
         gueltig_seit,
@@ -5488,7 +6073,9 @@ BEGIN
         themen_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -5508,7 +6095,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_themen_aktuell
+        WHERE themen_id = themen_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in themen!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -5534,9 +6139,7 @@ BEGIN
     FROM view_themen_aktuell
     WHERE themen_id = themen_id_in;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_themen(
         gueltig_seit,
@@ -5560,7 +6163,9 @@ BEGIN
         themen_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -5580,7 +6185,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_themen_aktuell
+        WHERE themen_id = themen_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in themen!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -5606,9 +6229,7 @@ BEGIN
     FROM view_themen_aktuell
     WHERE themen_id = themen_id_in;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_themen(
         gueltig_seit,
@@ -5632,7 +6253,9 @@ BEGIN
         themen_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -5651,7 +6274,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_einheiten_aktuell
+        WHERE einheiten_id = einheiten_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in einheiten!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -5675,9 +6316,7 @@ BEGIN
     FROM view_einheiten_aktuell
     WHERE einheiten_id = einheiten_id_in;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_einheiten(
         gueltig_seit,
@@ -5699,7 +6338,9 @@ BEGIN
         einheiten_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -5718,7 +6359,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_einheiten_aktuell
+        WHERE einheiten_id = einheiten_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in einheiten!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -5742,9 +6401,7 @@ BEGIN
     FROM view_einheiten_aktuell
     WHERE einheiten_id = einheiten_id_in;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_einheiten(
         gueltig_seit,
@@ -5766,7 +6423,9 @@ BEGIN
         einheiten_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -5785,7 +6444,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_einheiten_aktuell
+        WHERE einheiten_id = einheiten_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in einheiten!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -5809,9 +6486,7 @@ BEGIN
     FROM view_einheiten_aktuell
     WHERE einheiten_id = einheiten_id_in;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_einheiten(
         gueltig_seit,
@@ -5833,7 +6508,9 @@ BEGIN
         einheiten_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -5852,7 +6529,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_einheiten_aktuell
+        WHERE einheiten_id = einheiten_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in einheiten!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -5876,9 +6571,7 @@ BEGIN
     FROM view_einheiten_aktuell
     WHERE einheiten_id = einheiten_id_in;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_einheiten(
         gueltig_seit,
@@ -5900,7 +6593,9 @@ BEGIN
         einheiten_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -5917,7 +6612,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_laendernamen_aktuell
+        WHERE laendernamen_id = laendernamen_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in laendernamen!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -5937,9 +6650,7 @@ BEGIN
     FROM view_laendernamen_aktuell
     WHERE laendernamen_id = laendernamen_id_in;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_laendernamen(
         gueltig_seit,
@@ -5957,7 +6668,9 @@ BEGIN
         laendernamen_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -5974,7 +6687,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_laendernamen_aktuell
+        WHERE laendernamen_id = laendernamen_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in laendernamen!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -5994,9 +6725,7 @@ BEGIN
     FROM view_laendernamen_aktuell
     WHERE laendernamen_id = laendernamen_id_in;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_laendernamen(
         gueltig_seit,
@@ -6014,7 +6743,9 @@ BEGIN
         laendernamen_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -6031,7 +6762,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_kontinente_aktuell
+        WHERE kontinente_id = kontinente_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in kontinente!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -6051,9 +6800,7 @@ BEGIN
     FROM view_kontinente_aktuell
     WHERE kontinente_id = kontinente_id_in;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_kontinente(
         gueltig_seit,
@@ -6071,7 +6818,9 @@ BEGIN
         kontinente_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -6088,7 +6837,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_kontinente_aktuell
+        WHERE kontinente_id = kontinente_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in kontinente!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -6108,9 +6875,7 @@ BEGIN
     FROM view_kontinente_aktuell
     WHERE kontinente_id = kontinente_id_in;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_kontinente(
         gueltig_seit,
@@ -6128,7 +6893,9 @@ BEGIN
         kontinente_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -6145,7 +6912,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_laendergruppen_aktuell
+        WHERE laendergruppen_id = laendergruppen_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in laendergruppen!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -6165,9 +6950,7 @@ BEGIN
     FROM view_laendergruppen_aktuell
     WHERE laendergruppen_id = laendergruppen_id_in;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_laendergruppen(
         gueltig_seit,
@@ -6185,7 +6968,9 @@ BEGIN
         laendergruppen_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -6202,7 +6987,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_laendergruppen_aktuell
+        WHERE laendergruppen_id = laendergruppen_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in laendergruppen!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -6222,9 +7025,7 @@ BEGIN
     FROM view_laendergruppen_aktuell
     WHERE laendergruppen_id = laendergruppen_id_in;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_laendergruppen(
         gueltig_seit,
@@ -6242,7 +7043,9 @@ BEGIN
         laendergruppen_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -6260,7 +7063,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_lizenzen_aktuell
+        WHERE lizenzen_id = lizenzen_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in lizenzen!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -6282,9 +7103,7 @@ BEGIN
     FROM view_lizenzen_aktuell
     WHERE lizenzen_id = lizenzen_id_in;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_lizenzen(
         gueltig_seit,
@@ -6304,7 +7123,9 @@ BEGIN
         lizenzen_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -6322,7 +7143,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_lizenzen_aktuell
+        WHERE lizenzen_id = lizenzen_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in lizenzen!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -6344,9 +7183,7 @@ BEGIN
     FROM view_lizenzen_aktuell
     WHERE lizenzen_id = lizenzen_id_in;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_lizenzen(
         gueltig_seit,
@@ -6366,7 +7203,9 @@ BEGIN
         lizenzen_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -6384,7 +7223,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_lizenzen_aktuell
+        WHERE lizenzen_id = lizenzen_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in lizenzen!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -6406,9 +7263,7 @@ BEGIN
     FROM view_lizenzen_aktuell
     WHERE lizenzen_id = lizenzen_id_in;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_lizenzen(
         gueltig_seit,
@@ -6428,7 +7283,9 @@ BEGIN
         lizenzen_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -6445,7 +7302,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_metadaten_aktuell
+        WHERE metadaten_id = metadaten_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in metadaten!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -6465,9 +7340,7 @@ BEGIN
     FROM view_metadaten_aktuell
     WHERE metadaten_id = metadaten_id_in;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_metadaten(
         gueltig_seit,
@@ -6485,7 +7358,9 @@ BEGIN
         metadaten_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -6502,7 +7377,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_metadaten_aktuell
+        WHERE metadaten_id = metadaten_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in metadaten!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -6522,9 +7415,7 @@ BEGIN
     FROM view_metadaten_aktuell
     WHERE metadaten_id = metadaten_id_in;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_metadaten(
         gueltig_seit,
@@ -6542,7 +7433,9 @@ BEGIN
         metadaten_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -6566,7 +7459,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_indikatoren_aktuell
+        WHERE indikatoren_id = indikatoren_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in indikatoren!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -6600,9 +7511,7 @@ BEGIN
     FROM view_indikatoren_aktuell
     WHERE indikatoren_id = indikatoren_id_in;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_indikatoren(
         gueltig_seit,
@@ -6634,7 +7543,9 @@ BEGIN
         indikatoren_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -6658,7 +7569,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_indikatoren_aktuell
+        WHERE indikatoren_id = indikatoren_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in indikatoren!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -6692,9 +7621,7 @@ BEGIN
     FROM view_indikatoren_aktuell
     WHERE indikatoren_id = indikatoren_id_in;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_indikatoren(
         gueltig_seit,
@@ -6726,7 +7653,9 @@ BEGIN
         indikatoren_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -6750,7 +7679,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_indikatoren_aktuell
+        WHERE indikatoren_id = indikatoren_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in indikatoren!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -6784,9 +7731,7 @@ BEGIN
     FROM view_indikatoren_aktuell
     WHERE indikatoren_id = indikatoren_id_in;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_indikatoren(
         gueltig_seit,
@@ -6818,7 +7763,9 @@ BEGIN
         indikatoren_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -6842,7 +7789,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_indikatoren_aktuell
+        WHERE indikatoren_id = indikatoren_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in indikatoren!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -6876,9 +7841,7 @@ BEGIN
     FROM view_indikatoren_aktuell
     WHERE indikatoren_id = indikatoren_id_in;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_indikatoren(
         gueltig_seit,
@@ -6910,7 +7873,9 @@ BEGIN
         indikatoren_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -6934,7 +7899,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_indikatoren_aktuell
+        WHERE indikatoren_id = indikatoren_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in indikatoren!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -6968,9 +7951,7 @@ BEGIN
     FROM view_indikatoren_aktuell
     WHERE indikatoren_id = indikatoren_id_in;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_indikatoren(
         gueltig_seit,
@@ -7002,7 +7983,9 @@ BEGIN
         indikatoren_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -7026,7 +8009,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_indikatoren_aktuell
+        WHERE indikatoren_id = indikatoren_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in indikatoren!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -7060,9 +8061,7 @@ BEGIN
     FROM view_indikatoren_aktuell
     WHERE indikatoren_id = indikatoren_id_in;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_indikatoren(
         gueltig_seit,
@@ -7094,7 +8093,9 @@ BEGIN
         indikatoren_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -7118,7 +8119,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_indikatoren_aktuell
+        WHERE indikatoren_id = indikatoren_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in indikatoren!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -7152,9 +8171,7 @@ BEGIN
     FROM view_indikatoren_aktuell
     WHERE indikatoren_id = indikatoren_id_in;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_indikatoren(
         gueltig_seit,
@@ -7186,7 +8203,9 @@ BEGIN
         indikatoren_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -7210,7 +8229,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_indikatoren_aktuell
+        WHERE indikatoren_id = indikatoren_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in indikatoren!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -7244,9 +8281,7 @@ BEGIN
     FROM view_indikatoren_aktuell
     WHERE indikatoren_id = indikatoren_id_in;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_indikatoren(
         gueltig_seit,
@@ -7278,7 +8313,9 @@ BEGIN
         indikatoren_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -7302,7 +8339,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_indikatoren_aktuell
+        WHERE indikatoren_id = indikatoren_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in indikatoren!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -7336,9 +8391,7 @@ BEGIN
     FROM view_indikatoren_aktuell
     WHERE indikatoren_id = indikatoren_id_in;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_indikatoren(
         gueltig_seit,
@@ -7370,7 +8423,9 @@ BEGIN
         indikatoren_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -7390,7 +8445,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_laender_aktuell
+        WHERE laender_id = laender_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in laender!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -7416,9 +8489,7 @@ BEGIN
     FROM view_laender_aktuell
     WHERE laender_id = laender_id_in;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_laender(
         gueltig_seit,
@@ -7442,7 +8513,9 @@ BEGIN
         laender_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -7462,7 +8535,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_laender_aktuell
+        WHERE laender_id = laender_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in laender!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -7488,9 +8579,7 @@ BEGIN
     FROM view_laender_aktuell
     WHERE laender_id = laender_id_in;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_laender(
         gueltig_seit,
@@ -7514,7 +8603,9 @@ BEGIN
         laender_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -7534,7 +8625,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_laender_aktuell
+        WHERE laender_id = laender_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in laender!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -7560,9 +8669,7 @@ BEGIN
     FROM view_laender_aktuell
     WHERE laender_id = laender_id_in;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_laender(
         gueltig_seit,
@@ -7586,7 +8693,9 @@ BEGIN
         laender_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -7606,7 +8715,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_laender_aktuell
+        WHERE laender_id = laender_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in laender!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -7632,9 +8759,7 @@ BEGIN
     FROM view_laender_aktuell
     WHERE laender_id = laender_id_in;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_laender(
         gueltig_seit,
@@ -7658,7 +8783,9 @@ BEGIN
         laender_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -7678,7 +8805,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_laender_aktuell
+        WHERE laender_id = laender_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in laender!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -7704,9 +8849,7 @@ BEGIN
     FROM view_laender_aktuell
     WHERE laender_id = laender_id_in;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_laender(
         gueltig_seit,
@@ -7730,7 +8873,9 @@ BEGIN
         laender_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -7750,7 +8895,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_daten_aktuell
+        WHERE daten_id = daten_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in daten!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -7776,9 +8939,7 @@ BEGIN
     FROM view_daten_aktuell
     WHERE daten_id = daten_id_in;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_daten(
         gueltig_seit,
@@ -7802,7 +8963,9 @@ BEGIN
         daten_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -7822,7 +8985,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_daten_aktuell
+        WHERE daten_id = daten_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in daten!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -7848,9 +9029,7 @@ BEGIN
     FROM view_daten_aktuell
     WHERE daten_id = daten_id_in;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_daten(
         gueltig_seit,
@@ -7874,7 +9053,9 @@ BEGIN
         daten_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -7894,7 +9075,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_daten_aktuell
+        WHERE daten_id = daten_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in daten!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -7920,9 +9119,7 @@ BEGIN
     FROM view_daten_aktuell
     WHERE daten_id = daten_id_in;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_daten(
         gueltig_seit,
@@ -7946,7 +9143,9 @@ BEGIN
         daten_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -7966,7 +9165,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_daten_aktuell
+        WHERE daten_id = daten_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in daten!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -7992,9 +9209,7 @@ BEGIN
     FROM view_daten_aktuell
     WHERE daten_id = daten_id_in;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_daten(
         gueltig_seit,
@@ -8018,7 +9233,9 @@ BEGIN
         daten_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -8038,7 +9255,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_daten_aktuell
+        WHERE daten_id = daten_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in daten!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -8064,9 +9299,7 @@ BEGIN
     FROM view_daten_aktuell
     WHERE daten_id = daten_id_in;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_daten(
         gueltig_seit,
@@ -8090,7 +9323,9 @@ BEGIN
         daten_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -8105,7 +9340,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_ugl_aktuell
+        WHERE ugl_id = ugl_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in ugl!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -8117,9 +9370,7 @@ BEGIN
     );
 
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_ugl(
         gueltig_seit,
@@ -8135,7 +9386,9 @@ BEGIN
         ugl_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -8153,7 +9406,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_ugl_werte_aktuell
+        WHERE ugl_werte_id = ugl_werte_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in ugl_werte!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -8175,9 +9446,7 @@ BEGIN
     FROM view_ugl_werte_aktuell
     WHERE ugl_werte_id = ugl_werte_id_in;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_ugl_werte(
         gueltig_seit,
@@ -8197,7 +9466,9 @@ BEGIN
         ugl_werte_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -8215,7 +9486,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_ugl_werte_aktuell
+        WHERE ugl_werte_id = ugl_werte_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in ugl_werte!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -8237,9 +9526,7 @@ BEGIN
     FROM view_ugl_werte_aktuell
     WHERE ugl_werte_id = ugl_werte_id_in;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_ugl_werte(
         gueltig_seit,
@@ -8259,7 +9546,9 @@ BEGIN
         ugl_werte_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -8277,7 +9566,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_ugl_werte_aktuell
+        WHERE ugl_werte_id = ugl_werte_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in ugl_werte!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -8299,9 +9606,7 @@ BEGIN
     FROM view_ugl_werte_aktuell
     WHERE ugl_werte_id = ugl_werte_id_in;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_ugl_werte(
         gueltig_seit,
@@ -8321,7 +9626,9 @@ BEGIN
         ugl_werte_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -8338,7 +9645,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_ugl_zo_aktuell
+        WHERE ugl_zo_id = ugl_zo_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in ugl_zo!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -8358,9 +9683,7 @@ BEGIN
     FROM view_ugl_zo_aktuell
     WHERE ugl_zo_id = ugl_zo_id_in;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_ugl_zo(
         gueltig_seit,
@@ -8378,7 +9701,9 @@ BEGIN
         ugl_zo_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -8395,7 +9720,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_ugl_zo_aktuell
+        WHERE ugl_zo_id = ugl_zo_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in ugl_zo!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -8415,9 +9758,7 @@ BEGIN
     FROM view_ugl_zo_aktuell
     WHERE ugl_zo_id = ugl_zo_id_in;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_ugl_zo(
         gueltig_seit,
@@ -8435,7 +9776,9 @@ BEGIN
         ugl_zo_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -8452,7 +9795,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_laendergruppen_zo_aktuell
+        WHERE laendergruppen_zo_id = laendergruppen_zo_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in laendergruppen_zo!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -8472,9 +9833,7 @@ BEGIN
     FROM view_laendergruppen_zo_aktuell
     WHERE laendergruppen_zo_id = laendergruppen_zo_id_in;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_laendergruppen_zo(
         gueltig_seit,
@@ -8492,7 +9851,9 @@ BEGIN
         laendergruppen_zo_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -8509,7 +9870,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_laendergruppen_zo_aktuell
+        WHERE laendergruppen_zo_id = laendergruppen_zo_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in laendergruppen_zo!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -8529,9 +9908,7 @@ BEGIN
     FROM view_laendergruppen_zo_aktuell
     WHERE laendergruppen_zo_id = laendergruppen_zo_id_in;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_laendergruppen_zo(
         gueltig_seit,
@@ -8549,7 +9926,9 @@ BEGIN
         laendergruppen_zo_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -8566,7 +9945,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_metadaten_zo_aktuell
+        WHERE metadaten_zo_id = metadaten_zo_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in metadaten_zo!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -8586,9 +9983,7 @@ BEGIN
     FROM view_metadaten_zo_aktuell
     WHERE metadaten_zo_id = metadaten_zo_id_in;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_metadaten_zo(
         gueltig_seit,
@@ -8606,7 +10001,9 @@ BEGIN
         metadaten_zo_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -8623,7 +10020,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_metadaten_zo_aktuell
+        WHERE metadaten_zo_id = metadaten_zo_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in metadaten_zo!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -8643,9 +10058,7 @@ BEGIN
     FROM view_metadaten_zo_aktuell
     WHERE metadaten_zo_id = metadaten_zo_id_in;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_metadaten_zo(
         gueltig_seit,
@@ -8663,7 +10076,9 @@ BEGIN
         metadaten_zo_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -8680,7 +10095,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_quellen_zo_aktuell
+        WHERE quellen_zo_id = quellen_zo_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in quellen_zo!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -8700,9 +10133,7 @@ BEGIN
     FROM view_quellen_zo_aktuell
     WHERE quellen_zo_id = quellen_zo_id_in;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_quellen_zo(
         gueltig_seit,
@@ -8720,7 +10151,9 @@ BEGIN
         quellen_zo_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -8737,7 +10170,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_quellen_zo_aktuell
+        WHERE quellen_zo_id = quellen_zo_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in quellen_zo!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -8757,9 +10208,7 @@ BEGIN
     FROM view_quellen_zo_aktuell
     WHERE quellen_zo_id = quellen_zo_id_in;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_quellen_zo(
         gueltig_seit,
@@ -8777,7 +10226,9 @@ BEGIN
         quellen_zo_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -8794,7 +10245,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_downloadquellen_zo_aktuell
+        WHERE downloadquellen_zo_id = downloadquellen_zo_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in downloadquellen_zo!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -8814,9 +10283,7 @@ BEGIN
     FROM view_downloadquellen_zo_aktuell
     WHERE downloadquellen_zo_id = downloadquellen_zo_id_in;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_downloadquellen_zo(
         gueltig_seit,
@@ -8834,7 +10301,9 @@ BEGIN
         downloadquellen_zo_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -8851,7 +10320,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_downloadquellen_zo_aktuell
+        WHERE downloadquellen_zo_id = downloadquellen_zo_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in downloadquellen_zo!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -8871,9 +10358,7 @@ BEGIN
     FROM view_downloadquellen_zo_aktuell
     WHERE downloadquellen_zo_id = downloadquellen_zo_id_in;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_downloadquellen_zo(
         gueltig_seit,
@@ -8891,7 +10376,9 @@ BEGIN
         downloadquellen_zo_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -8908,7 +10395,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_lizenzen_zo_aktuell
+        WHERE lizenzen_zo_id = lizenzen_zo_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in lizenzen_zo!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -8928,9 +10433,7 @@ BEGIN
     FROM view_lizenzen_zo_aktuell
     WHERE lizenzen_zo_id = lizenzen_zo_id_in;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_lizenzen_zo(
         gueltig_seit,
@@ -8948,7 +10451,9 @@ BEGIN
         lizenzen_zo_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;
@@ -8965,7 +10470,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_lizenzen_zo_aktuell
+        WHERE lizenzen_zo_id = lizenzen_zo_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in lizenzen_zo!';
+    END IF;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -8985,9 +10508,7 @@ BEGIN
     FROM view_lizenzen_zo_aktuell
     WHERE lizenzen_zo_id = lizenzen_zo_id_in;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_lizenzen_zo(
         gueltig_seit,
@@ -9005,7 +10526,9 @@ BEGIN
         lizenzen_zo_id_in
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;

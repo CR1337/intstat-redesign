@@ -45,7 +45,8 @@
     "unique_sets": [
         [
             "laender_id",
-            "indikatoren_id"
+            "indikatoren_id",
+            "datum"
         ]
     ],
     "attribute_lists": [

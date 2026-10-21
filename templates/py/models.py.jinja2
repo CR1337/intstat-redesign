@@ -1,47 +1,7 @@
+from __future__ import annotations
+from datetime import date
 from pydantic import BaseModel
-from typing import List
-
-
-class Zo(BaseModel):
-    pass
-
-
-{% for table in tables %}
-
-class {{ table.table_name|capitalize }}({% if table.is_zo %}BaseModel{% else %}Zo{% endif %}):
-    """
-    {{ table.description }}
-    """
-
-{# columns #}
-{% for col in table.columns %}
-    {{ col.name }}: {{ pytype(col.type) }}  # {{ col.description }}
-{% endfor %} {# table.columns #}
-
-{# attribute lists #}
-{% for alist in table.attribute_lists %}
-    {{ alist.name }}: {{ pytype(alist.zo_table|capitalize )}}
-{% endfor %} {# table.attribute_lists #}
-
-{# foreign keys #}
-{% for fk in table.foreign_keys %}
-    {{ fk.name }}: {{ fk.references|capitalize }}  # {{ fk.description }}
-{% endfor %} {# table.foreign_keys #}
-
-{% if table.is_zo %}
-    def get_values(self) -> List[{{ table.main_table|capitalize }}]:
-        pass  # TODO
-
-{% endif %} {# table.is_zo #}
-
-
-{% endfor %} {# tables #}
-
-
-{# from __future__ import annotations
-from pydantic import BaseModel
-from typing import Dict, Tuple
-from datetime import datetime
+from typing import List, Optional
 
 
 {% for table in tables %}
@@ -49,24 +9,29 @@ class {{ table.table_name|capitalize }}(BaseModel):
     """
     {{ table.description }}
     """
+
+    {{ table.table_name }}_id: Optional[int] = None
+
 {% for col in table.columns %}
-{% if not "part_of_compound" in col%}
+{% if col.not_null %}
     {{ col.name }}: {{ pytype(col.type) }}  # {{ col.description }}
-{% endif %}
-{% endfor %}
-{% for compound in table.compound_values %}
-{% if compound.type == "color" %}
-    {{ compound.name }}: Tuple[int, int, int]
+{% else %}
+    {{ col.name }}: Optional[{{ pytype(col.type) }}] = None  # {{ col.description }}
 {% endif %}
 {% endfor %}
 {% for fk in table.foreign_keys %}
+{% if fk.not_null %}
     {{ fk.name }}: {{ fk.references|capitalize }}  # {{ fk.description }}
+{% else %}
+    {{ fk.name }}: Optional[{{ fk.references|capitalize }}] = None  # {{ fk.description }}
+{% endif %}
+{% endfor %}
+{% for alist in table.attribute_lists %}
+    {{ alist.name }}: List[{{ alist.references|capitalize }}] = []  # via tab_{{ alist.zo_table }}
 {% endfor %}
 
 
 {% endfor %}
-MODELS: Dict[str, BaseModel] = {  # type: ignore
 {% for table in tables %}
-    "{{ table.table_name }}": {{ table.table_name|capitalize }},
+{{ table.table_name|capitalize }}.model_rebuild()
 {% endfor %}
-} #}

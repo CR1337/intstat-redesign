@@ -43,7 +43,10 @@ Run everything from the repo root (all paths are relative). The Python venv is `
 - **Views:** `view_<name>_aktuell` gives the latest active version per id, and `view_<name>_historie` gives the full history.
 - **Write path:** writes must go through the stored procedures `insert_into_<t>` (last OUT parameter is the new id), `update_value_<t>_<col>`, `delete_from_<t>` and the bulk insert.
   - BEFORE INSERT/UPDATE/DELETE triggers reject direct DML.
-  - Inserts are only allowed while the procedure has put a row into the temporary table `__insert_allowed__`. The insert trigger also enforces `unique_sets` across different ids.
+  - Inserts are only allowed while the procedure has set the session variable `@__insert_allowed__`. Each procedure runs in its own transaction, and an `EXIT HANDLER` resets the flag, rolls back and re-signals on any error. Don't use `TRUNCATE` or other DDL inside the procedures, because it implicitly commits.
+  - The insert trigger enforces `unique_sets` against the current rows (`view_<t>_aktuell`) of other ids, so values from history and tombstones can be reused.
+  - `update_value_*` and `delete_from_*` signal 45000 when the id doesn't exist or is already deleted.
+  - Users are identified through `USER()`, not `CURRENT_USER()`, because procedures run as their definer (root).
 - **User tracking:** procedures call `insert_current_nutzer()` to auto-register the current MySQL user in `tab_nutzer` and set `ersteller_nutzer_id`.
 - **Server config:** `container/my.cnf` sets `log_bin_trust_function_creators = 1`, which the generated functions need.
 

@@ -13,7 +13,25 @@ BEGIN
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
-    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_{{ table_name }}_aktuell
+        WHERE {{ table_name }}_id = {{ table_name }}_id_to_delete
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in {{ table_name }}!';
+    END IF;
+
     CALL insert_current_nutzer();
     
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -41,9 +59,7 @@ BEGIN
     FROM view_{{ table_name }}_aktuell
     WHERE {{ table_name }}_id = {{ table_name }}_id_to_delete;
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_{{ table_name }}(
         gueltig_seit,
@@ -69,8 +85,9 @@ BEGIN
         {{ table_name }}_id_to_delete
     );
 
-    TRUNCATE TABLE __insert_allowed__;
-   
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
 END$$
 
 DELIMITER ;

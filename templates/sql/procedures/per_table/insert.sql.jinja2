@@ -14,6 +14,15 @@ BEGIN
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
 
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
     CALL insert_current_nutzer();
 
     SET v_current_username = get_aktuellen_nutzer_namen();
@@ -24,16 +33,12 @@ BEGIN
         LIMIT 1
     );
 
-    START TRANSACTION;
-
     SET v_new_id = (
         SELECT neue_{{ table_name }}_id
         FROM view_{{ table_name }}_neue_id
     );
 
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    TRUNCATE TABLE __insert_allowed__;
-    INSERT INTO __insert_allowed__ VALUES(TRUE);
+    SET @__insert_allowed__ = TRUE;
 
     INSERT INTO tab_{{ table_name }}(
         gueltig_seit,
@@ -59,7 +64,7 @@ BEGIN
         v_new_id
     );
 
-    TRUNCATE TABLE __insert_allowed__;
+    SET @__insert_allowed__ = NULL;
 
     SET new_{{ table_name }}_id_out = v_new_id;
     

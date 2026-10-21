@@ -4,8 +4,7 @@ CREATE TRIGGER trg_{{ table_name }}_insert
 BEFORE INSERT ON tab_{{ table_name }}
 FOR EACH ROW
 BEGIN
-    CREATE TEMPORARY TABLE IF NOT EXISTS __insert_allowed__ (is_allowed BOOLEAN);
-    IF NOT EXISTS (SELECT 1 FROM __insert_allowed__) THEN
+    IF NOT COALESCE(@__insert_allowed__, FALSE) THEN
         SIGNAL SQLSTATE '45000'
         SET MESSAGE_TEXT = 'Einfuegen (INSERT) ist nur von der entsprechenden PROCEDURE aus erlaubt!';
     END IF;
@@ -13,7 +12,7 @@ BEGIN
     {% for set in unique_sets %}
     IF EXISTS (
         SELECT 1
-        FROM tab_{{ table_name }}
+        FROM view_{{ table_name }}_aktuell
         WHERE
             {% for column in set %}
             {{ "AND" if not loop.first }} {{ column }} = NEW.{{ column }}

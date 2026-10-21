@@ -1,5 +1,5 @@
 import pytest
-from tests.conftest import USER_TABLE_NAME, fetch
+from tests.conftest import USER_TABLE_NAME, procedure_insert, fetch
 
 pytestmark = pytest.mark.order(7)
 
@@ -17,10 +17,7 @@ def test_procedure_delete(database_connection, table_definition):
     column = columns[0]
     print(f"{column=}")
 
-    result = fetch(
-        connection, f"SELECT {table_name}_id FROM view_{table_name}_aktuell LIMIT 1;"
-    )
-    id_ = result[0][0]
+    id_ = procedure_insert(connection, table_name)[-1]
 
     result_pre = fetch(
         connection,

@@ -53,9 +53,10 @@ ORDERED_TABLE_NAMES: List[str] = [
 PY_TYPES: List[Tuple[str, str]] = [
     ("VARCHAR", "str"),
     ("TINYINT", "int"),
-    ("BOOLEAN", "bool"),
+    ("INTEGER", "int"),
+    ("BOOL", "bool"),
     ("DOUBLE", "float"),
-    ("DATE", "datetime"),
+    ("DATE", "date"),
 ]
 
 
@@ -141,9 +142,8 @@ def make_create_statement(
             template = env.get_template(os.path.join(per_fk_directory, filename))
             for table_name in ORDERED_TABLE_NAMES:
                 table_definition = table_definitions[table_name]
-                parameters = table_definition
                 for fk in table_definition["foreign_keys"]:
-                    parameters |= {"fk": fk}
+                    parameters = {**table_definition, "fk": fk}
                     statement = template.render(parameters)
                     statements.append(statement)
 
@@ -151,7 +151,6 @@ def make_create_statement(
             template = env.get_template(os.path.join(per_column_directory, filename))
             for table_name in ORDERED_TABLE_NAMES:
                 table_definition = table_definitions[table_name]
-                parameters = table_definition
                 columns = [
                     {"name": c["name"], "type": c["type"]}
                     for c in table_definition["columns"]
@@ -160,7 +159,7 @@ def make_create_statement(
                     for fk in table_definition["foreign_keys"]
                 ]
                 for column in columns:
-                    parameters |= {"column": column}
+                    parameters = {**table_definition, "column": column}
                     statement = template.render(parameters)
                     statements.append(statement)
 
@@ -216,7 +215,7 @@ def main() -> None:
     )
     env.globals.update(uuid=lambda: "".join(s for s in str(uuid4()).split("-")[:-1]))
     env.globals.update(
-        pytype=lambda t: next(filter(lambda t_: t.startswith(t_), PY_TYPES))[1]
+        pytype=lambda t: next(py for sql, py in PY_TYPES if t.startswith(sql))
     )
 
     table_definitions = get_all_table_definitions()
@@ -231,6 +230,7 @@ def main() -> None:
         file.write(formatted_create_statement)
 
     model_code = make_models(env, table_definitions)
+    os.makedirs("ui", exist_ok=True)
     with open("ui/models.py", "w", encoding="utf-8") as f:
         f.write(model_code)
 

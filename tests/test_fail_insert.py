@@ -1,6 +1,6 @@
 import pytest
 from mysql.connector.errors import DatabaseError
-from tests.conftest import USER_TABLE_NAME, get_random_value, run
+from tests.conftest import get_random_value, run
 
 pytestmark = pytest.mark.order(1)
 
@@ -8,9 +8,6 @@ pytestmark = pytest.mark.order(1)
 def test_fail_insert(database_connection, table_definition):
     connection, db_name = database_connection
     table_name = table_definition["table_name"]
-
-    if db_name == "intstat2_wot" and table_name == USER_TABLE_NAME:
-        pytest.skip(f"No table {table_name} to test in {db_name}.")
 
     column_values = [
         str(get_random_value(c["type"], quote_text=True))
