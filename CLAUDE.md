@@ -17,6 +17,7 @@ Run everything from the repo root (all paths are relative). The Python venv is `
 - Single test file: `python3 -m pytest -v tests/test_procedure_insert.py`
 - Single table: `python3 -m pytest -v tests/ -k kontinente`. Tests are parametrized over every table definition, and the table name is part of the test id.
 - `python3 fill_db.py`: loads the seed data from `database_definition/initial_data/*.csv` into a fresh database.
+- `python3 fill_db.py --dummy`: also adds the large invented test data set from `dummy_data.py`, about 32,000 values in about 4 minutes. It loads the seed data first if the database is empty, and does nothing if the dummy data is already there. Reset with `bin/pipeline`.
 - `bin/ui` (`python3 -m shiny run --reload --launch-browser ui/app.py`): starts the GUI. Log in with a database user from `users.json`. The connection target comes from the env vars `INTSTAT_DB_HOST`, `INTSTAT_DB_PORT` and `INTSTAT_DB_NAME`.
 
 The `bin/` scripts call the system `python3`, so activate `.venv` first.
@@ -63,6 +64,10 @@ The `bin/` scripts call the system `python3`, so activate `.venv` first.
 ### Seed data (`fill_db.py`)
 - Loads the CSV files in `ORDERED_TABLE_NAMES` order through the insert procedures.
 - The CSVs are `;`-separated, and the first column is a pseudo id. Foreign-key columns hold pseudo ids, which are translated to the real ids.
+- **Dummy data (`dummy_data.py`):**
+  - Real countries, ISO codes and country groups, with invented but plausible time series generated from a few key figures per country (fixed random seed). It also creates sources, licences, footnotes and breakdowns.
+  - Revisions made as `write-1`/`write-2` and a deleted country group give the history views something to show.
+  - Breakdowns are attached as attributes of single values: `daten` is unique on (land, indikator, datum), so one value per breakdown isn't possible.
 
 ### GUI (`ui/`, Shiny for Python)
 - **Startup:** `app.py` changes the working directory to the repo root and puts the root and `ui/` on `sys.path`. Its modules are imported as top-level names (`db`, `schema`, …), so `ui/` is not a package.
