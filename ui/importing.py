@@ -74,6 +74,14 @@ def detect_layout(frame: pd.DataFrame) -> str:
     return "wide" if len(year_columns(frame)) >= 2 else "long"
 
 
+BREAKDOWN_COLUMN_HINTS: Sequence[str] = ("partner", "ugl", "untergliederung", "breakdown", "gegenland")
+
+
+def guess_breakdown_column(frame: pd.DataFrame, exclude: Sequence[str]) -> Optional[str]:
+    candidates = [c for c in frame.columns if c not in exclude and c not in year_columns(frame)]
+    return next((c for hint in BREAKDOWN_COLUMN_HINTS for c in candidates if hint in str(c).lower()), None)
+
+
 def _best_column(frame: pd.DataFrame, hints: Sequence[str], exclude: Sequence[str] = ()) -> Optional[str]:
     candidates = [c for c in frame.columns if c not in exclude]
     for hint in hints:
@@ -85,7 +93,9 @@ def _best_column(frame: pd.DataFrame, hints: Sequence[str], exclude: Sequence[st
 
 def guess_columns(frame: pd.DataFrame, layout: str) -> Dict[str, Optional[str]]:
     years = year_columns(frame)
-    country = _best_column(frame, COUNTRY_COLUMN_HINTS, exclude=years)
+    # "Partnerland" contains "land", but is the breakdown, not the reporting country
+    breakdown_like = [c for c in frame.columns if any(h in str(c).lower() for h in BREAKDOWN_COLUMN_HINTS)]
+    country = _best_column(frame, COUNTRY_COLUMN_HINTS, exclude=years + breakdown_like)
     if layout == "wide":
         return {"country": country, "year": None, "value": None}
     year = _best_column(frame, YEAR_COLUMN_HINTS, exclude=[country])
@@ -94,24 +104,36 @@ def guess_columns(frame: pd.DataFrame, layout: str) -> Dict[str, Optional[str]]:
 
 
 def to_long(
-    frame: pd.DataFrame, layout: str, country: str, year: Optional[str] = None, value: Optional[str] = None
+    frame: pd.DataFrame,
+    layout: str,
+    country: str,
+    year: Optional[str] = None,
+    value: Optional[str] = None,
+    breakdown: Optional[str] = None,
 ) -> pd.DataFrame:
-    """Columns: row (1-based line in the file body), country_raw, year_raw, value_raw."""
+    """Columns: row (1-based line in the file body), country_raw, breakdown_raw, year_raw, value_raw.
+
+    `breakdown` is the column with the breakdown value of each row (e.g. the partner country), if any.
+    """
+    keys = [country] + ([breakdown] if breakdown else [])
     if layout == "wide":
         years = year_columns(frame)
-        long = frame[[country] + years].melt(id_vars=[country], var_name="year_raw", value_name="value_raw")
+        long = frame[keys + years].melt(id_vars=keys, var_name="year_raw", value_name="value_raw")
         long["row"] = list(range(1, len(frame) + 1)) * len(years)
-        long = long.rename(columns={country: "country_raw"})
+        long = long.rename(columns={country: "country_raw", **({breakdown: "breakdown_raw"} if breakdown else {})})
     else:
         long = pd.DataFrame(
             {
                 "row": range(1, len(frame) + 1),
                 "country_raw": frame[country].values,
+                **({"breakdown_raw": frame[breakdown].values} if breakdown else {}),
                 "year_raw": frame[year].values,
                 "value_raw": frame[value].values,
             }
         )
-    return long[["row", "country_raw", "year_raw", "value_raw"]].reset_index(drop=True)
+    if "breakdown_raw" not in long:
+        long["breakdown_raw"] = None
+    return long[["row", "country_raw", "breakdown_raw", "year_raw", "value_raw"]].reset_index(drop=True)
 
 
 UMLAUTS = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss"})
@@ -138,6 +160,24 @@ def match_country(raw: str, lookup: Dict[str, int], manual: Optional[Dict[str, i
     if manual and raw in manual:
         return manual[raw]
     return lookup.get(normalise(raw))
+
+
+def breakdown_lookup(breakdown_values: pd.DataFrame, countries: pd.DataFrame) -> Dict[str, int]:
+    """Normalised names of a breakdown's values -> ugl_werte_id.
+
+    breakdown_values: rows of view_ugl_werte_aktuell of one breakdown. A value that stands for a country (a partner
+    country) is also found by that country's ISO codes and names, so a partner column can hold "FRA" or "France".
+    """
+    lookup: Dict[str, int] = {}
+    by_country = {int(c): int(i) for c, i in zip(breakdown_values["laender_id"], breakdown_values["ugl_werte_id"]) if pd.notna(c)}
+    for row in countries.to_dict("records"):
+        if int(row["laender_id"]) in by_country:
+            for key in ("iso3", "iso2", "name_de", "name_en"):
+                if row.get(key):
+                    lookup.setdefault(normalise(row[key]), by_country[int(row["laender_id"])])
+    for name, id_ in zip(breakdown_values["name"], breakdown_values["ugl_werte_id"]):
+        lookup.setdefault(normalise(name), int(id_))
+    return lookup
 
 
 def decimal_language(values: Sequence[str]) -> str:

@@ -142,3 +142,180 @@ def test_view_link_round_trip():
     assert decode_view(text) == config
     assert decode_view("kaputt!") is None
     assert decode_view(encode_view([1, 2])) is None
+
+
+def _snapshot():
+    """Two continents, three countries, two indicators and a few values with sources."""
+    import pandas as pd
+    from erd import Snapshot
+
+    return Snapshot({
+        "kontinente": pd.DataFrame({"kontinente_id": [1, 2]}),
+        "laender": pd.DataFrame({"laender_id": [10, 11, 12], "kontinente_id": [1, 1, 2]}),
+        "indikatoren": pd.DataFrame({"indikatoren_id": [20, 21]}),
+        "daten": pd.DataFrame({
+            "daten_id": [100, 101, 102, 103],
+            "laender_id": [10, 11, 12, 10],
+            "indikatoren_id": [20, 20, 20, 21],
+        }),
+        "quellen": pd.DataFrame({"quellen_id": [30, 31, 32]}),
+        "quellen_zo": pd.DataFrame({"quellen_zo_id": [1, 2], "daten_id": [100, 102], "quellen_id": [30, 31]}),
+        "downloadquellen_zo": pd.DataFrame({"downloadquellen_zo_id": [1], "daten_id": [103], "quellen_id": [32]}),
+    })
+
+
+def test_navigator_layers():
+    from erd import layout
+
+    y = {table: position[1] for table, position in layout().items()}
+    assert y["daten"] > y["laender"] > y["kontinente"]
+    assert y["daten"] > y["indikatoren"]
+    # m:n partners sit below their main table
+    assert y["quellen"] > y["daten"]
+    assert "nutzer" not in y
+
+
+def test_navigator_filter_spreads_along_relations():
+    from erd import propagate
+
+    matching = propagate(_snapshot(), {"kontinente": {1}})
+    assert matching["laender"] == {10, 11}
+    assert matching["daten"] == {100, 101, 103}
+    # sources and download sources both count
+    assert matching["quellen"] == {30, 32}
+    assert matching["indikatoren"] == {20, 21}
+
+
+def test_navigator_filters_combine():
+    from erd import propagate
+
+    matching = propagate(_snapshot(), {"laender": {10}, "indikatoren": {20}})
+    assert matching["daten"] == {100}
+    assert matching["quellen"] == {30}
+    assert matching["laender"] == {10}
+
+
+def test_navigator_neighbourhood():
+    from erd import neighbourhood
+
+    groups = {(g.direction, g.table, g.edge.name): g.ids for g in neighbourhood(_snapshot(), "daten", 100)}
+    assert groups[("parent", "laender", "laender")] == [10]
+    assert groups[("parent", "indikatoren", "indikatoren")] == [20]
+    assert groups[("mn", "quellen", "quellen")] == [30]
+    assert groups[("mn", "quellen", "downloadquellen")] == []
+
+
+def test_navigator_filters_on_distant_tables_join():
+    from erd import propagate
+
+    # source 31 only delivers value 102, of a country on continent 2
+    assert propagate(_snapshot(), {"kontinente": {1}, "quellen": {31}})["daten"] == set()
+    matching = propagate(_snapshot(), {"kontinente": {1}, "quellen": {30}})
+    assert matching["daten"] == {100}
+    assert matching["laender"] == {10}
+    assert matching["indikatoren"] == {20}
+
+
+def test_timelapse_chart_data():
+    import pandas as pd
+    from bubbles import chart_data
+
+    values = pd.DataFrame({
+        "laender_id": [1, 1, 1, 2],
+        "indikatoren_id": [10, 11, 10, 10],
+        "jahr": [2000, 2000, 2002, 2001],
+        "wert": [5.0, 70.0, 7.0, 3.0],
+    })
+    countries = pd.DataFrame({
+        "laender_id": [1, 2, 3], "iso3": ["AAA", "BBB", "CCC"], "name_de": ["A", "B", "C"], "name_en": ["A", "B", "C"],
+        "kontinente_id": [1, 2, 1], "kontinent_de": ["Europa", "Asien", "Europa"], "kontinent_en": ["Europe", "Asia", "Europe"],
+    })
+    indicators = pd.DataFrame({
+        "name_de": ["X", "Y"], "name_en": ["X", "Y"], "einheit_de": ["€", "Jahre"], "einheit_en": ["€", "years"],
+        "dezimalstellen": [0, 1],
+    }, index=[10, 11])
+    per_axis = {"x": values[values["indikatoren_id"] == 10], "y": values[values["indikatoren_id"] == 11]}
+    data = chart_data(per_axis, countries, indicators, {"x": 10, "y": 11, "size": None}, "de", {"y": "Y (Frankreich)"})
+    assert data["years"] == [2000, 2001, 2002]
+    # a country needs both axes; years without a value stay empty
+    assert [b["name"] for b in data["bubbles"]] == ["A"]
+    assert data["bubbles"][0]["x"] == [5.0, None, 7.0]
+    assert data["bubbles"][0]["y"] == [70.0, None, None]
+    assert [c["name"] for c in data["continents"]] == ["Asien", "Europa"]
+    assert data["axes"]["y"]["unit"] == "Jahre"
+    assert data["axes"]["y"]["name"] == "Y (Frankreich)" and data["axes"]["x"]["name"] == "X"
+
+
+def test_values_without_rows_are_numeric():
+    """An indicator without values must not break rounding or plotting (Explorer, Export)."""
+    import pandas as pd
+    import queries
+
+    class NoRows:
+        def fetch_df(self, sql, params=None):
+            columns = ["daten_id", "laender_id", "indikatoren_id", "datum", "jahr", "wert", "berechnet", "gueltig_seit", "ersteller_nutzer_id"]
+            return pd.DataFrame([], columns=columns)
+
+    for df in (queries.values(NoRows(), indicator_ids=[1]), queries.values(NoRows(), country_ids=[])):
+        assert df.empty
+        df["wert"].round(1)
+        assert pd.api.types.is_numeric_dtype(df["jahr"])
+
+
+def test_values_breakdown_filter():
+    """By default only values without a breakdown value, so pages with one value per country don't mix partners."""
+    import pandas as pd
+    import queries
+
+    class Recorder:
+        def fetch_df(self, sql, params=None):
+            self.sql, self.params = sql, params
+            columns = ["daten_id", "laender_id", "indikatoren_id", "datum", "jahr", "wert", "berechnet", "gueltig_seit", "ersteller_nutzer_id", "ugl_werte_id"]
+            return pd.DataFrame([], columns=columns)
+
+    db = Recorder()
+    queries.values(db, indicator_ids=[1])
+    assert "ugl_werte_id IS NULL" in db.sql
+    queries.values(db, indicator_ids=[1], breakdown=queries.ANY_BREAKDOWN)
+    assert "ugl_werte_id" not in db.sql.split("WHERE", 1)[1]
+    queries.values(db, indicator_ids=[1], breakdown=7)
+    assert "ugl_werte_id = %s" in db.sql and db.params[0] == 7
+
+
+def test_import_partner_column():
+    """A trade file: reporting country, partner country (as ISO code or name), year, value."""
+    import pandas as pd
+    import importing
+
+    frame = pd.DataFrame({
+        "Land": ["Deutschland", "Deutschland", "Frankreich"],
+        "Partnerland": ["FRA", "Vereinigte Staaten", "Germany"],
+        "Jahr": ["2023", "2023", "2023"],
+        "Wert": ["1,5", "2,5", "3"],
+    })
+    guess = importing.guess_columns(frame, "long")
+    assert guess["country"] == "Land"
+    assert importing.guess_breakdown_column(frame, exclude=[guess["country"]]) == "Partnerland"
+    long = importing.to_long(frame, "long", "Land", "Jahr", "Wert", breakdown="Partnerland")
+    assert list(long["breakdown_raw"]) == ["FRA", "Vereinigte Staaten", "Germany"]
+
+    countries = pd.DataFrame({
+        "laender_id": [1, 2, 3], "iso2": ["DE", "FR", "US"], "iso3": ["DEU", "FRA", "USA"],
+        "name_de": ["Deutschland", "Frankreich", "Vereinigte Staaten"], "name_en": ["Germany", "France", "United States"],
+    })
+    partners = pd.DataFrame({"ugl_werte_id": [11, 12, 13], "name": ["Deutschland", "Frankreich", "Vereinigte Staaten"], "laender_id": [1, 2, 3]})
+    lookup = importing.breakdown_lookup(partners, countries)
+    assert [lookup.get(importing.normalise(v)) for v in long["breakdown_raw"]] == [12, 13, 11]
+
+
+def test_jumps_per_breakdown_value():
+    """Exports to France and to the USA are separate series: going from one to the other is no jump."""
+    import pandas as pd
+    from quality import jumps
+
+    df = pd.DataFrame({
+        "daten_id": [1, 2, 3, 4], "laender_id": [1, 1, 1, 1], "indikatoren_id": [5, 5, 5, 5],
+        "ugl_werte_id": [12, 13, 12, 13], "jahr": [2022, 2022, 2023, 2023], "wert": [100.0, 1000.0, 105.0, 2000.0],
+    })
+    found = jumps(df, 25, 10, rates=[])
+    assert list(found["daten_id"]) == [4]

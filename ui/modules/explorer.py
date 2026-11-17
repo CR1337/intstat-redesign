@@ -7,6 +7,7 @@ import numpy as np
 import pandas as pd
 from shiny import module, reactive, render, req, ui
 
+import breakdowns
 import charts
 import queries
 from i18n import t, table_title
@@ -44,6 +45,8 @@ def explorer_server(input, output, session, state: State):
     used_request = {"number": None}
     # values of the last render, for inputs the browser has not reported back yet
     rendered: Dict[str, Any] = {}
+    # a breakdown value from a restored selection, for breakdown_box
+    pending: Dict[str, Any] = {"breakdown": ""}
 
     @reactive.effect
     def _open_request():
@@ -99,6 +102,8 @@ def explorer_server(input, output, session, state: State):
             return result
 
         period = value("period", (DEFAULT_START, date.today()))
+        # the breakdown input is rendered with the indicator (breakdown_box), but restored from here
+        pending["breakdown"] = value("breakdown", "")
         modes = {m: t(f"mode_{m}", lang) for m in MODES}
         return ui.TagList(
             ui.input_selectize("indicator", t("indicator", lang), indicator_choices(lang), selected=value("indicator"), width="100%"),
@@ -108,7 +113,7 @@ def explorer_server(input, output, session, state: State):
                 ui.input_action_button("add_group", t("add_group", lang), class_="btn-sm btn-outline-secondary mb-3"),
             ),
             ui.input_date_range("period", t("date_range", lang), start=period[0], end=period[1], separator=t("date_separator", lang), width="100%"),
-            ui.input_selectize("breakdown", t("breakdown", lang), {"": t("all", lang), **lbl.choices("ugl_werte")}, selected=value("breakdown", ""), width="100%"),
+            ui.output_ui("breakdown_box"),
             ui.input_radio_buttons("mode", t("display", lang), modes, selected=value("mode", "absolute")),
             ui.input_numeric("base_year", t("base_year", lang), value=value("base_year", DEFAULT_BASE_YEAR), min=1900, max=2100, step=1, width="100%"),
             ui.input_selectize(
@@ -123,7 +128,8 @@ def explorer_server(input, output, session, state: State):
             "indicator": input.indicator(),
             "countries": list(input.countries() or []),
             "period": [str(start), str(end)],
-            "breakdown": input.breakdown() or "",
+            "breakdown": keep(input, "breakdown", "") if breakdowns.of_indicator(indicator()) is not None else "",
+            "x_breakdown": keep(input, "x_breakdown", ""),
             "mode": input.mode(),
             "base_year": input.base_year(),
             "averages": list(input.averages() or []),
@@ -164,12 +170,18 @@ def explorer_server(input, output, session, state: State):
         row = indicator()
         return "" if row is None else (row[f"einheit_{state.lang()}"] or "")
 
-    def filter_breakdown(df: pd.DataFrame) -> pd.DataFrame:
-        if not input.breakdown() or df.empty:
-            return df
-        links = queries.links_for(state.db(), list(df["daten_id"]))["ugl"]
-        wanted = int(input.breakdown())
-        return df[[wanted in links.get(int(i), []) for i in df["daten_id"]]]
+    @render.ui
+    def breakdown_box():
+        """Only for indicators with a breakdown: all its values, e.g. every partner country."""
+        with reactive.isolate():
+            wanted = keep(input, "breakdown", "") or pending["breakdown"]
+        pending["breakdown"] = ""
+        return breakdowns.selector("breakdown", state.db(), labels(), indicator(), state.lang(), wanted)
+
+    @reactive.calc
+    def breakdown() -> queries.Breakdown:
+        """Which values of the indicator to show: those without a breakdown value, or those of the chosen one."""
+        return breakdowns.current(input, "breakdown", indicator())
 
     @reactive.calc
     def values() -> pd.DataFrame:
@@ -177,8 +189,7 @@ def explorer_server(input, output, session, state: State):
         countries = [int(c) for c in input.countries() or []]
         req(indicator() is not None, countries)
         start, end = input.period()
-        df = queries.values(state.db(), [int(input.indicator())], countries, start.year, end.year)
-        df = filter_breakdown(df)
+        df = queries.values(state.db(), [int(input.indicator())], countries, start.year, end.year, breakdown())
         df["land"] = [labels().label("laender", i) for i in df["laender_id"]]
         df["wert"] = df["wert"].round(int(indicator()["dezimalstellen"]))
         return df
@@ -192,7 +203,7 @@ def explorer_server(input, output, session, state: State):
             return empty
         start, end = input.period()
         memberships = queries.memberships(state.db())
-        df = queries.values(state.db(), [int(input.indicator())], first_year=start.year, last_year=end.year)
+        df = queries.values(state.db(), [int(input.indicator())], first_year=start.year, last_year=end.year, breakdown=breakdown())
         parts = []
         for group in groups:
             members = memberships[memberships["laendergruppen_id"] == group]["laender_id"]
@@ -259,7 +270,7 @@ def explorer_server(input, output, session, state: State):
             if group["shown"].notna().any()
         }
         dashed = set(averages()["land"])
-        title = indicator()[f"name_{state.lang()}"]
+        title = breakdowns.series_name(indicator()[f"name_{state.lang()}"], breakdown(), labels())
         return charts.line_chart(series, title, y_label(), state.lang(), citation() if with_source else None, dashed)
 
     @render.plot
@@ -278,8 +289,15 @@ def explorer_server(input, output, session, state: State):
         years = [str(y) for y in range(date.today().year - 1, 1999, -1)]
         return ui.layout_columns(
             ui.input_selectize("x_indicator", t("x_indicator", lang), indicator_choices(lang), selected=x_default, width="100%"),
+            ui.output_ui("x_breakdown_box"),
             ui.input_select("scatter_year", t("year", lang), years, selected=year_default or str(date.today().year - 3), width="100%"),
         )
+
+    @render.ui
+    def x_breakdown_box():
+        request = applied()
+        wanted = keep(input, "x_breakdown", "") or (request[1] if request else {}).get("x_breakdown")
+        return breakdowns.selector("x_breakdown", state.db(), labels(), indicator_row(input.x_indicator()), state.lang(), wanted)
 
     @reactive.calc
     def scatter_data() -> pd.DataFrame:
@@ -288,24 +306,27 @@ def explorer_server(input, output, session, state: State):
         req(x_row is not None, y_row is not None, input.scatter_year())
         year = int(input.scatter_year())
         countries = [int(c) for c in input.countries() or []] or None
-        df = queries.values(state.db(), [int(x_row["indikatoren_id"]), int(y_row["indikatoren_id"])], countries, year, year)
-        table = df.pivot_table(index="laender_id", columns="indikatoren_id", values="wert").dropna()
-        req(not table.empty and len(table.columns) == 2)
+        # read separately: both axes can be the same indicator with different breakdown values
+        x = queries.values(state.db(), [int(x_row["indikatoren_id"])], countries, year, year, breakdowns.current(input, "x_breakdown", x_row))
+        y = queries.values(state.db(), [int(y_row["indikatoren_id"])], countries, year, year, breakdown())
+        table = pd.merge(
+            x.groupby("laender_id")["wert"].first().rename("x"), y.groupby("laender_id")["wert"].first().rename("y"),
+            left_index=True, right_index=True,
+        ).dropna()
+        req(not table.empty)
         return pd.DataFrame(
-            {
-                "land": [labels().label("laender", i) for i in table.index],
-                "x": table[int(x_row["indikatoren_id"])].values,
-                "y": table[int(y_row["indikatoren_id"])].values,
-            }
+            {"land": [labels().label("laender", i) for i in table.index], "x": table["x"].values, "y": table["y"].values}
         )
 
     def scatter_figure(with_source: bool):
         lang = state.lang()
         df = scatter_data()
         x_row, y_row = indicator_row(input.x_indicator()), indicator()
-        x_label = f"{x_row[f'name_{lang}']} ({x_row[f'einheit_{lang}']})"
-        y_label_ = f"{y_row[f'name_{lang}']} ({y_row[f'einheit_{lang}']})"
-        title = f"{y_row[f'name_{lang}']} / {x_row[f'name_{lang}']} {input.scatter_year()}"
+        x_name = breakdowns.series_name(x_row[f"name_{lang}"], breakdowns.current(input, "x_breakdown", x_row), labels())
+        y_name = breakdowns.series_name(y_row[f"name_{lang}"], breakdown(), labels())
+        x_label = f"{x_name} ({x_row[f'einheit_{lang}']})"
+        y_label_ = f"{y_name} ({y_row[f'einheit_{lang}']})"
+        title = f"{y_name} / {x_name} {input.scatter_year()}"
         return charts.scatter_chart(df["x"], df["y"], df["land"], x_label, y_label_, title, lang, citation() if with_source else None)
 
     @render.plot

@@ -24,7 +24,6 @@
     - [tab_daten](#tab_daten)
     - [tab_kontinente](#tab_kontinente)
     - [tab_themen](#tab_themen)
-    - [tab_ugl_zo](#tab_ugl_zo)
     - [tab_ugl_werte](#tab_ugl_werte)
     - [tab_laender](#tab_laender)
     - [tab_downloadquellen_zo](#tab_downloadquellen_zo)
@@ -247,16 +246,20 @@ erDiagram
 
 ### Untergliederungen (ugl)
 
+Manche Indikatoren haben je Land und Datum nicht einen, sondern mehrere Werte, z. B. Warenexporte je Partnerland. Ein solcher Indikator verweist auf seine Untergliederung (`untergliederungen_id`), und jeder seiner Werte trägt einen Untergliederungswert (`ugl_werte_id`), bei Außenhandelsdaten das Partnerland. Ein Wert ist deshalb eindeutig je Land, Indikator, Datum und Untergliederungswert. Bei Indikatoren ohne Untergliederung bleibt `ugl_werte_id` leer, und es gibt weiterhin genau einen Wert je Land und Datum.
+
 ```mermaid
 erDiagram
     tab_indikatoren {
         INTEGER indikatoren_id PK
+        INTEGER untergliederungen_id FK
     }
 
     tab_daten {
         INTEGER daten_id PK
         INTEGER indikatoren_id FK
         INTEGER laender_id FK
+        INTEGER ugl_werte_id FK
     }
 
     tab_laender {
@@ -275,20 +278,14 @@ erDiagram
         INTEGER laender_id FK
     }
 
-    tab_ugl_zo {
-        INTEGER ugl_zo_id PK
-        INTEGER ugl_werte_id FK
-        INTEGER daten_id FK
-    }
-
     tab_indikatoren ||--o{ tab_daten : ""
     tab_laender ||--o{ tab_daten : ""
 
     tab_ugl ||--o{ tab_ugl_werte : ""
     tab_laender ||--o{ tab_ugl_werte : ""
 
-    tab_ugl_werte ||--o{ tab_ugl_zo: ""
-    tab_daten ||--o{ tab_ugl_zo: ""
+    tab_ugl |o--o{ tab_indikatoren : ""
+    tab_ugl_werte |o--o{ tab_daten : ""
 ```
 
 
@@ -433,6 +430,7 @@ erDiagram
 
                 INTEGER laender_id FK
                 INTEGER indikatoren_id FK
+                INTEGER ugl_werte_id FK
 
                 DATE datum
                 DOUBLE wert
@@ -441,6 +439,7 @@ erDiagram
 
             tab_laender ||--o{ tab_daten : "für Land"
             tab_indikatoren ||--o{ tab_daten : "für Indikator"
+            tab_ugl_werte ||--o{ tab_daten : "untergliedert nach"
         tab_nutzer ||--o{ tab_daten : "erstellt von"
 
 
@@ -473,22 +472,6 @@ erDiagram
         }
 
         tab_nutzer ||--o{ tab_themen : "erstellt von"
-
-
-        tab_ugl_zo {
-            TIMESTAMP gueltig_seit PK
-            BOOL ist_aktiv
-            INTEGER ersteller_nutzer_id FK
-            INTEGER ugl_zo_id PK
-
-                INTEGER untergliederungswerte_id FK
-                INTEGER daten_id FK
-
-        }
-
-            tab_ugl_werte ||--o{ tab_ugl_zo : "ordnet Untergliederungswert zu"
-            tab_daten ||--o{ tab_ugl_zo : "ordnet Datenpunkt zu"
-        tab_nutzer ||--o{ tab_ugl_zo : "erstellt von"
 
 
         tab_ugl_werte {
@@ -552,6 +535,7 @@ erDiagram
 
                 INTEGER themen_id FK
                 INTEGER einheiten_id FK
+                INTEGER untergliederungen_id FK
 
                 DOUBLE faktor
                 TINYINT_UNSIGNED dezimalstellen
@@ -564,6 +548,7 @@ erDiagram
 
             tab_themen ||--o{ tab_indikatoren : "gehört zu Thema"
             tab_einheiten ||--o{ tab_indikatoren : "hat Einheit"
+            tab_ugl ||--o{ tab_indikatoren : "untergliedert nach"
         tab_nutzer ||--o{ tab_indikatoren : "erstellt von"
 
 
@@ -747,6 +732,7 @@ Tabelle für die Speicherung von statistischen Einzelwerten (Zeitreihen) zu Län
 |----|---------------|----------|------------|
 |laender|tab_laender|True|Verweis auf das Land, für das der Wert gilt.|
 |indikatoren|tab_indikatoren|True|Verweis auf den Indikator, zu dem der Wert gehört.|
+|ugl_werte|tab_ugl_werte|False|Optionaler Untergliederungswert, z. B. das Partnerland bei Außenhandelsdaten. Bei Indikatoren ohne Untergliederung leer.|
 
 ### tab_kontinente
 
@@ -774,18 +760,6 @@ Tabelle welche Themen verwaltet, denen Indikatoren zugeordnet sind.
 |farbe_g|TINYINT UNSIGNED|True|0|Grünwert der Farbzuordnung für das Thema (0-255).|
 |farbe_b|TINYINT UNSIGNED|True|0|Blauwert der Farbzuordnung für das Thema (0-255).|
 
-
-### tab_ugl_zo
-
-Diese Tabelle ordnet Daten ihre Untergliederungswerte zu.
-
-
-#### Fremdschlüssel
-
-|Name|Referenztabelle|Nicht NULL|Beschreibung|
-|----|---------------|----------|------------|
-|untergliederungswerte|tab_ugl_werte|True|Verweis auf den zugeordneten Untergliederungswert.|
-|daten|tab_daten|True|Verweis auf den zugeordneten Datenpunkt.|
 
 ### tab_ugl_werte
 
@@ -857,6 +831,7 @@ Tabelle zur Verwaltung der statistischen Indikatoren.
 |----|---------------|----------|------------|
 |themen|tab_themen|True|Verweis auf das Thema, dem der Indikator zugeordnet ist.|
 |einheiten|tab_einheiten|True|Verweis auf die Einheit, in der der Indikator gemessen wird.|
+|untergliederungen|tab_ugl|False|Untergliederung, nach der die Werte dieses Indikators aufgeteilt sind, z. B. Partnerland. Leer, wenn es je Land und Datum nur einen Wert gibt.|
 
 ### tab_laendernamen
 

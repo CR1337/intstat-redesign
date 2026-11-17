@@ -47,6 +47,18 @@
     });
   });
 
+  // Enter in the login dialog logs in; the typed values are sent first, because text inputs
+  // only report their value after a short pause and the click would otherwise overtake them
+  $(document).on("keydown", "#login-user, #login-password", function (event) {
+    if (event.key !== "Enter") {
+      return;
+    }
+    event.preventDefault();
+    Shiny.setInputValue("login-user", $("#login-user").val());
+    Shiny.setInputValue("login-password", $("#login-password").val());
+    $("#login-login").trigger("click");
+  });
+
   // navigator.clipboard only exists on https and localhost; on a plain http intranet server
   // the old copy command is the only way
   function copyWithSelection(text) {

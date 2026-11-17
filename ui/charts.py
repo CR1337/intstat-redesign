@@ -14,7 +14,6 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
-from matplotlib.backends.backend_pdf import PdfPages  # noqa: E402
 from matplotlib.collections import PatchCollection  # noqa: E402
 from matplotlib.colors import LinearSegmentedColormap, ListedColormap  # noqa: E402
 from matplotlib.figure import Figure  # noqa: E402
@@ -203,60 +202,6 @@ def sparkline(values: Sequence[float], width: int = 110, height: int = 26) -> st
         f'<polyline points="{points}" fill="none" stroke="{colours.BLUE}" stroke-width="1.5"/>'
         f'<circle cx="{last_x}" cy="{last_y}" r="2" fill="{colours.RED}"/></svg>'
     )
-
-
-def factsheet_pdf(
-    title: str,
-    subtitle: str,
-    rows: List[Dict[str, object]],
-    series: Dict[str, Tuple[Sequence, Sequence]],
-    footer: str,
-    headings: Sequence[str],
-) -> bytes:
-    """A printable country factsheet: key figure table on page 1, small charts on page 2.
-
-    rows: dicts with the keys in `headings` order (already formatted text).
-    series: indicator name -> (years, values) for the small charts.
-    """
-    buffer = io.BytesIO()
-    with PdfPages(buffer) as pdf:
-        fig = plt.figure(figsize=(8.27, 11.69))  # A4
-        fig.text(0.06, 0.95, title, fontsize=20, weight="bold")
-        fig.text(0.06, 0.925, subtitle, fontsize=10, color=colours.TEXT_MUTED)
-        ax = fig.add_axes((0.06, 0.08, 0.88, 0.82))
-        ax.axis("off")
-        cells = [[str(row[h]) for h in headings] for row in rows]
-        table = ax.table(cellText=cells, colLabels=list(headings), loc="upper left", cellLoc="left", colLoc="left")
-        table.auto_set_font_size(False)
-        table.set_fontsize(7.5)
-        table.scale(1, 1.35)
-        for (r, _), cell in table.get_celld().items():
-            cell.set_edgecolor(colours.GRAY_LIGHT)
-            if r == 0:
-                cell.set_text_props(weight="bold")
-                cell.set_facecolor(colours.BLUE_PALE)
-        fig.text(0.06, 0.03, footer, fontsize=7, color=colours.TEXT_MUTED)
-        pdf.savefig(fig)
-        plt.close(fig)
-
-        names = list(series)[:12]
-        if names:
-            fig, axes = plt.subplots(4, 3, figsize=(8.27, 11.69))
-            for ax, name in zip(axes.flat, names + [None] * (12 - len(names))):
-                if name is None:
-                    ax.axis("off")
-                    continue
-                x, y = series[name]
-                ax.plot(x, y, color=colours.BLUE)
-                ax.set_title(name, fontsize=8)
-                ax.tick_params(labelsize=6)
-                ax.grid(alpha=0.3)
-            fig.suptitle(title, fontsize=12)
-            fig.text(0.06, 0.015, footer, fontsize=7, color=colours.TEXT_MUTED)
-            fig.tight_layout(rect=(0, 0.03, 1, 0.97))
-            pdf.savefig(fig)
-            plt.close(fig)
-    return buffer.getvalue()
 
 
 def today_text(lang: str) -> str:

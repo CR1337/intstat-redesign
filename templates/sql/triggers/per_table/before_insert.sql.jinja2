@@ -15,7 +15,7 @@ BEGIN
         FROM view_{{ table_name }}_aktuell
         WHERE
             {% for column in set %}
-            {{ "AND" if not loop.first }} {{ column }} = NEW.{{ column }}
+            {{ "AND" if not loop.first }} {{ column }} <=> NEW.{{ column }}
             {% endfor %}
             AND {{ table_name }}_id <> NEW.{{ table_name }}_id
     ) THEN

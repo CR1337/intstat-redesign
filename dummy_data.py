@@ -15,11 +15,14 @@ import mysql.connector
 SEED: int = 42
 FIRST_YEAR: int = 2000
 LAST_YEAR: int = 2024
-CENSUS_YEARS: Tuple[int, ...] = (2001, 2011, 2021)
+TRADE_FIRST_YEAR: int = 2020       # trade by partner country only for the last years (about 12,000 values per year)
 MISSING_SHARE: float = 0.02         # random gaps in the time series
 LATEST_YEAR_SHARE: float = 0.7      # share of countries that already reported the last year
 REVISION_COUNT: int = 400           # values revised later by write-1 and write-2
 MARKER_ISO3: str = "DEU"            # if this country exists, the dummy data is already loaded
+GOODS_SHARE: float = 0.7            # goods in exports of goods and services
+CIF_MARKUP: float = 1.08            # imports include freight and insurance (CIF), exports don't (FOB)
+TRADE_BLOCS: Tuple[str, ...] = ("EU", "ASEAN", "MERCOSUR", "AU")
 
 
 @dataclass
@@ -148,6 +151,7 @@ SOURCES: List[Tuple[str, str, str, str, str, str]] = [
     ("Ernährungs- und Landwirtschaftsorganisation", "Food and Agriculture Organization", "FAO", "FAO", "https://www.fao.org/faostat", "CC BY 4.0"),
     ("Internationale Fernmeldeunion", "International Telecommunication Union", "ITU", "ITU", "https://www.itu.int/itu-d/ict/statistics", "ITU-Nutzungsbedingungen"),
     ("Statistisches Bundesamt", "Federal Statistical Office", "Destatis", "Destatis", "https://www.destatis.de", "Datenlizenz Deutschland 2.0"),
+    ("Vereinte Nationen, Comtrade-Datenbank", "United Nations Comtrade Database", "UN Comtrade", "UN Comtrade", "https://comtradeplus.un.org", "UN-Comtrade-Nutzungsbedingungen"),
 ]
 
 # name, url, extra conditions
@@ -160,6 +164,7 @@ LICENCES: List[Tuple[str, str, bool]] = [
     ("IMF-Nutzungsbedingungen", "https://www.imf.org/external/terms.htm", True),
     ("OECD-Nutzungsbedingungen", "https://www.oecd.org/termsandconditions/", True),
     ("ITU-Nutzungsbedingungen", "https://www.itu.int/en/about/Pages/terms-of-use.aspx", True),
+    ("UN-Comtrade-Nutzungsbedingungen", "https://comtradeplus.un.org/Legal", True),
 ]
 
 # kuerzel, bezeichnung
@@ -172,18 +177,8 @@ FOOTNOTES: Dict[str, str] = {
     "u": "Geringe Zuverlässigkeit",
 }
 
-# breakdown -> values; None = valid for all countries
-BREAKDOWNS: Dict[str, List[str]] = {
-    "Erhebungsart": ["Zensus", "Bevölkerungsfortschreibung", "Stichprobenerhebung", "Verwaltungsregister", "Modellrechnung"],
-    "Gebietsstand": [],  # filled per country below
-}
-TERRITORY: Dict[str, str] = {
-    "DEU": "Deutschland in den Grenzen ab 03.10.1990",
-    "FRA": "Frankreich einschließlich der Überseedepartements",
-    "GBR": "Vereinigtes Königreich ohne Kronbesitzungen",
-    "CHN": "China ohne Hongkong, Macau und Taiwan",
-    "USA": "Vereinigte Staaten (50 Bundesstaaten und District of Columbia)",
-}
+# the only breakdown: trade by partner country, with one breakdown value per country
+PARTNER_BREAKDOWN: str = "Partnerland"
 
 # symbol_de, symbol_en, factor relative to the base unit, base unit symbol_de
 UNITS: List[Tuple[str, str, float, Optional[str]]] = [
@@ -192,6 +187,7 @@ UNITS: List[Tuple[str, str, float, Optional[str]]] = [
     ("Einw. je km²", "inhabitants per km²", 1, None),
     ("US-$", "US$", 1, None),
     ("Mrd. US-$", "bn US$", 1e9, "US-$"),
+    ("Mio. US-$", "million US$", 1e6, "US-$"),
     ("%", "%", 1, None),
     ("% des BIP", "% of GDP", 1, "%"),
     ("Jahre", "years", 1, None),
@@ -258,18 +254,13 @@ class Indicator:
     source: str           # short name of the main source
     value: Callable[[Economy, int], float]
     calculated: bool = False
-    breakdown: Optional[Callable[[int], str]] = None
-
-
-def _census(year: int) -> str:
-    return "Zensus" if year in CENSUS_YEARS else "Bevölkerungsfortschreibung"
 
 
 INDICATORS: List[Indicator] = [
     Indicator("Bevölkerung", "Population",
               "Einwohnerzahl zur Jahresmitte.", "Mid-year population.",
               "SP.POP.TOTL", "Bevölkerung und Migration", "Mio. Personen", 2, "UN DESA",
-              lambda e, y: e.population(y), breakdown=_census),
+              lambda e, y: e.population(y)),
     Indicator("Fläche", "Area",
               "Gesamtfläche einschließlich Binnengewässer.", "Total area including inland waters.",
               "AG.SRF.TOTL.K2", "Allgemein Informationen", "km²", 0, "FAO",
@@ -304,8 +295,7 @@ INDICATORS: List[Indicator] = [
               "Durchschnittliche Lebenserwartung Neugeborener.", "Average life expectancy of newborns.",
               "SP.DYN.LE00.IN", "Gesundheit", "Jahre", 1, "WHO",
               lambda e, y: 54 + 28 * (1 - math.exp(-e.gdp_per_capita(y) / 12)) + 0.15 * (y - FIRST_YEAR)
-              - (1.2 if y in (2020, 2021) else 0) + e.noise(0.2),
-              breakdown=lambda y: "Modellrechnung"),
+              - (1.2 if y in (2020, 2021) else 0) + e.noise(0.2)),
     Indicator("Säuglingssterblichkeit", "Infant mortality",
               "Gestorbene Säuglinge im ersten Lebensjahr je 1 000 Lebendgeborene.", "Infant deaths in the first year per 1,000 live births.",
               "SP.DYN.IMRT.IN", "Gesundheit", "je 1 000 Lebendgeborene", 1, "WHO",
@@ -340,6 +330,46 @@ INDICATORS: List[Indicator] = [
               "SE.XPD.TOTL.GD.ZS", "Bildung", "% des BIP", 1, "UIS",
               lambda e, y: max(1.5, e.education + e.noise(0.15))),
 ]
+
+# trade by partner country: one indicator per direction, broken down by partner country
+TRADE_SOURCE: str = "UN Comtrade"
+EXPORTS: Indicator = Indicator(
+    "Warenexporte", "Exports of goods",
+    "Ausfuhr von Waren in das Partnerland zu aktuellen Preisen (FOB), wie vom berichtenden Land gemeldet.",
+    "Exports of goods to the partner country at current prices (FOB), as reported by the reporting country.",
+    "TX.VAL.PARTNER", "Außenhandel", "Mio. US-$", 1, TRADE_SOURCE, lambda e, y: 0.0,
+)
+IMPORTS: Indicator = Indicator(
+    "Warenimporte", "Imports of goods",
+    "Einfuhr von Waren aus dem Partnerland zu aktuellen Preisen (CIF), wie vom berichtenden Land gemeldet.",
+    "Imports of goods from the partner country at current prices (CIF), as reported by the reporting country.",
+    "TM.VAL.PARTNER", "Außenhandel", "Mio. US-$", 1, TRADE_SOURCE, lambda e, y: 0.0,
+)
+
+
+def trade_flows(economies: Dict[str, "Economy"], year: int, pair_factor: Dict[Tuple[str, str], float]) -> Dict[Tuple[str, str], float]:
+    """Exports of goods in million US$ per (exporter, importer).
+
+    A simple gravity model: each country's goods exports are split over its partners by their economic size,
+    with more trade inside a continent and inside a trade bloc.
+    """
+    gdp = {iso3: e.population(year) * e.gdp_per_capita(year) for iso3, e in economies.items()}
+    flows = {}
+    for exporter, e in economies.items():
+        total = gdp[exporter] * e.exports_share * GOODS_SHARE * 1000  # billion -> million US$
+        weights = {}
+        for importer, other in economies.items():
+            if importer == exporter:
+                continue
+            affinity = 3.0 if other.c.continent == e.c.continent else 1.0
+            if set(other.c.groups) & set(e.c.groups) & set(TRADE_BLOCS):
+                affinity *= 2.0
+            weights[importer] = gdp[importer] ** 0.9 * affinity * pair_factor[(exporter, importer)]
+        weight_sum = sum(weights.values())
+        for importer, weight in weights.items():
+            flows[(exporter, importer)] = total * weight / weight_sum
+    return flows
+
 
 # second source for some indicators, stored as download source
 DOWNLOAD_SOURCES: Dict[str, str] = {"UN DESA": "WB", "IWF": "WB", "ILO": "OECD", "WHO": "WB", "UIS": "WB"}
@@ -410,28 +440,22 @@ def fill(connection, write_connections: Sequence) -> None:
         for group in c.groups:
             db.insert("laendergruppen_zo", countries[c.iso3], groups[group])
 
-    breakdowns = {name: db.insert("ugl", name) for name in BREAKDOWNS}
-    breakdown_values = {
-        value: db.insert("ugl_werte", value, breakdowns["Erhebungsart"], None)
-        for value in BREAKDOWNS["Erhebungsart"]
-    }
-    territories = {
-        iso3: db.insert("ugl_werte", text, breakdowns["Gebietsstand"], countries[iso3])
-        for iso3, text in TERRITORY.items()
-    }
+    partner_breakdown = db.insert("ugl", PARTNER_BREAKDOWN)
+    partners = {c.iso3: db.insert("ugl_werte", c.name_de, partner_breakdown, countries[c.iso3]) for c in COUNTRIES}
 
     _progress(f"{len(INDICATORS)} indicators …")
     indicators = {
         i.name_de: db.insert(
             "indikatoren", 1, i.decimals, i.name_de, i.name_en, i.description_de, i.description_en,
-            i.source_code, topics[i.topic], units[i.unit],
+            i.source_code, topics[i.topic], units[i.unit], None,
         )
         for i in INDICATORS
     }
 
     economies = {c.iso3: Economy(c, rng) for c in COUNTRIES}
     reporting_latest = {c.iso3 for c in COUNTRIES if rng.random() < LATEST_YEAR_SHARE}
-    values: List[Tuple[int, Indicator, Country, int, float]] = []
+    # daten_id, indicator, country, year, value, breakdown value (partner) or None
+    values: List[Tuple[int, Indicator, Country, int, float, Optional[int]]] = []
 
     for n, indicator in enumerate(INDICATORS, start=1):
         count = 0
@@ -446,9 +470,9 @@ def fill(connection, write_connections: Sequence) -> None:
                     continue
                 value = round(indicator.value(economy, year), indicator.decimals)
                 daten_id = db.insert(
-                    "daten", f"{year}-12-31", value, indicator.calculated, countries[c.iso3], indicators[indicator.name_de]
+                    "daten", f"{year}-12-31", value, indicator.calculated, countries[c.iso3], indicators[indicator.name_de], None
                 )
-                values.append((daten_id, indicator, c, year, value))
+                values.append((daten_id, indicator, c, year, value, None))
                 count += 1
 
                 source = sources[indicator.source]
@@ -461,19 +485,17 @@ def fill(connection, write_connections: Sequence) -> None:
                     db.insert("metadaten_zo", daten_id, footnotes["v"])
                 elif rng.random() < 0.03:
                     db.insert("metadaten_zo", daten_id, footnotes[rng.choice(["s", "u"])])
-                if indicator.breakdown is not None:
-                    db.insert("ugl_zo", breakdown_values[indicator.breakdown(year)], daten_id)
-                if c.iso3 in territories and indicator.name_de == "Bevölkerung":
-                    db.insert("ugl_zo", territories[c.iso3], daten_id)
         _progress(f"  [{n:2}/{len(INDICATORS)}] {indicator.name_de}: {count} values ({db.calls} procedure calls so far)")
 
+    values += fill_trade(db, rng, economies, countries, reporting_latest, units, topics, sources, source_licence, footnotes, partner_breakdown, partners, indicators)
+
     _progress(f"Revising {REVISION_COUNT} values as {', '.join(c.user for c in write_connections)} …")
-    for daten_id, indicator, c, year, value in rng.sample(values, min(REVISION_COUNT, len(values))):
+    for daten_id, indicator, c, year, value, partner in rng.sample(values, min(REVISION_COUNT, len(values))):
         writer = rng.choice(write_connections).cursor()
         revised = round(value * (1 + rng.uniform(-0.04, 0.04)), indicator.decimals)
         writer.callproc(
             "update_daten",
-            [daten_id, f"{year}-12-31", revised, indicator.calculated, countries[c.iso3], indicators[indicator.name_de]],
+            [daten_id, f"{year}-12-31", revised, indicator.calculated, countries[c.iso3], indicators[indicator.name_de], partner],
         )
         writer.callproc("insert_into_metadaten_zo", [daten_id, footnotes["r"], 0])
         writer.close()
@@ -487,6 +509,55 @@ def fill(connection, write_connections: Sequence) -> None:
     writer.close()
 
     _progress(f"Done: {len(values)} values, {db.calls} procedure calls.")
+
+
+def fill_trade(
+    db: Loader, rng: random.Random, economies: Dict[str, Economy], countries: Dict[str, int], reporting_latest: set,
+    units: Dict[str, int], topics: Dict[str, int], sources: Dict[str, int], source_licence: Dict[str, int],
+    footnotes: Dict[str, int], partner_breakdown: int, partners: Dict[str, int], indicators: Dict[str, int],
+) -> List[Tuple[int, Indicator, Country, int, float, Optional[int]]]:
+    """Exports and imports of goods: one value per reporting country, partner country and year."""
+    _progress(f"Trade by partner country, {TRADE_FIRST_YEAR}–{LAST_YEAR} …")
+    for i in (EXPORTS, IMPORTS):
+        indicators[i.name_de] = db.insert(
+            "indikatoren", 1, i.decimals, i.name_de, i.name_en, i.description_de, i.description_en,
+            i.source_code, topics[i.topic], units[i.unit], partner_breakdown,
+        )
+    # some countries trade more with each other than size and distance explain
+    pair_factor = {(a.iso3, b.iso3): rng.lognormvariate(0, 0.5) for a in COUNTRIES for b in COUNTRIES if a is not b}
+    flows = {year: trade_flows(economies, year, pair_factor) for year in range(TRADE_FIRST_YEAR, LAST_YEAR + 1)}
+
+    source = sources[TRADE_SOURCE]
+    licence = source_licence[TRADE_SOURCE]
+    values = []
+    for n, reporter in enumerate(COUNTRIES, start=1):
+        for partner in COUNTRIES:
+            if partner is reporter:
+                continue
+            for year in range(TRADE_FIRST_YEAR, LAST_YEAR + 1):
+                if year == LAST_YEAR and reporter.iso3 not in reporting_latest:
+                    continue
+                # what the reporter exported to the partner, and what it imported from it (the partner's exports, CIF)
+                reported = [
+                    (EXPORTS, flows[year][(reporter.iso3, partner.iso3)] * (1 + rng.gauss(0, 0.02))),
+                    (IMPORTS, flows[year][(partner.iso3, reporter.iso3)] * CIF_MARKUP * (1 + rng.gauss(0, 0.05))),
+                ]
+                for indicator, value in reported:
+                    if rng.random() < MISSING_SHARE:
+                        continue
+                    value = round(max(value, 0.1), indicator.decimals)
+                    daten_id = db.insert(
+                        "daten", f"{year}-12-31", value, indicator.calculated, countries[reporter.iso3],
+                        indicators[indicator.name_de], partners[partner.iso3],
+                    )
+                    values.append((daten_id, indicator, reporter, year, value, partners[partner.iso3]))
+                    db.insert("quellen_zo", daten_id, source)
+                    db.insert("lizenzen_zo", daten_id, licence)
+                    if year == LAST_YEAR:
+                        db.insert("metadaten_zo", daten_id, footnotes["v"])
+        if n % 10 == 0 or n == len(COUNTRIES):
+            _progress(f"  {n}/{len(COUNTRIES)} reporting countries: {len(values)} values ({db.calls} procedure calls so far)")
+    return values
 
 
 def connect(user: str, password: str = "password"):

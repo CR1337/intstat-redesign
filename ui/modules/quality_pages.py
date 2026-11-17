@@ -5,12 +5,13 @@ from typing import Dict, Optional
 import pandas as pd
 from shiny import module, reactive, render, req, ui
 
+import breakdowns
 import charts
 import colours
 import quality
 import queries
 from formatting import number, percent
-from i18n import t
+from i18n import field_title, t
 from schema import Labels
 from state import State, keep
 
@@ -126,6 +127,10 @@ def checks_server(input, output, session, state: State):
                 t("check", lang): [t(f"check_{k}", lang) for k in df["kind"]],
                 t("country", lang): [lbl.label("laender", i) for i in df["laender_id"]],
                 t("indicator", lang): [lbl.label("indikatoren", i) for i in df["indikatoren_id"]],
+                **(
+                    {field_title("ugl_werte", lang): [lbl.label("ugl_werte", i) if pd.notna(i) else "" for i in df["ugl_werte_id"]]}
+                    if df["ugl_werte_id"].notna().any() else {}
+                ),
                 t("year", lang): df["jahr"].astype(int),
                 t("value", lang): [number(v, int(decimals.get(i, 2)), lang) for v, i in zip(df["wert"], df["indikatoren_id"])],
                 t("detail", lang): [detail(k, v, lang) for k, v in zip(df["kind"], df["detail"])],
@@ -160,14 +165,18 @@ def checks_server(input, output, session, state: State):
     def _to_explorer():
         row = selected()
         if row is not None:
-            state.navigate("explorer", config={"indicator": str(int(row["indikatoren_id"])), "countries": [str(int(row["laender_id"]))], "tab": "time"})
+            config = {"indicator": str(int(row["indikatoren_id"])), "countries": [str(int(row["laender_id"]))], "tab": "time"}
+            if pd.notna(row["ugl_werte_id"]):
+                config["breakdown"] = str(int(row["ugl_werte_id"]))
+            state.navigate("explorer", config=config)
 
     @reactive.effect
     @reactive.event(input.to_entry)
     def _to_entry():
         row = selected()
         if row is not None:
-            state.navigate("entry", indicator=int(row["indikatoren_id"]), year=int(row["jahr"]))
+            breakdown = int(row["ugl_werte_id"]) if pd.notna(row["ugl_werte_id"]) else None
+            state.navigate("entry", indicator=int(row["indikatoren_id"]), year=int(row["jahr"]), breakdown=breakdown)
 
 
 # coverage
@@ -198,11 +207,30 @@ def coverage_server(input, output, session, state: State):
         sorts = {"name": t("sort_name", lang), "gaps": t("sort_gaps", lang)}
         return ui.TagList(
             ui.input_selectize("indicator", t("indicator", lang), _indicator_choices(indicators(), lang), selected=keep(input, "indicator", default), width="100%"),
+            ui.output_ui("breakdown_box"),
             ui.input_numeric("first_year", t("from_year", lang), value=keep(input, "first_year", 2000), step=1, width="100%"),
             ui.input_numeric("last_year", t("to_year", lang), value=keep(input, "last_year", date.today().year - 1), step=1, width="100%"),
             ui.input_radio_buttons("sort", t("sort", lang), sorts, selected=keep(input, "sort", "gaps")),
             ui.input_selectize("continent", t("continent", lang), {"": t("all", lang), **continents(lang)}, selected=keep(input, "continent", ""), width="100%"),
         )
+
+    @reactive.calc
+    def labels() -> Labels:
+        state.version()
+        req(state.db())
+        return Labels(state.db(), state.lang())
+
+    def indicator() -> Optional[pd.Series]:
+        if not input.indicator():
+            return None
+        match = indicators()[indicators()["indikatoren_id"] == int(input.indicator())]
+        return None if match.empty else match.iloc[0]
+
+    @render.ui
+    def breakdown_box():
+        """For an indicator with a breakdown: one breakdown value, or any of them (the default)."""
+        wanted = keep(input, "breakdown", breakdowns.ANY_CHOICE)
+        return breakdowns.selector("breakdown", state.db(), labels(), indicator(), state.lang(), wanted, any_choice=True)
 
     def continents(lang: str) -> Dict[str, str]:
         df = queries.countries(state.db())
@@ -212,7 +240,11 @@ def coverage_server(input, output, session, state: State):
     def matrix() -> pd.DataFrame:
         state.version()
         req(input.indicator(), input.first_year(), input.last_year())
-        m = quality.coverage(state.db(), int(input.indicator()), int(input.first_year()), int(input.last_year()))
+        breakdown = breakdowns.current(input, "breakdown", indicator())
+        m = quality.coverage(state.db(), int(input.indicator()), int(input.first_year()), int(input.last_year()), breakdown)
+        if isinstance(breakdown, int):
+            # a partner country can't report trade with itself; it would always show up as a gap
+            m = m.drop(index=queries.breakdown_country(state.db(), breakdown), errors="ignore")
         countries = queries.countries(state.db()).set_index("laender_id")
         if input.continent():
             m = m[m.index.map(countries["kontinente_id"]) == int(input.continent())]
@@ -243,6 +275,7 @@ def coverage_server(input, output, session, state: State):
         m = matrix()
         req(not m.empty)
         name = indicators().set_index("indikatoren_id").loc[int(input.indicator()), f"name_{lang}"]
+        name = breakdowns.series_name(name, breakdowns.current(input, "breakdown", indicator()), labels())
         return charts.coverage_map(m, list(m.index), name, (t("available", lang), t("missing", lang)))
 
 

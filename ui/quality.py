@@ -34,10 +34,12 @@ class Thresholds:
 
 
 def findings(db: Database, thresholds: Thresholds, indicator_ids: Optional[List[int]] = None) -> pd.DataFrame:
-    """One row per finding: kind, daten_id, laender_id, indikatoren_id, jahr, wert, detail (a number)."""
-    df = queries.values(db, indicator_ids=indicator_ids)
+    """One row per finding: kind, daten_id, laender_id, indikatoren_id, ugl_werte_id, jahr, wert, detail (a number)."""
+    df = queries.values(db, indicator_ids=indicator_ids, breakdown=queries.ANY_BREAKDOWN)
     if df.empty:
         return _empty()
+    # a series is a country's values of one indicator and, for an indicator with a breakdown, one breakdown value
+    df["series"] = df["ugl_werte_id"].fillna(-1).astype(int)
     parts = [
         jumps(df, thresholds.jump_percent, thresholds.jump_points, rate_indicators(db)),
         outliers(df, thresholds.outlier_z),
@@ -50,11 +52,11 @@ def findings(db: Database, thresholds: Thresholds, indicator_ids: Optional[List[
 
 
 def _empty() -> pd.DataFrame:
-    return pd.DataFrame(columns=["kind", "daten_id", "laender_id", "indikatoren_id", "jahr", "wert", "detail"])
+    return pd.DataFrame(columns=["kind", "daten_id", "laender_id", "indikatoren_id", "ugl_werte_id", "jahr", "wert", "detail"])
 
 
 def _result(df: pd.DataFrame, kind: str, detail: pd.Series) -> pd.DataFrame:
-    out = df[["daten_id", "laender_id", "indikatoren_id", "jahr", "wert"]].copy()
+    out = df[["daten_id", "laender_id", "indikatoren_id", "ugl_werte_id", "jahr", "wert"]].copy()
     out.insert(0, "kind", kind)
     out["detail"] = detail.values
     return out
@@ -71,9 +73,11 @@ def jumps(df: pd.DataFrame, threshold_percent: float, threshold_points: float, r
 
     The detail is the change in % or, for rate indicators, in percentage points (kind "jump_points").
     """
-    df = df.sort_values(["indikatoren_id", "laender_id", "jahr"])
-    previous = df.groupby(["indikatoren_id", "laender_id"])["wert"].shift(1)
-    previous_year = df.groupby(["indikatoren_id", "laender_id"])["jahr"].shift(1)
+    if "series" not in df:
+        df = df.assign(series=df.get("ugl_werte_id", pd.Series(index=df.index, dtype=float)).fillna(-1))
+    df = df.sort_values(["indikatoren_id", "laender_id", "series", "jahr"])
+    previous = df.groupby(["indikatoren_id", "laender_id", "series"])["wert"].shift(1)
+    previous_year = df.groupby(["indikatoren_id", "laender_id", "series"])["jahr"].shift(1)
     consecutive = previous_year == df["jahr"] - 1
     is_rate = df["indikatoren_id"].isin(rates)
 
@@ -90,12 +94,15 @@ def jumps(df: pd.DataFrame, threshold_percent: float, threshold_points: float, r
 
 
 def outliers(df: pd.DataFrame, z_limit: float) -> pd.DataFrame:
-    """Values far away from the other countries in the same indicator and year (z-score on a log scale)."""
+    """Values far away from the other countries in the same indicator, breakdown value and year (z-score on a log
+    scale): exports to France are compared with the other countries' exports to France."""
     positive = df[df["wert"] > 0].copy()
     if positive.empty:
         return _empty()
+    if "series" not in positive:
+        positive["series"] = positive.get("ugl_werte_id", pd.Series(index=positive.index, dtype=float)).fillna(-1)
     positive["log"] = np.log(positive["wert"])
-    grouped = positive.groupby(["indikatoren_id", "jahr"])["log"]
+    grouped = positive.groupby(["indikatoren_id", "series", "jahr"])["log"]
     mean, std, count = grouped.transform("mean"), grouped.transform("std"), grouped.transform("count")
     z = (positive["log"] - mean) / std
     mask = (count >= 8) & (std > 0) & (z.abs() > z_limit)
@@ -142,10 +149,12 @@ def too_many_decimals(db: Database, df: pd.DataFrame) -> pd.DataFrame:
 # coverage and up-to-dateness
 
 
-def coverage(db: Database, indicator_id: int, first_year: int, last_year: int) -> pd.DataFrame:
-    """Countries × years, True where a value exists."""
+def coverage(
+    db: Database, indicator_id: int, first_year: int, last_year: int, breakdown: queries.Breakdown = queries.WITHOUT_BREAKDOWN
+) -> pd.DataFrame:
+    """Countries × years, True where a value exists (with ANY_BREAKDOWN: a value for any breakdown value)."""
     countries = queries.countries(db)
-    df = queries.values(db, indicator_ids=[indicator_id], first_year=first_year, last_year=last_year)
+    df = queries.values(db, indicator_ids=[indicator_id], first_year=first_year, last_year=last_year, breakdown=breakdown)
     years = list(range(first_year, last_year + 1))
     matrix = pd.DataFrame(False, index=countries["laender_id"].astype(int), columns=years)
     for country, year in zip(df["laender_id"].astype(int), df["jahr"].astype(int)):
@@ -155,11 +164,14 @@ def coverage(db: Database, indicator_id: int, first_year: int, last_year: int) -
 
 
 def status(db: Database, today: Optional[date] = None) -> pd.DataFrame:
-    """Per indicator: latest year, share of countries reporting it and a traffic light for the previous year."""
+    """Per indicator: latest year, share of countries reporting it and a traffic light for the previous year.
+
+    For an indicator with a breakdown, a country has reported a year once it has a value for any breakdown value.
+    """
     today = today or date.today()
     indicators = queries.indicators(db)
     n_countries = max(len(queries.countries(db)), 1)
-    df = queries.values(db)
+    df = queries.values(db, breakdown=queries.ANY_BREAKDOWN)
     expected_year = today.year - REPORTING_LAG_YEARS
     rows = []
     for indicator in indicators.to_dict("records"):

@@ -4,7 +4,7 @@ from __future__ import annotations
 from collections import Counter
 from dataclasses import dataclass
 from datetime import date
-from typing import Dict, Iterable, List, Optional, Sequence, Set, Tuple
+from typing import Dict, Iterable, List, Optional, Sequence, Set, Tuple, Union
 
 import pandas as pd
 
@@ -14,7 +14,13 @@ from i18n import t
 from schema import attribute_lists, zo_args
 
 # m:n lists of a value that are taken over from the previous year; footnotes are not
-COPIED_LINKS: Tuple[str, ...] = ("quellen", "downloadquellen", "lizenzen", "ugl")
+COPIED_LINKS: Tuple[str, ...] = ("quellen", "downloadquellen", "lizenzen")
+
+# `breakdown` of `values`: only values without a breakdown value (one per country, indicator and date),
+# values of any breakdown value, or the id of one breakdown value (ugl_werte)
+WITHOUT_BREAKDOWN: str = "without"
+ANY_BREAKDOWN: str = "any"
+Breakdown = Union[str, int]
 
 
 def _in(ids: Sequence[int]) -> str:
@@ -22,13 +28,14 @@ def _in(ids: Sequence[int]) -> str:
 
 
 def indicators(db: Database) -> pd.DataFrame:
-    """Current indicators with unit symbols and topic names in both languages."""
+    """Current indicators with unit symbols, topic names in both languages and their breakdown, if any."""
     return db.fetch_df(
         """
         SELECT i.indikatoren_id, i.name_de, i.name_en, i.beschreibung_de, i.beschreibung_en,
                i.dezimalstellen, i.faktor, i.quellen_indikatoren_id,
                i.themen_id, t.name_de AS thema_de, t.name_en AS thema_en,
-               i.einheiten_id, e.symbol_de AS einheit_de, e.symbol_en AS einheit_en
+               i.einheiten_id, e.symbol_de AS einheit_de, e.symbol_en AS einheit_en,
+               i.untergliederungen_id
         FROM view_indikatoren_aktuell i
         LEFT JOIN view_themen_aktuell t ON t.themen_id = i.themen_id
         LEFT JOIN view_einheiten_aktuell e ON e.einheiten_id = i.einheiten_id
@@ -75,20 +82,31 @@ def values(
     country_ids: Optional[Iterable[int]] = None,
     first_year: Optional[int] = None,
     last_year: Optional[int] = None,
+    breakdown: Breakdown = WITHOUT_BREAKDOWN,
 ) -> pd.DataFrame:
-    """Current values with a `jahr` column, filtered by indicator, country and years."""
+    """Current values with a `jahr` column, filtered by indicator, country, years and breakdown value.
+
+    By default only values without a breakdown value: pages that show one value per country and year
+    would otherwise mix the values of all partner countries of a trade indicator.
+    """
     sql = """
         SELECT d.daten_id, d.laender_id, d.indikatoren_id, d.datum, YEAR(d.datum) AS jahr,
-               d.wert, d.berechnet, d.gueltig_seit, d.ersteller_nutzer_id
+               d.wert, d.berechnet, d.gueltig_seit, d.ersteller_nutzer_id, d.ugl_werte_id
         FROM view_daten_aktuell d
         WHERE TRUE
     """
     params: List[object] = []
+    if breakdown == WITHOUT_BREAKDOWN:
+        sql += " AND d.ugl_werte_id IS NULL"
+    elif breakdown != ANY_BREAKDOWN:
+        sql += " AND d.ugl_werte_id = %s"
+        params.append(int(breakdown))
     for column, ids in (("indikatoren_id", indicator_ids), ("laender_id", country_ids)):
         if ids is not None:
             ids = [int(i) for i in ids]
             if not ids:
-                return db.fetch_df(sql + " AND FALSE;")
+                sql += " AND FALSE"
+                break
             sql += f" AND d.{column} IN ({_in(ids)})"
             params += ids
     if first_year is not None:
@@ -97,7 +115,11 @@ def values(
     if last_year is not None:
         sql += " AND d.datum <= %s"
         params.append(year_end(last_year))
-    return db.fetch_df(sql + " ORDER BY d.indikatoren_id, d.laender_id, d.datum;", params)
+    df = db.fetch_df(sql + " ORDER BY d.indikatoren_id, d.laender_id, d.datum;", params)
+    # without rows the driver gives untyped columns, and rounding or plotting them fails
+    for column in ("wert", "jahr", "laender_id", "indikatoren_id", "daten_id"):
+        df[column] = pd.to_numeric(df[column])
+    return df
 
 
 def latest_values(db: Database, country_id: int) -> pd.DataFrame:
@@ -106,6 +128,12 @@ def latest_values(db: Database, country_id: int) -> pd.DataFrame:
     if df.empty:
         return df
     return df.sort_values("datum").groupby("indikatoren_id", as_index=False).tail(1)
+
+
+def breakdown_country(db: Database, breakdown_value: int) -> Optional[int]:
+    """The country a breakdown value stands for (e.g. the partner country), if any."""
+    df = db.fetch_df("SELECT laender_id FROM view_ugl_werte_aktuell WHERE ugl_werte_id = %s;", [int(breakdown_value)])
+    return None if df.empty or pd.isna(df["laender_id"][0]) else int(df["laender_id"][0])
 
 
 def links_for(db: Database, daten_ids: Sequence[int]) -> Dict[str, Dict[int, List[int]]]:
@@ -131,15 +159,18 @@ def links_for(db: Database, daten_ids: Sequence[int]) -> Dict[str, Dict[int, Lis
     return result
 
 
-def default_links(db: Database, indicator_id: int, country_id: int, year_: int) -> Dict[str, Set[int]]:
-    """Links for a new value: those of the country's previous value, else the indicator's most common ones."""
+def default_links(
+    db: Database, indicator_id: int, country_id: int, year_: int, breakdown_value: Optional[int] = None
+) -> Dict[str, Set[int]]:
+    """Links for a new value: those of the country's previous value (of the same breakdown value), else the
+    indicator's most common ones."""
     previous = db.fetch_df(
         """
         SELECT daten_id FROM view_daten_aktuell
-        WHERE indikatoren_id = %s AND laender_id = %s AND datum < %s
+        WHERE indikatoren_id = %s AND laender_id = %s AND datum < %s AND ugl_werte_id <=> %s
         ORDER BY datum DESC LIMIT 1;
         """,
-        [int(indicator_id), int(country_id), date(int(year_), 1, 1)],
+        [int(indicator_id), int(country_id), date(int(year_), 1, 1), None if breakdown_value is None else int(breakdown_value)],
     )
     if not previous.empty:
         daten_id = int(previous["daten_id"][0])
@@ -150,13 +181,12 @@ def default_links(db: Database, indicator_id: int, country_id: int, year_: int) 
 
 def common_links(db: Database, indicator_id: int) -> Dict[str, Set[int]]:
     """The most common source, download source and licence of an indicator."""
-    ids = [int(i) for i in values(db, indicator_ids=[indicator_id])["daten_id"]]
+    ids = [int(i) for i in values(db, indicator_ids=[indicator_id], breakdown=ANY_BREAKDOWN)["daten_id"]]
     links = links_for(db, ids[-500:])
     result: Dict[str, Set[int]] = {}
     for name in ("quellen", "downloadquellen", "lizenzen"):
         counter = Counter(i for others in links[name].values() for i in others)
         result[name] = {counter.most_common(1)[0][0]} if counter else set()
-    result["ugl"] = set()
     return result
 
 
@@ -169,10 +199,13 @@ class SaveResult:
     daten_id: int
 
 
-def existing_value(db: Database, indicator_id: int, country_id: int, year_: int) -> Optional[pd.Series]:
+def existing_value(
+    db: Database, indicator_id: int, country_id: int, year_: int, breakdown_value: Optional[int] = None
+) -> Optional[pd.Series]:
     df = db.fetch_df(
-        "SELECT * FROM view_daten_aktuell WHERE indikatoren_id = %s AND laender_id = %s AND datum = %s;",
-        [int(indicator_id), int(country_id), year_end(year_)],
+        "SELECT * FROM view_daten_aktuell "
+        "WHERE indikatoren_id = %s AND laender_id = %s AND datum = %s AND ugl_werte_id <=> %s;",
+        [int(indicator_id), int(country_id), year_end(year_), None if breakdown_value is None else int(breakdown_value)],
     )
     return None if df.empty else df.iloc[0]
 
@@ -187,15 +220,16 @@ def save_value(
     footnotes: Iterable[int] = (),
     calculated: bool = False,
     existing: Optional[pd.Series] = None,
+    breakdown_value: Optional[int] = None,
 ) -> SaveResult:
     """Insert or update one value. New values get `links`; footnotes are added in both cases."""
     if existing is None:
-        existing = existing_value(db, indicator_id, country_id, year_)
+        existing = existing_value(db, indicator_id, country_id, year_, breakdown_value)
 
     if existing is None:
         daten_id = db.call_proc(
             "insert_into_daten",
-            [year_end(year_), float(value), int(calculated), int(country_id), int(indicator_id), 0],
+            [year_end(year_), float(value), int(calculated), int(country_id), int(indicator_id), breakdown_value, 0],
         )[-1]
         status = "new"
         for name, ids in (links or {}).items():
@@ -207,7 +241,10 @@ def save_value(
         else:
             db.call_proc(
                 "update_daten",
-                [daten_id, year_end(year_), float(value), int(existing["berechnet"]), int(country_id), int(indicator_id)],
+                [
+                    daten_id, year_end(year_), float(value), int(existing["berechnet"]), int(country_id), int(indicator_id),
+                    None if pd.isna(existing["ugl_werte_id"]) else int(existing["ugl_werte_id"]),
+                ],
             )
             status = "changed"
 

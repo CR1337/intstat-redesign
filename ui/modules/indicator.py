@@ -3,11 +3,13 @@ from typing import Dict, Optional
 import pandas as pd
 from shiny import module, reactive, render, req, ui
 
+import breakdowns
 import charts
 import queries
 from formatting import with_unit
 from i18n import t
 from quality import COMPLETE_SHARE
+from schema import Labels
 from state import State, keep
 
 
@@ -43,6 +45,12 @@ def indicator_server(input, output, session, state: State):
         return queries.indicators(state.db())
 
     @reactive.calc
+    def labels() -> Labels:
+        state.version()
+        req(state.db())
+        return Labels(state.db(), state.lang())
+
+    @reactive.calc
     def countries() -> pd.DataFrame:
         state.version()
         req(state.db())
@@ -58,6 +66,7 @@ def indicator_server(input, output, session, state: State):
         default = requested.get() or (int(indicators()["indikatoren_id"].iloc[0]) if not indicators().empty else None)
         return ui.TagList(
             ui.input_selectize("indicator", t("indicator", state.lang()), grouped, selected=str(keep(input, "indicator", default))),
+            ui.output_ui("breakdown_box"),
             ui.output_ui("year_select"),
         )
 
@@ -68,10 +77,20 @@ def indicator_server(input, output, session, state: State):
         req(not match.empty)
         return match.iloc[0]
 
+    @render.ui
+    def breakdown_box():
+        return breakdowns.selector("breakdown", state.db(), labels(), indicator(), state.lang(), keep(input, "breakdown", None))
+
+    def breakdown() -> queries.Breakdown:
+        return breakdowns.current(input, "breakdown", indicator())
+
+    def name() -> str:
+        return breakdowns.series_name(indicator()[f"name_{state.lang()}"], breakdown(), labels())
+
     @reactive.calc
     def all_values() -> pd.DataFrame:
         state.version()
-        df = queries.values(state.db(), indicator_ids=[int(indicator()["indikatoren_id"])])
+        df = queries.values(state.db(), indicator_ids=[int(indicator()["indikatoren_id"])], breakdown=breakdown())
         names = countries().set_index("laender_id")
         lang = state.lang()
         df["land"] = df["laender_id"].map(names[f"name_{lang}"])
@@ -105,6 +124,13 @@ def indicator_server(input, output, session, state: State):
     def unit() -> str:
         return indicator()[f"einheit_{state.lang()}"] or ""
 
+    def possible_countries() -> int:
+        """Countries that can report the series: a partner country doesn't trade with itself."""
+        n = len(countries())
+        if isinstance(breakdown(), int) and queries.breakdown_country(state.db(), breakdown()) in set(countries()["laender_id"]):
+            n -= 1
+        return n
+
     @render.ui
     def header():
         lang = state.lang()
@@ -118,10 +144,10 @@ def indicator_server(input, output, session, state: State):
                 ui.value_box(t("highest", lang), with_unit(top["wert"], decimals, unit(), lang), top["land"]),
                 ui.value_box(t("lowest", lang), with_unit(bottom["wert"], decimals, unit(), lang), bottom["land"]),
                 ui.value_box(t("median", lang), with_unit(df["wert"].median(), decimals, unit(), lang)),
-                ui.value_box(t("reported", lang), f"{len(df)} / {len(countries())}", t("countries", lang)),
+                ui.value_box(t("reported", lang), f"{len(df)} / {possible_countries()}", t("countries", lang)),
             ]
         return ui.TagList(
-            ui.h3(row[f"name_{lang}"], class_="mb-1"),
+            ui.h3(name(), class_="mb-1"),
             ui.p(
                 f"{row[f'beschreibung_{lang}'] or ''} {t('unit', lang)}: {unit()}"
                 + (f" · {t('source_code', lang)}: {row['quellen_indikatoren_id']}" if row["quellen_indikatoren_id"] else ""),
@@ -136,7 +162,7 @@ def indicator_server(input, output, session, state: State):
         df = year_values()
         req(not df.empty)
         values = dict(zip(df["iso3"], df["wert"]))
-        title = f"{indicator()[f'name_{lang}']} {input.year()}"
+        title = f"{name()} {input.year()}"
         source = queries.citation(state.db(), list(df["daten_id"]), lang)
         return charts.world_map(values, title, unit(), lang, source)
 

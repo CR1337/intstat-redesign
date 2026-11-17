@@ -82,6 +82,13 @@ TEXTS: Dict[str, Tuple[str, str]] = {
     "date_range": ("Zeitraum", "Period"),
     "date_separator": ("bis", "to"),
     "breakdown": ("Untergliederung", "Breakdown"),
+    "breakdown_any": ("alle Werte zusammen", "all values together"),
+    "profile_breakdowns": ("Untergliederte Indikatoren", "Indicators with a breakdown"),
+    "profile_breakdown_count": ("{} Werte nach {}. Die größten:", "{} values by {}. The largest:"),
+    "profile_breakdown_summary": (
+        "{} Werte nach {}, zusammen {}. Die größten:",
+        "{} values by {}, together {}. The largest:",
+    ),
     "all": ("alle", "all"),
     "country": ("Land", "Country"),
     "date": ("Datum", "Date"),
@@ -97,7 +104,7 @@ TEXTS: Dict[str, Tuple[str, str]] = {
     # navigation
     "nav_start": ("Start", "Home"),
     "nav_analyse": ("Auswerten", "Analyse"),
-    "nav_profile": ("Länderprofil", "Country profile"),
+    "nav_profile": ("Land im Überblick", "Country at a glance"),
     "nav_indicator": ("Indikatoren", "Indicators"),
     "nav_capture": ("Erfassen", "Enter data"),
     "nav_entry": ("Werte erfassen", "Enter values"),
@@ -182,7 +189,6 @@ TEXTS: Dict[str, Tuple[str, str]] = {
     "change_previous": ("zum Vorjahr", "on previous year"),
     "footnotes": ("Fußnoten", "Footnotes"),
     "trend": ("Verlauf", "Trend"),
-    "download_factsheet": ("Länderprofil als PDF", "Country profile as PDF"),
     # indicator page
     "highest": ("Höchster Wert", "Highest value"),
     "lowest": ("Niedrigster Wert", "Lowest value"),
@@ -251,6 +257,9 @@ TEXTS: Dict[str, Tuple[str, str]] = {
     "skip_rows": ("— Zeilen überspringen —", "— skip these rows —"),
     "unmatched_countries": ("{} Länder wurden nicht erkannt. Bitte zuordnen:", "{} countries were not recognised. Please assign them:"),
     "unknown_country": ("Land „{}“ unbekannt", "Unknown country “{}”"),
+    "unknown_breakdown_value": ("Untergliederungswert „{}“ unbekannt", "Unknown breakdown value “{}”"),
+    "breakdown_from_column": ("aus einer Spalte der Datei", "from a column of the file"),
+    "breakdown_column": ("Spalte mit dem Untergliederungswert", "Column with the breakdown value"),
     "unknown_year": ("Jahr „{}“ unbekannt", "Unknown year “{}”"),
     "import_jump": ("⚠ großer Sprung zum Vorjahr ({})", "⚠ large jump on previous year ({})"),
     "status_new": ("neu", "new"),
@@ -372,6 +381,95 @@ TEXTS: Dict[str, Tuple[str, str]] = {
     "password_reset": ("Passwort von „{}“ gesetzt.", "Password of “{}” set."),
     "locked_now": ("„{}“ ist jetzt gesperrt.", "“{}” is now locked."),
     "unlocked": ("„{}“ ist wieder entsperrt.", "“{}” is unlocked again."),
+    # time-lapse
+    "nav_timelapse": ("Zeitraffer", "Time-lapse"),
+    "tl_hint": (
+        "Jedes Land ist eine Blase. Mit ▶ laufen die Jahre ab. Ein Klick auf eine Blase zeigt den Weg des Landes "
+        "durch die Jahre; die Kontinente in der Legende lassen sich ein- und ausblenden.",
+        "Every country is a bubble. ▶ plays through the years. Click a bubble to see the country's path through "
+        "the years; click a continent in the legend to hide or show it.",
+    ),
+    "tl_x": ("Waagerechte Achse", "Horizontal axis"),
+    "tl_y": ("Senkrechte Achse", "Vertical axis"),
+    "tl_size": ("Blasengröße", "Bubble size"),
+    "tl_same_size": ("alle gleich groß", "all the same size"),
+    "tl_log": ("logarithmisch", "logarithmic"),
+    "tl_group": ("Ländergruppe hervorheben", "Highlight country group"),
+    "tl_to_explorer": ("Ausgewählte Länder im Explorer zeigen", "Show selected countries in the explorer"),
+    "tl_choose_first": (
+        "Klicken Sie zuerst auf eine oder mehrere Blasen oder wählen Sie eine Ländergruppe.",
+        "First click one or more bubbles or choose a country group.",
+    ),
+    "tl_empty": ("Für diese Indikatoren gibt es keine gemeinsamen Werte.", "These indicators have no values in common."),
+    "tl_versus": ("im Verhältnis zu", "against"),
+    "tl_subtitle": ("{} Länder, {} bis {}", "{} countries, {} to {}"),
+    "tl_play": ("Abspielen", "Play"),
+    "tl_pause": ("Anhalten", "Pause"),
+    "tl_clear": ("Auswahl aufheben", "Clear selection"),
+    "tl_search": ("Land suchen …", "Find a country …"),
+    "tl_between": ("zwischen zwei Jahren geschätzt", "estimated between two years"),
+    # data navigator
+    "nav_navigator": ("Datennavigator", "Data navigator"),
+    "nav_hint": (
+        "Das Diagramm zeigt alle Tabellen und wie sie zusammenhängen. Klicken Sie auf eine Tabelle, um ihre Einträge "
+        "zu sehen und nach ihnen zu filtern. Ein Filter wirkt über die Linien auf alle anderen Tabellen.",
+        "The diagram shows every table and how they are connected. Click a table to see its entries and filter by "
+        "them. A filter reaches all other tables along the lines.",
+    ),
+    "nav_filters": ("Filter", "Filters"),
+    "nav_no_filters": ("Noch kein Filter gesetzt.", "No filter set yet."),
+    "nav_clear_filters": ("Alle Filter entfernen", "Remove all filters"),
+    "nav_remove_filter": ("Filter entfernen", "Remove filter"),
+    "nav_years": ("Jahre der Werte", "Years of the values"),
+    "nav_entries": ("Einträge: {}", "Entries: {}"),
+    "nav_count": ("{} von {}", "{} of {}"),
+    "nav_rows": ("Passend zur Auswahl: {}", "Matching the selection: {}"),
+    "nav_rows_capped": ("Die ersten {} werden aufgelistet.", "The first {} are listed."),
+    "nav_only": ("Nur diese Einträge", "Only these entries"),
+    "nav_only_placeholder": ("alle", "all"),
+    "nav_daten_hint": (
+        "Werte filtern Sie über die Jahre oder über die anderen Tabellen.",
+        "Filter values by year or through the other tables.",
+    ),
+    "nav_row_hint": (
+        "Klicken Sie auf eine Zeile, um den Eintrag mit allem Verknüpften zu sehen.",
+        "Click a row to see the entry with everything linked to it.",
+    ),
+    "nav_label": ("Bezeichnung", "Label"),
+    "nav_to_explorer": ("Im Explorer zeigen", "Show in explorer"),
+    "nav_to_export": ("Als Excel exportieren", "Export to Excel"),
+    "nav_need_indicator": ("Zur Auswahl gehören keine Indikatoren.", "The selection contains no indicators."),
+    "nav_back": ("← Zur Übersicht", "← Overview"),
+    "nav_use_filter": ("Als Filter verwenden", "Use as filter"),
+    "nav_open_table": ("In Tabelle öffnen", "Open in table"),
+    "nav_open_profile": ("Land im Überblick", "Country at a glance"),
+    "nav_open_indicator": ("Indikator-Seite", "Indicator page"),
+    "nav_record_hint": (
+        "Im Diagramm stehen um den Eintrag herum alle verknüpften Einträge. Ein Klick auf einen davon geht dort weiter.",
+        "The diagram shows every linked entry around this one. Click one of them to continue there.",
+    ),
+    "nav_more": ("+ {} weitere …", "+ {} more …"),
+    "nav_none": ("keine", "none"),
+    "nav_not_found": ("Dieser Eintrag ist nicht mehr vorhanden.", "This entry no longer exists."),
+    "nav_fit": ("Ansicht einpassen", "Fit to view"),
+    "nav_legend": (
+        "Rot: gefiltert · blau umrandet: ausgewählt · blass: nichts passt · gestrichelt: Zuordnung (m:n). "
+        "Ziehen verschiebt, das Mausrad zoomt.",
+        "Red: filtered · blue outline: selected · faded: nothing matches · dashed: link table (m:n). "
+        "Drag to move, use the mouse wheel to zoom.",
+    ),
+    "nav_legend_record": (
+        "Oben: worauf der Eintrag verweist · unten: was auf ihn verweist und womit er verknüpft ist.",
+        "Above: what the entry refers to · below: what refers to it and what it is linked with.",
+    ),
+    "nav_edge_fk": ("Jeder Eintrag in „{}“ verweist auf {} Eintrag in „{}“ ({}).", "Every entry in “{}” refers to {} entry in “{}” ({})."),
+    "nav_exactly_one": ("genau einen", "exactly one"),
+    "nav_at_most_one": ("höchstens einen", "at most one"),
+    "nav_edge_mn": (
+        "Einträge in „{}“ und „{}“ können beliebig verknüpft sein ({}).",
+        "Entries in “{}” and “{}” can be linked freely ({}).",
+    ),
+    "nav_links": ("Verknüpfungen in der Auswahl: {}.", "Links in the selection: {}."),
 }
 
 # singular, readable names of columns and foreign keys (key without _de/_en)
@@ -437,7 +535,6 @@ TABLE_NAMES: Dict[str, Tuple[str, str]] = {
     "downloadquellen_zo": ("Daten ↔ Downloadquellen", "Data ↔ download sources"),
     "lizenzen_zo": ("Daten ↔ Lizenzen", "Data ↔ licences"),
     "metadaten_zo": ("Daten ↔ Metadaten", "Data ↔ metadata"),
-    "ugl_zo": ("Daten ↔ Untergliederungswerte", "Data ↔ breakdown values"),
     "downloadquellen": ("Downloadquellen", "Download sources"),
 }
 

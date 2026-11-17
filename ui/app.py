@@ -23,15 +23,22 @@ from modules.explorer import explorer_server, explorer_ui  # noqa: E402
 from modules.importer import importer_server, importer_ui  # noqa: E402
 from modules.indicator import indicator_server, indicator_ui  # noqa: E402
 from modules.login import login_server  # noqa: E402
+from modules.navigator import navigator_server, navigator_ui  # noqa: E402
 from modules.profile import profile_server, profile_ui  # noqa: E402
 from modules.quality_pages import (  # noqa: E402
     checks_server, checks_ui, coverage_server, coverage_ui, status_server, status_ui,
 )
 from modules.start import start_server, start_ui  # noqa: E402
 from modules.export import export_server, export_ui  # noqa: E402
+from modules.timelapse import timelapse_server, timelapse_ui  # noqa: E402
 from modules.table_page import table_page_server, table_page_ui  # noqa: E402
 from modules.users import users_server, users_ui  # noqa: E402
 from state import State, decode_view  # noqa: E402
+
+
+def _asset(name: str) -> str:
+    """URL of a file in www/ that changes with the file, so browsers don't keep using an old copy."""
+    return f"{name}?v={int(os.path.getmtime(os.path.join(UI_DIRECTORY, 'www', name)))}"
 
 
 @dataclass
@@ -48,6 +55,8 @@ PAGES: List[Page] = [
     Page("profile", "nav_profile", "nav_analyse", profile_ui, profile_server),
     Page("indicator", "nav_indicator", "nav_analyse", indicator_ui, indicator_server),
     Page("explorer", "nav_explorer", "nav_analyse", explorer_ui, explorer_server),
+    Page("timelapse", "nav_timelapse", "nav_analyse", timelapse_ui, timelapse_server),
+    Page("navigator", "nav_navigator", "nav_analyse", navigator_ui, navigator_server),
     Page("entry", "nav_entry", "nav_capture", entry_ui, entry_server),
     Page("import", "nav_import", "nav_capture", importer_ui, importer_server),
     Page("bulk", "nav_bulk", "nav_capture", bulk_ui, bulk_server),
@@ -98,7 +107,12 @@ app_ui = ui.page_navbar(
     title="Intstat2",
     id="nav",
     fillable=False,
-    header=ui.TagList(ui.tags.link(rel="stylesheet", href="style.css"), ui.tags.script(src="app.js")),
+    header=ui.TagList(
+        ui.tags.link(rel="stylesheet", href=_asset("style.css")),
+        ui.tags.script(src=_asset("app.js")),
+        ui.tags.script(src=_asset("navigator.js")),
+        ui.tags.script(src=_asset("bubbles.js")),
+    ),
 )
 
 
@@ -237,8 +251,9 @@ def server(input, output, session):
             view = _view_from_url()
             if view is not None:
                 state.navigate("explorer", config=view)
-            elif mine.get("page") and any(p.value == mine["page"] for p in PAGES):
-                ui.update_navset("nav", selected=mine["page"])
+            else:
+                # every login starts on the start page, also after a logout in the same browser tab
+                ui.update_navset("nav", selected="start")
             restoring_lang.set(mine["lang"] if mine.get("lang") in LANGUAGES else input.lang())
 
     @reactive.effect
@@ -254,7 +269,7 @@ def server(input, output, session):
     @reactive.effect
     async def _store_settings():
         db = state.db()
-        settings = {"lang": input.lang(), "page": input.nav(), "explorer": state.explorer_config(), "views": state.saved_views()}
+        settings = {"lang": input.lang(), "explorer": state.explorer_config(), "views": state.saved_views()}
         if db is None or not settings_applied():
             return
         await session.send_custom_message("store-settings", {"user": db.user, "settings": settings})

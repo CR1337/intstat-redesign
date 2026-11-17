@@ -137,16 +137,20 @@ erDiagram
 
 ### Untergliederungen (ugl)
 
+Manche Indikatoren haben je Land und Datum nicht einen, sondern mehrere Werte, z. B. Warenexporte je Partnerland. Ein solcher Indikator verweist auf seine Untergliederung (`untergliederungen_id`), und jeder seiner Werte trägt einen Untergliederungswert (`ugl_werte_id`), bei Außenhandelsdaten das Partnerland. Ein Wert ist deshalb eindeutig je Land, Indikator, Datum und Untergliederungswert. Bei Indikatoren ohne Untergliederung bleibt `ugl_werte_id` leer, und es gibt weiterhin genau einen Wert je Land und Datum.
+
 ```mermaid
 erDiagram
     tab_indikatoren {
         INTEGER indikatoren_id PK
+        INTEGER untergliederungen_id FK
     }
 
     tab_daten {
         INTEGER daten_id PK
         INTEGER indikatoren_id FK
         INTEGER laender_id FK
+        INTEGER ugl_werte_id FK
     }
 
     tab_laender {
@@ -165,18 +169,12 @@ erDiagram
         INTEGER laender_id FK
     }
 
-    tab_ugl_zo {
-        INTEGER ugl_zo_id PK
-        INTEGER ugl_werte_id FK
-        INTEGER daten_id FK
-    }
-
     tab_indikatoren ||--o{ tab_daten : ""
     tab_laender ||--o{ tab_daten : ""
 
     tab_ugl ||--o{ tab_ugl_werte : ""
     tab_laender ||--o{ tab_ugl_werte : ""
 
-    tab_ugl_werte ||--o{ tab_ugl_zo: ""
-    tab_daten ||--o{ tab_ugl_zo: ""
+    tab_ugl |o--o{ tab_indikatoren : ""
+    tab_ugl_werte |o--o{ tab_daten : ""
 ```

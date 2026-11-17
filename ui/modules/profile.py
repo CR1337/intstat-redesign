@@ -12,6 +12,8 @@ from schema import Labels
 from state import State, keep
 
 SPARKLINE_YEARS: int = 15
+# indicators with a breakdown (e.g. exports by partner country): the largest values of the latest year
+TOP_BREAKDOWN_VALUES: int = 5
 
 
 @module.ui
@@ -54,7 +56,6 @@ def profile_server(input, output, session, state: State):
         default = requested.get() or (int(df["laender_id"].iloc[0]) if not df.empty else None)
         return ui.TagList(
             ui.input_selectize("country", t("country", lang), choices, selected=str(keep(input, "country", default))),
-            ui.output_ui("pdf_button"),
         )
 
     def country_id() -> int:
@@ -102,18 +103,42 @@ def profile_server(input, output, session, state: State):
             )
         rows.sort(key=lambda r: (r["topic"], r["indicator"]))
 
+        broken_down = []
+        by_breakdown = queries.values(db, country_ids=[id_], breakdown=queries.ANY_BREAKDOWN)
+        by_breakdown = by_breakdown[by_breakdown["ugl_werte_id"].notna()]
+        for indicator_id, own in by_breakdown.groupby("indikatoren_id"):
+            indicator = indicators.loc[indicator_id]
+            year = int(own["jahr"].max())
+            latest_year = own[own["jahr"] == year].sort_values("wert", ascending=False)
+            unit = indicator[f"einheit_{lang}"] or ""
+            broken_down.append(
+                {
+                    "indicator": indicator[f"name_{lang}"],
+                    "breakdown": labels().label("ugl", indicator["untergliederungen_id"]),
+                    "year": year,
+                    "count": len(latest_year),
+                    # a sum only makes sense for amounts, not for shares or rates
+                    "total": None if unit.startswith("%") else with_unit(latest_year["wert"].sum(), indicator["dezimalstellen"], unit, lang),
+                    "top": [
+                        (labels().label("ugl_werte", r["ugl_werte_id"]), with_unit(r["wert"], indicator["dezimalstellen"], unit, lang))
+                        for r in latest_year.head(TOP_BREAKDOWN_VALUES).to_dict("records")
+                    ],
+                    "daten_ids": [int(i) for i in latest_year["daten_id"]],
+                }
+            )
+        broken_down.sort(key=lambda b: b["indicator"])
+
         memberships = queries.memberships(db)
         group_ids = memberships[memberships["laender_id"] == id_]["laendergruppen_id"]
         groups = sorted(labels().label("laendergruppen", g) for g in group_ids)
-        notes = db.fetch_df("SELECT name FROM view_ugl_werte_aktuell WHERE laender_id = %s;", [id_])["name"].tolist()
         return {
             "name": country[f"name_{lang}"],
             "iso": f"{country['iso2']} / {country['iso3']}",
             "continent": country[f"kontinent_{lang}"],
             "groups": groups,
-            "notes": notes,
             "rows": rows,
-            "citation": queries.citation(db, [r["daten_id"] for r in rows], lang),
+            "broken_down": broken_down,
+            "citation": queries.citation(db, [r["daten_id"] for r in rows] + [i for b in broken_down for i in b["daten_ids"]], lang),
         }
 
     @render.ui
@@ -124,7 +149,6 @@ def profile_server(input, output, session, state: State):
             ui.h3(p["name"], class_="mb-1"),
             ui.div(f"{t('col_iso', lang)}: {p['iso']} · {t('continent', lang)}: {p['continent']}", class_="text-muted"),
             ui.div(*[ui.span(g, class_="badge text-bg-light border me-1") for g in p["groups"]], class_="my-2"),
-            *[ui.div(f"ℹ {n}", class_="small text-muted") for n in p["notes"]],
             class_="mb-3",
         )
         body = []
@@ -152,22 +176,30 @@ def profile_server(input, output, session, state: State):
             ui.tags.tbody(*body),
             class_="table table-sm align-middle",
         )
-        return ui.TagList(header, ui.card(table), ui.p(p["citation"], class_="small text-muted"))
+        return ui.TagList(header, ui.card(table), broken_down_cards(p["broken_down"], lang), ui.p(p["citation"], class_="small text-muted"))
 
-    @render.ui
-    def pdf_button():
-        req(input.country())
-        return ui.download_button("pdf", t("download_factsheet", state.lang()), class_="btn-sm btn-outline-primary w-100")
-
-    @render.download(filename=lambda: f"laenderprofil_{profile()['iso'].split(' / ')[1]}_{date.today().isoformat()}.pdf")
-    def pdf():
-        lang = state.lang()
-        p = profile()
-        headings = [t(k, lang) for k in ("indicator", "year", "value", "change_previous", "footnotes")]
-        rows = [
-            dict(zip(headings, [r["indicator"], r["year"], r["value"], r["change"], r["footnotes"]]))
-            for r in p["rows"]
-        ]
-        series = {r["indicator"]: (r["years"], r["trend"]) for r in p["rows"] if len(r["trend"]) > 1}
-        subtitle = f"{p['iso']} · {p['continent']} · {', '.join(p['groups'])}"
-        yield charts.factsheet_pdf(p["name"], subtitle, rows, series, p["citation"], headings)
+    def broken_down_cards(items: list, lang: str):
+        """One card per indicator with a breakdown: its largest values in the latest year."""
+        if not items:
+            return None
+        cards = []
+        for item in items:
+            cards.append(ui.card(
+                ui.card_header(f"{item['indicator']} {item['year']}"),
+                ui.p(
+                    t("profile_breakdown_summary", lang, item["count"], item["breakdown"], item["total"]) if item["total"]
+                    else t("profile_breakdown_count", lang, item["count"], item["breakdown"]),
+                    class_="small text-muted mb-2",
+                ),
+                ui.tags.table(
+                    ui.tags.tbody(*[
+                        ui.tags.tr(ui.tags.td(name), ui.tags.td(value, class_="text-end"))
+                        for name, value in item["top"]
+                    ]),
+                    class_="table table-sm mb-0",
+                ),
+            ))
+        return ui.TagList(
+            ui.h5(t("profile_breakdowns", lang), class_="mt-3"),
+            ui.layout_columns(*cards, col_widths=[6] * len(cards)),
+        )

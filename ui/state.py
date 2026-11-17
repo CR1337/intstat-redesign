@@ -48,6 +48,9 @@ def keep(input: Inputs, name: str, default: Any = None) -> Any:
             value = input[name]()
         except Exception:
             return default
+    if isinstance(value, tuple):
+        # a multiple selectize reports a tuple, but takes several selected values only as a list
+        value = list(value)
     return default if value is None else value
 
 

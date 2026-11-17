@@ -1,11 +1,12 @@
 from datetime import date
-from typing import List
+from typing import List, Optional
 
 import pandas as pd
 from shiny import module, reactive, render, req, ui
 
+import breakdowns
 import queries
-from i18n import t, table_title
+from i18n import field_title, t, table_title
 from messages import friendly
 from schema import Labels, attribute_lists
 from state import State, keep
@@ -37,12 +38,48 @@ def bulk_server(input, output, session, state: State):
         lbl = labels()
         return ui.TagList(
             ui.input_selectize("indicators", t("nav_indicator", lang), lbl.choices("indikatoren"), selected=keep(input, "indicators", []), multiple=True, width="100%"),
+            ui.output_ui("breakdown_box"),
             ui.input_selectize("countries", t("countries", lang), lbl.choices("laender"), selected=keep(input, "countries", []), multiple=True, width="100%"),
             ui.input_selectize("group", t("only_group", lang), {"": t("all_countries", lang), **lbl.choices("laendergruppen")}, selected=keep(input, "group", ""), width="100%"),
             ui.input_numeric("first_year", t("from_year", lang), value=keep(input, "first_year", date.today().year - 5), step=1, width="100%"),
             ui.input_numeric("last_year", t("to_year", lang), value=keep(input, "last_year", date.today().year), step=1, width="100%"),
             ui.input_checkbox("without_source", t("only_without_source", lang), value=keep(input, "without_source", False)),
         )
+
+    @reactive.calc
+    def indicators() -> pd.DataFrame:
+        state.version()
+        req(state.db())
+        return queries.indicators(state.db()).set_index("indikatoren_id")
+
+    def breakdown_ids() -> List[int]:
+        """The breakdowns (ugl) of the chosen indicators, e.g. Partnerland for the trade indicators."""
+        chosen = [int(i) for i in input.indicators() or []]
+        return sorted({u for u in (breakdowns.of_indicator(indicators().loc[i]) for i in chosen if i in indicators().index) if u})
+
+    @render.ui
+    def breakdown_box():
+        """For indicators with a breakdown: only some breakdown values (none chosen: all)."""
+        lang = state.lang()
+        lbl = labels()
+        return ui.TagList(*[
+            ui.input_selectize(
+                f"breakdown_{u}", breakdowns.title(lbl, u, lang), breakdowns.value_choices(state.db(), lbl, u),
+                selected=keep(input, f"breakdown_{u}", []), multiple=True, width="100%",
+                options={"placeholder": t("all", lang), "plugins": ["remove_button"]},
+            )
+            for u in breakdown_ids()
+        ])
+
+    def wanted_breakdown_values() -> Optional[List[int]]:
+        """Chosen breakdown values of all breakdowns, None if nothing is chosen."""
+        wanted: List[int] = []
+        for u in breakdown_ids():
+            try:
+                wanted += [int(v) for v in input[f"breakdown_{u}"]() or []]
+            except Exception:
+                pass
+        return wanted or None
 
     @reactive.calc
     def rows() -> pd.DataFrame:
@@ -59,7 +96,12 @@ def bulk_server(input, output, session, state: State):
             country_ids=countries or None,
             first_year=input.first_year(),
             last_year=input.last_year(),
+            breakdown=queries.ANY_BREAKDOWN,
         )
+        wanted = wanted_breakdown_values()
+        if wanted is not None:
+            # values of indicators without a breakdown stay, of the others only the chosen breakdown values
+            df = df[df["ugl_werte_id"].isna() | df["ugl_werte_id"].isin(wanted)]
         df = df.head(MAX_ROWS)
         links = queries.links_for(db, list(df["daten_id"]))
         if input.without_source():
@@ -82,6 +124,10 @@ def bulk_server(input, output, session, state: State):
                 "ID": df["daten_id"].astype(int),
                 t("country", lang): [lbl.label("laender", i) for i in df["laender_id"]],
                 t("indicator", lang): [lbl.label("indikatoren", i) for i in df["indikatoren_id"]],
+                **(
+                    {field_title("ugl_werte", lang): [lbl.label("ugl_werte", i) if pd.notna(i) else "" for i in df["ugl_werte_id"]]}
+                    if df["ugl_werte_id"].notna().any() else {}
+                ),
                 t("year", lang): df["jahr"].astype(int),
                 t("value", lang): df["wert"],
                 **{table_title(a.name, lang): df[a.name] for a in attribute_lists("daten")},
@@ -116,7 +162,12 @@ def bulk_server(input, output, session, state: State):
     def target_select():
         req(input.list())
         alist = next(a for a in attribute_lists("daten") if a.name == input.list())
-        return ui.input_selectize("target", t("entry", state.lang()), labels().choices(alist.references), width="100%")
+        choices = labels().choices(alist.references)
+        # keeps the entry when the list is redrawn after a change; a new list starts with its first entry
+        selected = keep(input, "target", None)
+        return ui.input_selectize(
+            "target", t("entry", state.lang()), choices, selected=selected if selected in choices else None, width="100%",
+        )
 
     @render.text
     def selection_count():

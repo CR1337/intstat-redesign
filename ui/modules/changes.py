@@ -9,7 +9,7 @@ from shiny import module, reactive, render, req, ui
 import activity
 import queries
 from formatting import day, number
-from i18n import t, table_title
+from i18n import field_title, t, table_title
 from make import ORDERED_TABLE_NAMES
 from schema import Labels
 from state import State, keep
@@ -137,7 +137,7 @@ def compare_server(input, output, session, state: State):
         second = db.as_of("daten", input.second()).set_index("daten_id")
         ids = first.index.union(second.index)
         df = pd.DataFrame(index=ids)
-        for column in ("laender_id", "indikatoren_id", "datum"):
+        for column in ("laender_id", "indikatoren_id", "ugl_werte_id", "datum"):
             df[column] = second[column].reindex(ids).fillna(first[column].reindex(ids))
         df["old"] = first["wert"].reindex(ids)
         df["new"] = second["wert"].reindex(ids)
@@ -160,6 +160,10 @@ def compare_server(input, output, session, state: State):
                 t("col_status", lang): [t(f"diff_{s}", lang) for s in df["status"]],
                 t("country", lang): [lbl.label("laender", i) for i in df["laender_id"]],
                 t("indicator", lang): [lbl.label("indikatoren", i) for i in df["indikatoren_id"]],
+                **(
+                    {field_title("ugl_werte", lang): [lbl.label("ugl_werte", i) if pd.notna(i) else "" for i in df["ugl_werte_id"]]}
+                    if df["ugl_werte_id"].notna().any() else {}
+                ),
                 t("year", lang): [pd.Timestamp(d).year for d in df["datum"]],
                 day(input.first(), lang): df["old"].values,
                 day(input.second(), lang): df["new"].values,

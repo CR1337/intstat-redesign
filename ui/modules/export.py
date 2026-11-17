@@ -2,7 +2,7 @@
 import io
 import numbers
 from datetime import date
-from typing import Dict, List
+from typing import Dict, List, Optional
 
 import pandas as pd
 from openpyxl import Workbook
@@ -11,10 +11,11 @@ from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 from shiny import module, reactive, render, req, ui
 
+import breakdowns
 import colours
 import queries
 from i18n import t
-from schema import Labels
+from schema import LABEL_SEPARATOR, Labels
 from state import State, keep
 
 HEADER_FILL = PatternFill("solid", fgColor=colours.excel(colours.BLUE_PALE))
@@ -32,6 +33,22 @@ def export_ui():
 
 @module.server
 def export_server(input, output, session, state: State):
+    # a selection sent by another page (Datennavigator)
+    requested: reactive.Value[dict] = reactive.value({})
+
+    @reactive.effect
+    def _open_request():
+        request = state.request_for("export")
+        if not request:
+            return
+        requested.set(request)
+        ui.update_selectize("indicators", selected=[str(i) for i in request.get("indicators", [])])
+        ui.update_selectize("countries", selected=[str(c) for c in request.get("countries", [])])
+        ui.update_selectize("group", selected="")
+        if request.get("first_year"):
+            ui.update_numeric("first_year", value=int(request["first_year"]))
+        if request.get("last_year"):
+            ui.update_numeric("last_year", value=int(request["last_year"]))
 
     @reactive.calc
     def labels() -> Labels:
@@ -50,15 +67,44 @@ def export_server(input, output, session, state: State):
         lang = state.lang()
         lbl = labels()
         layouts = {"countries": t("layout_countries_years", lang), "years": t("layout_years_countries", lang)}
+        pending = requested.get()
         return ui.TagList(
-            ui.input_selectize("indicators", t("nav_indicator", lang), lbl.choices("indikatoren"), selected=keep(input, "indicators", []), multiple=True, width="100%"),
-            ui.input_selectize("countries", t("countries", lang), lbl.choices("laender"), selected=keep(input, "countries", []), multiple=True, width="100%", options={"placeholder": t("all_countries", lang)}),
+            ui.input_selectize("indicators", t("nav_indicator", lang), {str(i): r[f"name_{lang}"] for i, r in indicators().iterrows()}, selected=keep(input, "indicators", []) or [str(i) for i in pending.get("indicators", [])], multiple=True, width="100%"),
+            ui.input_selectize("countries", t("countries", lang), lbl.choices("laender"), selected=keep(input, "countries", []) or [str(c) for c in pending.get("countries", [])], multiple=True, width="100%", options={"placeholder": t("all_countries", lang)}),
             ui.input_selectize("group", t("only_group", lang), {"": t("all_countries", lang), **lbl.choices("laendergruppen")}, selected=keep(input, "group", ""), width="100%"),
-            ui.input_numeric("first_year", t("from_year", lang), value=keep(input, "first_year", date.today().year - 10), step=1, width="100%"),
-            ui.input_numeric("last_year", t("to_year", lang), value=keep(input, "last_year", date.today().year - 1), step=1, width="100%"),
+            ui.output_ui("breakdown_box"),
+            ui.input_numeric("first_year", t("from_year", lang), value=keep(input, "first_year", None) or pending.get("first_year") or date.today().year - 10, step=1, width="100%"),
+            ui.input_numeric("last_year", t("to_year", lang), value=keep(input, "last_year", None) or pending.get("last_year") or date.today().year - 1, step=1, width="100%"),
             ui.input_radio_buttons("layout", t("layout", lang), layouts, selected=keep(input, "layout", "countries")),
             ui.download_button("excel", t("download_excel", lang), class_="btn-primary w-100 mt-2"),
         )
+
+    def breakdown_ids() -> List[int]:
+        """The breakdowns (ugl) of the chosen indicators, e.g. Partnerland for the trade indicators."""
+        chosen = [int(i) for i in input.indicators() or []]
+        return sorted({u for u in (breakdowns.of_indicator(indicators().loc[i]) for i in chosen if i in indicators().index) if u})
+
+    @render.ui
+    def breakdown_box():
+        """For indicators with a breakdown: which breakdown values to include (none chosen: all)."""
+        lang = state.lang()
+        lbl = labels()
+        boxes = []
+        for ugl_id in breakdown_ids():
+            name = f"breakdown_{ugl_id}"
+            boxes.append(ui.input_selectize(
+                name, breakdowns.title(lbl, ugl_id, lang), breakdowns.value_choices(state.db(), lbl, ugl_id),
+                selected=keep(input, name, []), multiple=True, width="100%",
+                options={"placeholder": t("all", lang), "plugins": ["remove_button"]},
+            ))
+        return ui.TagList(*boxes)
+
+    def chosen_breakdown_values(ugl_id: int) -> Optional[List[int]]:
+        try:
+            values = input[f"breakdown_{ugl_id}"]()
+        except Exception:
+            return None
+        return [int(v) for v in values] if values else None
 
     def country_ids() -> List[int]:
         db = state.db()
@@ -79,8 +125,18 @@ def export_server(input, output, session, state: State):
         footnote_texts = lbl.of("metadaten")
         result = {}
         for indicator_id in [int(i) for i in input.indicators()]:
-            df = queries.values(db, [indicator_id], country_ids(), int(input.first_year()), int(input.last_year()))
+            ugl_id = breakdowns.of_indicator(indicators().loc[indicator_id])
+            df = queries.values(
+                db, [indicator_id], country_ids(), int(input.first_year()), int(input.last_year()),
+                queries.WITHOUT_BREAKDOWN if ugl_id is None else queries.ANY_BREAKDOWN,
+            )
             df["land"] = [lbl.label("laender", i) for i in df["laender_id"]]
+            if ugl_id is not None:
+                # one row (or column) per country and breakdown value, e.g. "Deutschland · Frankreich"
+                wanted = chosen_breakdown_values(ugl_id)
+                if wanted is not None:
+                    df = df[df["ugl_werte_id"].isin(wanted)]
+                df["land"] = [f"{land}{LABEL_SEPARATOR}{lbl.label('ugl_werte', u)}" for land, u in zip(df["land"], df["ugl_werte_id"])]
             links = queries.links_for(db, list(df["daten_id"]))["metadaten"]
             df["footnotes"] = [[footnote_texts.get(m, "") for m in links.get(int(d), [])] for d in df["daten_id"]]
             if input.layout() == "years":
@@ -93,7 +149,9 @@ def export_server(input, output, session, state: State):
                 "pivot": pivot,
                 "notes": notes,
                 "citation": queries.citation(db, list(df["daten_id"]), lang),
-                "row_title": t("year" if rows == "jahr" else "country", lang),
+                "row_title": t("year", lang) if rows == "jahr" else (
+                    t("country", lang) if ugl_id is None else f"{t('country', lang)}{LABEL_SEPARATOR}{lbl.label('ugl', ugl_id)}"
+                ),
             }
         return result
 

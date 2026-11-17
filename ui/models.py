@@ -108,11 +108,11 @@ class Daten(BaseModel):
     berechnet: bool  # Gibt an, ob der Wert berechnet wurde.
     laender: Laender  # Verweis auf das Land, für das der Wert gilt.
     indikatoren: Indikatoren  # Verweis auf den Indikator, zu dem der Wert gehört.
+    ugl_werte: Optional[Ugl_werte] = None  # Optionaler Untergliederungswert, z. B. das Partnerland bei Außenhandelsdaten. Bei Indikatoren ohne Untergliederung leer.
     downloadquellen: List[Quellen] = []  # via tab_downloadquellen_zo
     lizenzen: List[Lizenzen] = []  # via tab_lizenzen_zo
     metadaten: List[Metadaten] = []  # via tab_metadaten_zo
     quellen: List[Quellen] = []  # via tab_quellen_zo
-    ugl: List[Ugl_werte] = []  # via tab_ugl_zo
 
 
 class Kontinente(BaseModel):
@@ -138,17 +138,6 @@ class Themen(BaseModel):
     farbe_r: int  # Rotwert der Farbzuordnung für das Thema (0-255).
     farbe_g: int  # Grünwert der Farbzuordnung für das Thema (0-255).
     farbe_b: int  # Blauwert der Farbzuordnung für das Thema (0-255).
-
-
-class Ugl_zo(BaseModel):
-    """
-    Diese Tabelle ordnet Daten ihre Untergliederungswerte zu.
-    """
-
-    ugl_zo_id: Optional[int] = None
-
-    untergliederungswerte: Ugl_werte  # Verweis auf den zugeordneten Untergliederungswert.
-    daten: Daten  # Verweis auf den zugeordneten Datenpunkt.
 
 
 class Ugl_werte(BaseModel):
@@ -205,6 +194,7 @@ class Indikatoren(BaseModel):
     quellen_indikatoren_id: Optional[str] = None  # ID des Indikators bei der jeweiligen Quelle (optional).
     themen: Themen  # Verweis auf das Thema, dem der Indikator zugeordnet ist.
     einheiten: Einheiten  # Verweis auf die Einheit, in der der Indikator gemessen wird.
+    untergliederungen: Optional[Ugl] = None  # Untergliederung, nach der die Werte dieses Indikators aufgeteilt sind, z. B. Partnerland. Leer, wenn es je Land und Datum nur einen Wert gibt.
 
 
 class Laendernamen(BaseModel):
@@ -262,7 +252,6 @@ Laendergruppen_zo.model_rebuild()
 Daten.model_rebuild()
 Kontinente.model_rebuild()
 Themen.model_rebuild()
-Ugl_zo.model_rebuild()
 Ugl_werte.model_rebuild()
 Laender.model_rebuild()
 Downloadquellen_zo.model_rebuild()

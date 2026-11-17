@@ -40,13 +40,22 @@
             "description": "Verweis auf den Indikator, zu dem der Wert gehört.",
             "not_null": true,
             "diagram_description": "f\u00fcr Indikator"
+        },
+        {
+            "name": "ugl_werte",
+            "references": "ugl_werte",
+            "min_1": false,
+            "description": "Optionaler Untergliederungswert, z. B. das Partnerland bei Au\u00dfenhandelsdaten. Bei Indikatoren ohne Untergliederung leer.",
+            "not_null": false,
+            "diagram_description": "untergliedert nach"
         }
     ],
     "unique_sets": [
         [
             "laender_id",
             "indikatoren_id",
-            "datum"
+            "datum",
+            "ugl_werte_id"
         ]
     ],
     "attribute_lists": [
@@ -69,11 +78,6 @@
             "name": "quellen",
             "zo_table": "quellen_zo",
             "references": "quellen"
-        },
-        {
-            "name": "ugl",
-            "zo_table": "ugl_zo",
-            "references": "ugl_werte"
         }
     ],
     "is_zo": false

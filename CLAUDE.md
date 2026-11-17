@@ -18,9 +18,10 @@ Run everything from the repo root (all paths are relative). The Python venv is `
 - Single test file: `python3 -m pytest -v tests/test_procedure_insert.py`
 - Single table: `python3 -m pytest -v tests/ -k kontinente`. Tests are parametrized over every table definition, and the table name is part of the test id.
 - `python3 fill_db.py`: loads the seed data from `database_definition/initial_data/*.csv` into a fresh database.
-- `python3 fill_db.py --dummy`: also adds the large invented test data set from `dummy_data.py`, about 32,000 values in about 4 minutes. It loads the seed data first if the database is empty, and does nothing if the dummy data is already there. Reset with `bin/pipeline`.
+- `python3 fill_db.py --dummy`: also adds the large invented test data set from `dummy_data.py`, about 90,000 values (58,000 of them trade by partner country) in about 12 minutes. It loads the seed data first if the database is empty, and does nothing if the dummy data is already there. Reset with `bin/pipeline`.
 - `bin/ui` (`python3 -m shiny run --reload --launch-browser ui/app.py`): starts the GUI. Log in with a database user from `users.json`. The connection target comes from the env vars `INTSTAT_DB_HOST`, `INTSTAT_DB_PORT` and `INTSTAT_DB_NAME`.
 - `python3 -m pytest -v tests/test_ui_helpers.py`: UI helper tests; they need no database.
+- `bin/test-ui` (`INTSTAT_UI_TESTS=1 python3 -m pytest -v ui_tests/`): browser tests of the whole UI, about 10 minutes, so they are kept out of `bin/test`. Single page: `bin/test-ui -k explorer`. They need the running database with the dummy data and Playwright (`pip install -r requirements-ui-tests.txt`; Chromium via `python3 -m playwright install chromium`). Screenshots of every step: `ui_tests/screenshots/index.html`.
 
 The `bin/` scripts call the system `python3`, so activate `.venv` first.
 
@@ -51,7 +52,8 @@ The `bin/` scripts call the system `python3`, so activate `.venv` first.
 - **Write path:** writes must go through the stored procedures `insert_into_<t>` (last OUT parameter is the new id), `update_<t>` (all fields at once, so one new version), `update_value_<t>_<col>` and `delete_from_<t>`. The bulk insert template is commented out.
   - BEFORE INSERT/UPDATE/DELETE triggers reject direct DML.
   - Inserts are only allowed while the procedure has set the session variable `@__insert_allowed__`. Each procedure runs in its own transaction, and an `EXIT HANDLER` resets the flag, rolls back and re-signals on any error. Don't use `TRUNCATE` or other DDL inside the procedures, because it implicitly commits.
-  - The insert trigger enforces `unique_sets` against the current rows (`view_<t>_aktuell`) of other ids, so values from history and tombstones can be reused.
+  - The insert trigger enforces `unique_sets` against the current rows (`view_<t>_aktuell`) of other ids, so values from history and tombstones can be reused. It compares with `<=>`, so empty (NULL) columns count as equal.
+- **Breakdowns:** an indicator with a breakdown (`indikatoren.untergliederungen_id`, e.g. "Partnerland") has one value per country, date and breakdown value. Each value carries its breakdown value in `daten.ugl_werte_id`, which is part of the unique set (land, indikator, datum, ugl_werte). For indicators without a breakdown it stays empty, so they keep exactly one value per country and date.
   - `update_*` and `delete_from_*` signal 45000 when the id doesn't exist or is already deleted.
   - Users are identified through `USER()`, not `CURRENT_USER()`, because procedures run as their definer (root).
 - **User tracking:** procedures call `insert_current_nutzer()` to auto-register the current MySQL user in `tab_nutzer` and set `ersteller_nutzer_id`.
@@ -64,18 +66,25 @@ The `bin/` scripts call the system `python3`, so activate `.venv` first.
 - `tests/test_ui_helpers.py` tests UI helpers without the database: number formatting and parsing, plain-language messages, and import file parsing.
 - Every row created through `procedure_insert` is recorded in `tests/tmp/created_ids.json`. At the end of the session only those rows are deleted, so seed data survives.
 
+### UI tests (`ui_tests/`)
+- Playwright, run with `bin/test-ui` only: without `INTSTAT_UI_TESTS=1` every test in the folder is skipped, so a plain `pytest` doesn't start them.
+- `conftest.py` starts its own UI server on a free port (log in `ui_tests/screenshots/server.log`), blocks every request outside it (the UI must work offline), and fails a test on browser console errors or Shiny output errors.
+- Each test clicks through one page (`test_01_…` login and navigation up to `test_07_…` administration), checks the result in the page and, for writes, in the database (`db` fixture as `super`, `root_db` for user management), and saves a screenshot per step with `ui.step(...)`. `ui.assert_drawn(...)` also checks that charts, maps and diagrams are not empty. The report `index.html` shows every step of every test with its outcome.
+- The tests rely on names from the dummy data (Deutschland, Bevölkerung, Warenexporte …). Writing tests create their own entries (values for 2025, footnote `ui-tst`, user `ui-test-user`) and remove them in a `cleanup` fixture; the deletions stay in the history, so never run them against real data.
+- Shiny details they depend on: data grids only draw the visible rows (read them with `ui.column`, filter before looking for a row); dates are set through the date picker (`ui.set_date`); selectize inputs through their API (`ui.pick`).
+
 ### Seed data (`fill_db.py`)
 - Loads the CSV files in `ORDERED_TABLE_NAMES` order through the insert procedures.
 - The CSVs are `;`-separated, and the first column is a pseudo id. Foreign-key columns hold pseudo ids, which are translated to the real ids.
 - **Dummy data (`dummy_data.py`):**
-  - Real countries, ISO codes and country groups, with invented but plausible time series generated from a few key figures per country (fixed random seed). It also creates sources, licences, footnotes and breakdowns.
+  - Real countries, ISO codes and country groups, with invented but plausible time series generated from a few key figures per country (fixed random seed). It also creates sources, licences and footnotes.
   - Revisions made as `write-1`/`write-2` and a deleted country group give the history views something to show.
-  - Breakdowns are attached as attributes of single values: `daten` is unique on (land, indikator, datum), so one value per breakdown isn't possible.
+  - The only breakdown is "Partnerland", with one breakdown value per country (`ugl_werte.laender_id` = the partner). The indicators "Warenexporte" and "Warenimporte" use it: one value per reporting country, partner and year for `TRADE_FIRST_YEAR`–`LAST_YEAR`, from a small gravity model (`trade_flows`). Imports are about 8 % above the partner's exports, like real mirror statistics (CIF against FOB).
 
 ### GUI (`ui/`, Shiny for Python)
 - **Navigation:** task-based navigation, with pages registered in `PAGES` in `app.py`:
   - Start
-  - Auswerten: Länderprofil, Indikatoren, Explorer
+  - Auswerten: Land im Überblick, Indikatoren, Explorer, Zeitraffer, Datennavigator
   - Erfassen: Werte erfassen, Import, Massenbearbeitung (hidden without write rights)
   - Prüfen: Prüfliste, Abdeckung, Aktualität
   - Änderungen: Verlauf, Stände vergleichen
@@ -84,11 +93,12 @@ The `bin/` scripts call the system `python3`, so activate `.venv` first.
 
   Each page is a module in `ui/modules/` with `<name>_ui`/`<name>_server`.
 - **Shared code, not tied to Shiny:**
-  - `queries.py`: `daten`-centric reads and writes (`values`, `links_for`, `save_value`, `default_links`, `citation`);
+  - `queries.py`: `daten`-centric reads and writes (`values`, `links_for`, `save_value`, `default_links`, `citation`). `values` returns only values without a breakdown value unless `breakdown` says otherwise (`ANY_BREAKDOWN` or one breakdown value id); `save_value`/`existing_value`/`default_links` take the breakdown value of the series;
+  - `breakdowns.py`: the breakdown dropdown every page puts next to its indicator (`selector`, shown only for indicators with a breakdown) and `current`, which turns the choice into the `breakdown` argument. A series is an indicator plus, if it has a breakdown, one breakdown value; checks and jumps work per series, coverage and up-to-dateness can also take all breakdown values together;
   - `quality.py`: checks, coverage and status;
   - `activity.py`: the change feed, built from window functions over `tab_*`;
   - `importing.py`: CSV/XLSX parsing and country matching;
-  - `charts.py`: all matplotlib figures, the world map from `ui/assets/countries.geojson` (Natural Earth 110m, public domain), and the PDF factsheet;
+  - `charts.py`: all matplotlib figures, the world map from `ui/assets/countries.geojson` (Natural Earth 110m, public domain);
   - `formatting.py`: number and date formats per language;
   - `messages.py`: plain-language versions of procedure errors.
 - **Cross-page navigation:** `state.navigate(page, **params)` sets `state.goto`. A page reads its requests with `state.request_for(page)`. Outputs in tabs that haven't been opened aren't rendered yet, so pages also use pending request values when their controls first render.
@@ -104,6 +114,8 @@ The `bin/` scripts call the system `python3`, so activate `.venv` first.
 - **Offline:** the UI must run without internet access. Load no CDN scripts, web fonts or online tiles; ship assets in `ui/www` or `ui/assets`.
 - **Restoring:** there is no restore procedure. An older version is written again with `update_<t>` (`schema.restore_version`). A deleted id can't be revived, so `schema.restore_deleted` recreates the row and its links under a new id with `insert_into_<t>`.
 - **Saved views:** explorer views are stored in the browser with the other settings (`state.saved_views`), not in the database. "Link kopieren" puts the whole configuration into the URL (`?ansicht=<base64 JSON>`, `state.encode_view`/`decode_view`).
+- **Zeitraffer:** an animated bubble chart (two indicators as axes, a third as bubble size, continents as colours). `bubbles.py` turns the values into one series per country and year; `www/bubbles.js` draws and animates it client-side, interpolating only between reported years, and reports the clicked countries back as an input.
+- **Datennavigator:** the ER diagram as a map of the data. `erd.py` (no Shiny) builds the diagram from the table JSON (`nutzer` and self references left out, `*_zo` tables drawn as m:n lines), lays it out in layers and spreads filters: several filters are joined along the shortest paths between them, then the selection spreads outwards to all other tables. It works in memory on all current rows (`Snapshot`, reloaded per `state.version`). `www/navigator.js` only draws the boxes and lines the module sends and reports clicks back; box sizes in it must match `erd.py`.
 - **Saving:** `modules/table_page.py` saves with `insert_into_<t>`/`update_<t>`. m:n `attribute_lists` are edited in the main record's form and saved as a diff on the `*_zo` table.
 - **Deleting:** a delete is refused while other current rows reference the row (`schema.blocking_references`). The row's own links are deleted along with it.
 - **Language:** all UI text lives in `i18n.py`, in German and English. Columns ending in `_de`/`_en` show only the active language. Inputs that are re-rendered on a language switch keep their value through `state.keep()`.

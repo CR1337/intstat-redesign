@@ -3,15 +3,19 @@ from typing import Dict, List, Optional
 import pandas as pd
 from shiny import module, reactive, render, req, ui
 
+import breakdowns
 import colours
 import importing
 import queries
 from formatting import missing, number
-from i18n import t
+from i18n import field_title, t
 from messages import friendly
 from quality import DEFAULT_JUMP_PERCENT, DEFAULT_JUMP_POINTS, rate_indicators
 from schema import Labels
 from state import State, keep
+
+# key of values without a breakdown value in lookups by (country, breakdown value, year)
+NO_BREAKDOWN: int = -1
 
 STATUS_STYLES = {
     "new": colours.cell_background(colours.BLUE_PALE),
@@ -57,10 +61,57 @@ def importer_server(input, output, session, state: State):
         return ui.TagList(
             ui.input_file("file", t("import_file", lang), accept=[".csv", ".xlsx", ".xls", ".txt"], width="100%"),
             ui.input_selectize("indicator", t("indicator", lang), grouped, selected=keep(input, "indicator"), width="100%"),
+            ui.output_ui("breakdown_box"),
             ui.input_selectize("source", t("source", lang), {"": t("as_previous_year", lang), **lbl.choices("quellen")}, selected=keep(input, "source", ""), width="100%"),
             ui.input_selectize("licence", t("licence", lang), {"": t("as_previous_year", lang), **lbl.choices("lizenzen")}, selected=keep(input, "licence", ""), width="100%"),
             ui.input_selectize("footnote", t("footnote_for_all", lang), {"": "—", **lbl.choices("metadaten")}, selected=keep(input, "footnote", ""), width="100%"),
         )
+
+    def indicator() -> Optional[pd.Series]:
+        if not input.indicator():
+            return None
+        match = indicators()[indicators()["indikatoren_id"] == int(input.indicator())]
+        return None if match.empty else match.iloc[0]
+
+    # an indicator with a breakdown: the breakdown value for the whole file, or a column with one per row
+    FROM_COLUMN = "column"
+
+    @render.ui
+    def breakdown_box():
+        lang = state.lang()
+        ugl_id = breakdowns.of_indicator(indicator())
+        if ugl_id is None:
+            return None
+        choices = {FROM_COLUMN: t("breakdown_from_column", lang), **breakdowns.value_choices(state.db(), labels(), ugl_id)}
+        selected = keep(input, "breakdown", FROM_COLUMN)
+        return ui.input_selectize(
+            "breakdown", breakdowns.title(labels(), ugl_id, lang), choices,
+            selected=selected if selected in choices else FROM_COLUMN, width="100%",
+        )
+
+    def breakdown_from_column() -> bool:
+        if breakdowns.of_indicator(indicator()) is None:
+            return False
+        # waits until the breakdown input exists, and follows its changes
+        return input.breakdown() == FROM_COLUMN
+
+    def fixed_breakdown() -> Optional[int]:
+        """The breakdown value chosen for the whole file, None without a breakdown or when it comes from a column."""
+        if breakdowns.of_indicator(indicator()) is None:
+            return None
+        value = input.breakdown()
+        req(value)
+        return None if value == FROM_COLUMN else int(value)
+
+    @reactive.calc
+    def breakdown_lookup() -> Dict[str, int]:
+        ugl_id = breakdowns.of_indicator(indicator())
+        if ugl_id is None:
+            return {}
+        values = state.db().fetch_df(
+            "SELECT ugl_werte_id, name, laender_id FROM view_ugl_werte_aktuell WHERE untergliederungen_id = %s;", [ugl_id]
+        )
+        return importing.breakdown_lookup(values, queries.countries(state.db()))
 
     # file and column mapping
 
@@ -76,22 +127,40 @@ def importer_server(input, output, session, state: State):
             ui.notification_show(t("import_unreadable", state.lang(), str(e)), type="error", duration=10)
             req(False)
 
+    # the file the column mapping was made for: a new file is recognised afresh instead of keeping old choices
+    mapped_file: Dict[str, str] = {"path": ""}
+
     @render.ui
     def mapping():
         lang = state.lang()
         df = frame()
-        layout = keep(input, "layout", None) or importing.detect_layout(df)
+        path = input.file()[0]["datapath"]
+        same_file = mapped_file["path"] == path
+        mapped_file["path"] = path
+        # a different layout shows different column choices, so the mapping follows the layout buttons
+        current_layout = input.layout() if "layout" in input else None
+        layout = (current_layout if same_file else None) or importing.detect_layout(df)
         guess = importing.guess_columns(df, layout)
         columns = list(df.columns)
+
+        def chosen(name: str, default: Optional[str]) -> Optional[str]:
+            value = keep(input, name, default) if same_file else default
+            return value if value in columns else default
+
         layouts = {"wide": t("layout_wide", lang), "long": t("layout_long", lang)}
         selects = [
             ui.input_radio_buttons("layout", t("layout", lang), layouts, selected=layout, inline=True),
-            ui.input_select("country_column", t("country_column", lang), columns, selected=keep(input, "country_column", guess["country"])),
+            ui.input_select("country_column", t("country_column", lang), columns, selected=chosen("country_column", guess["country"])),
         ]
+        if breakdown_from_column():
+            breakdown_guess = importing.guess_breakdown_column(df, exclude=[guess["country"]]) or columns[0]
+            selects.append(ui.input_select(
+                "breakdown_column", t("breakdown_column", lang), columns, selected=chosen("breakdown_column", breakdown_guess),
+            ))
         if layout == "long":
             selects += [
-                ui.input_select("year_column", t("year_column", lang), columns, selected=keep(input, "year_column", guess["year"])),
-                ui.input_select("value_column", t("value_column", lang), columns, selected=keep(input, "value_column", guess["value"])),
+                ui.input_select("year_column", t("year_column", lang), columns, selected=chosen("year_column", guess["year"])),
+                ui.input_select("value_column", t("value_column", lang), columns, selected=chosen("value_column", guess["value"])),
             ]
         else:
             years = importing.year_columns(df)
@@ -106,11 +175,16 @@ def importer_server(input, output, session, state: State):
     def long() -> pd.DataFrame:
         df = frame()
         layout = input.layout()
-        req(layout, input.country_column())
+        # the browser may still report columns of the previous file or layout until the mapping is redrawn
+        req(layout, input.country_column() in df.columns)
+        breakdown_column = None
+        if breakdown_from_column():
+            req(input.breakdown_column() in df.columns)
+            breakdown_column = input.breakdown_column()
         if layout == "long":
-            req(input.year_column(), input.value_column())
-            return importing.to_long(df, "long", input.country_column(), input.year_column(), input.value_column())
-        return importing.to_long(df, "wide", input.country_column())
+            req(input.year_column() in df.columns, input.value_column() in df.columns)
+            return importing.to_long(df, "long", input.country_column(), input.year_column(), input.value_column(), breakdown_column)
+        return importing.to_long(df, "wide", input.country_column(), breakdown=breakdown_column)
 
     @reactive.calc
     def lookup() -> Dict[str, int]:
@@ -161,10 +235,23 @@ def importer_server(input, output, session, state: State):
         manual = manual_mapping()
         language = importing.decimal_language(df["value_raw"])
         indicator_id = int(input.indicator())
-        existing = queries.values(state.db(), indicator_ids=[indicator_id]).set_index(["laender_id", "jahr"])
+        has_breakdown = breakdowns.of_indicator(indicator()) is not None
+        fixed = fixed_breakdown()
+        existing = queries.values(
+            state.db(), indicator_ids=[indicator_id], breakdown=queries.ANY_BREAKDOWN if has_breakdown else queries.WITHOUT_BREAKDOWN,
+        )
+        existing["ugl"] = existing["ugl_werte_id"].fillna(NO_BREAKDOWN).astype(int)
+        existing = existing.set_index(["laender_id", "ugl", "jahr"])
         rows = []
         for record in df.to_dict("records"):
             country_id = importing.match_country(record["country_raw"], lookup(), manual)
+            if not has_breakdown:
+                breakdown_id = None
+            elif fixed is not None:
+                breakdown_id = fixed
+            else:
+                breakdown_id = breakdown_lookup().get(importing.normalise(record["breakdown_raw"]))
+            key = NO_BREAKDOWN if breakdown_id is None else breakdown_id
             year = importing.parse_year(record["year_raw"])
             status, message, value, old = "new", "", None, None
             try:
@@ -179,13 +266,18 @@ def importer_server(input, output, session, state: State):
                     status = "skipped"
                 elif country_id is None:
                     status, message = "error", t("unknown_country", lang, record["country_raw"])
+                elif has_breakdown and breakdown_id is None:
+                    status, message = "error", t("unknown_breakdown_value", lang, record["breakdown_raw"])
                 elif year is None:
                     status, message = "error", t("unknown_year", lang, record["year_raw"])
-                elif (country_id, year) in existing.index:
-                    old = float(existing.loc[(country_id, year), "wert"])
+                elif (country_id, key, year) in existing.index:
+                    old = float(existing.loc[(country_id, key, year), "wert"])
                     status = "unchanged" if abs(old - value) < 1e-9 else "changed"
             rows.append(
-                {**record, "laender_id": country_id, "jahr": year, "wert": value, "alt": old, "status": status, "message": message}
+                {
+                    **record, "laender_id": country_id, "ugl_werte_id": breakdown_id, "ugl": key, "jahr": year,
+                    "wert": value, "alt": old, "status": status, "message": message,
+                }
             )
         result = pd.DataFrame(rows)
         result["warning"] = jump_warnings(result, existing, indicator_id)
@@ -198,12 +290,12 @@ def importer_server(input, output, session, state: State):
         """A jump against the previous year (from the file or the database) is a warning, not an error."""
         lang = state.lang()
         rate = indicator_id in rate_indicators(state.db())
-        known = {(c, y): v for (c, y), v in existing["wert"].items()}
+        known = {(c, b, y): v for (c, b, y), v in existing["wert"].items()}
         for record in df[df["status"].isin(["new", "changed", "unchanged"])].to_dict("records"):
-            known[(record["laender_id"], record["jahr"])] = record["wert"]
+            known[(record["laender_id"], record["ugl"], record["jahr"])] = record["wert"]
         result = []
         for record in df.to_dict("records"):
-            previous = known.get((record["laender_id"], (record["jahr"] or 0) - 1))
+            previous = known.get((record["laender_id"], record["ugl"], (record["jahr"] or 0) - 1))
             if record["status"] not in ("new", "changed") or previous is None or missing(previous):
                 result.append("")
                 continue
@@ -238,6 +330,10 @@ def importer_server(input, output, session, state: State):
                 t("file_row", lang): df["row"],
                 t("in_file", lang): df["country_raw"],
                 t("country", lang): [names.label("laender", i) if not missing(i) else "" for i in df["laender_id"]],
+                **(
+                    {field_title("ugl_werte", lang): [names.label("ugl_werte", i) if not missing(i) else "" for i in df["ugl_werte_id"]]}
+                    if breakdowns.of_indicator(indicator()) is not None else {}
+                ),
                 t("year", lang): df["jahr"],
                 t("old_value", lang): [number(v, decimals, lang) for v in df["alt"]],
                 t("new_value", lang): [number(v, decimals, lang) for v in df["wert"]],
@@ -264,6 +360,9 @@ def importer_server(input, output, session, state: State):
             class_="mt-2",
         )
 
+    def breakdown_value(record: dict) -> Optional[int]:
+        return None if missing(record["ugl_werte_id"]) else int(record["ugl_werte_id"])
+
     @reactive.effect
     @reactive.event(input.apply)
     def _apply():
@@ -281,7 +380,7 @@ def importer_server(input, output, session, state: State):
                 progress.set(n)
                 links: Optional[Dict] = None
                 if record["status"] == "new":
-                    links = queries.default_links(db, indicator_id, int(record["laender_id"]), int(record["jahr"]))
+                    links = queries.default_links(db, indicator_id, int(record["laender_id"]), int(record["jahr"]), breakdown_value(record))
                     if input.source():
                         links["quellen"] = {int(input.source())}
                     if input.licence():
@@ -289,7 +388,7 @@ def importer_server(input, output, session, state: State):
                 try:
                     result = queries.save_value(
                         db, indicator_id, int(record["laender_id"]), int(record["jahr"]), float(record["wert"]),
-                        links=links, footnotes=footnotes,
+                        links=links, footnotes=footnotes, breakdown_value=breakdown_value(record),
                     )
                     if record["status"] == "changed":
                         # a changed value gets the chosen source and licence in addition to its own

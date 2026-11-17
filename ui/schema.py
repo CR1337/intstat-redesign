@@ -136,10 +136,11 @@ class Labels:
             if candidate in columns:
                 return str(row[candidate])
 
-        # 3. the required foreign keys, plus the year or date if there is one
+        # 3. the required foreign keys and the optional ones that are set (a value's breakdown value),
+        #    plus the year or date if there is one
         parts = [
             fk for fk in definition["foreign_keys"]
-            if fk["not_null"] and fk["references"] not in self._visiting
+            if (fk["not_null"] or not pd.isna(row[fk_column(fk)])) and fk["references"] not in self._visiting
         ]
         if parts:
             text = [self.label(fk["references"], row[fk_column(fk)]) for fk in parts]

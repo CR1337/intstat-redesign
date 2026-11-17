@@ -228,6 +228,26 @@ CREATE TABLE IF NOT EXISTS tab_metadaten (
     PRIMARY KEY (metadaten_id, gueltig_seit)
 );
 
+CREATE TABLE IF NOT EXISTS tab_ugl (
+    -- Tabelle zur Verwaltung der möglichen Untergliederungen eines Indikators.
+    gueltig_seit TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    ist_aktiv BOOL NOT NULL,
+
+    ersteller_nutzer_id INTEGER NOT NULL,
+
+    ugl_id INTEGER NOT NULL,
+
+
+    name VARCHAR(64) NOT NULL DEFAULT '',
+
+    FOREIGN KEY (ersteller_nutzer_id)  -- erstellt von
+        REFERENCES tab_nutzer(nutzer_id)
+        ON UPDATE RESTRICT
+        ON DELETE RESTRICT,
+
+    PRIMARY KEY (ugl_id, gueltig_seit)
+);
+
 CREATE TABLE IF NOT EXISTS tab_indikatoren (
     -- Tabelle zur Verwaltung der statistischen Indikatoren.
     gueltig_seit TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
@@ -239,6 +259,7 @@ CREATE TABLE IF NOT EXISTS tab_indikatoren (
 
     themen_id INTEGER NOT NULL,
     einheiten_id INTEGER NOT NULL,
+    untergliederungen_id INTEGER ,
 
     faktor DOUBLE NOT NULL DEFAULT 0,
     dezimalstellen TINYINT UNSIGNED NOT NULL DEFAULT 0,
@@ -280,50 +301,6 @@ CREATE TABLE IF NOT EXISTS tab_laender (
     PRIMARY KEY (laender_id, gueltig_seit)
 );
 
-CREATE TABLE IF NOT EXISTS tab_daten (
-    -- Tabelle für die Speicherung von statistischen Einzelwerten (Zeitreihen) zu Ländern und Indikatoren.
-    gueltig_seit TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-    ist_aktiv BOOL NOT NULL,
-
-    ersteller_nutzer_id INTEGER NOT NULL,
-
-    daten_id INTEGER NOT NULL,
-
-    laender_id INTEGER NOT NULL,
-    indikatoren_id INTEGER NOT NULL,
-
-    datum DATE NOT NULL DEFAULT '2000-01-01',
-    wert DOUBLE NOT NULL DEFAULT 0,
-    berechnet BOOLEAN NOT NULL DEFAULT 0,
-
-    FOREIGN KEY (ersteller_nutzer_id)  -- erstellt von
-        REFERENCES tab_nutzer(nutzer_id)
-        ON UPDATE RESTRICT
-        ON DELETE RESTRICT,
-
-    PRIMARY KEY (daten_id, gueltig_seit)
-);
-
-CREATE TABLE IF NOT EXISTS tab_ugl (
-    -- Tabelle zur Verwaltung der möglichen Untergliederungen eines Indikators.
-    gueltig_seit TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-    ist_aktiv BOOL NOT NULL,
-
-    ersteller_nutzer_id INTEGER NOT NULL,
-
-    ugl_id INTEGER NOT NULL,
-
-
-    name VARCHAR(64) NOT NULL DEFAULT '',
-
-    FOREIGN KEY (ersteller_nutzer_id)  -- erstellt von
-        REFERENCES tab_nutzer(nutzer_id)
-        ON UPDATE RESTRICT
-        ON DELETE RESTRICT,
-
-    PRIMARY KEY (ugl_id, gueltig_seit)
-);
-
 CREATE TABLE IF NOT EXISTS tab_ugl_werte (
     -- Tabelle zur Verwaltung der Werte der Untergliederungen von Indikatoren.
     gueltig_seit TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
@@ -346,25 +323,29 @@ CREATE TABLE IF NOT EXISTS tab_ugl_werte (
     PRIMARY KEY (ugl_werte_id, gueltig_seit)
 );
 
-CREATE TABLE IF NOT EXISTS tab_ugl_zo (
-    -- Diese Tabelle ordnet Daten ihre Untergliederungswerte zu.
+CREATE TABLE IF NOT EXISTS tab_daten (
+    -- Tabelle für die Speicherung von statistischen Einzelwerten (Zeitreihen) zu Ländern und Indikatoren.
     gueltig_seit TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     ist_aktiv BOOL NOT NULL,
 
     ersteller_nutzer_id INTEGER NOT NULL,
 
-    ugl_zo_id INTEGER NOT NULL,
-
-    untergliederungswerte_id INTEGER NOT NULL,
     daten_id INTEGER NOT NULL,
 
+    laender_id INTEGER NOT NULL,
+    indikatoren_id INTEGER NOT NULL,
+    ugl_werte_id INTEGER ,
+
+    datum DATE NOT NULL DEFAULT '2000-01-01',
+    wert DOUBLE NOT NULL DEFAULT 0,
+    berechnet BOOLEAN NOT NULL DEFAULT 0,
 
     FOREIGN KEY (ersteller_nutzer_id)  -- erstellt von
         REFERENCES tab_nutzer(nutzer_id)
         ON UPDATE RESTRICT
         ON DELETE RESTRICT,
 
-    PRIMARY KEY (ugl_zo_id, gueltig_seit)
+    PRIMARY KEY (daten_id, gueltig_seit)
 );
 
 CREATE TABLE IF NOT EXISTS tab_laendergruppen_zo (
@@ -473,139 +454,139 @@ CREATE TABLE IF NOT EXISTS tab_lizenzen_zo (
 );
 
 ALTER TABLE tab_einheiten
-ADD CONSTRAINT fk_einheiten_einheiten_e1507b75d346459ca853  --  Optionale Referenz auf eine Basiseinheit, falls die Einheit abgeleitet ist.
+ADD CONSTRAINT fk_einheiten_einheiten_8358d65e1a264d5985cc  --  Optionale Referenz auf eine Basiseinheit, falls die Einheit abgeleitet ist.
 FOREIGN KEY (basis_einheiten_id) REFERENCES tab_einheiten(einheiten_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
 ALTER TABLE tab_laendernamen
-ADD CONSTRAINT fk_laendernamen_laender_8e24a29427a748528045  --  Verweis auf das Land, dem der Name zugeordnet ist. (optional)
+ADD CONSTRAINT fk_laendernamen_laender_6a6c38a65aa24a80bb78  --  Verweis auf das Land, dem der Name zugeordnet ist. (optional)
 FOREIGN KEY (laender_id) REFERENCES tab_laender(laender_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
 ALTER TABLE tab_indikatoren
-ADD CONSTRAINT fk_indikatoren_themen_756be43ab7ad4ef99b72  --  Verweis auf das Thema, dem der Indikator zugeordnet ist.
+ADD CONSTRAINT fk_indikatoren_themen_da7dfbf5a72743989317  --  Verweis auf das Thema, dem der Indikator zugeordnet ist.
 FOREIGN KEY (themen_id) REFERENCES tab_themen(themen_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
 ALTER TABLE tab_indikatoren
-ADD CONSTRAINT fk_indikatoren_einheiten_0f10acc0b3fc4db284bd  --  Verweis auf die Einheit, in der der Indikator gemessen wird.
+ADD CONSTRAINT fk_indikatoren_einheiten_c95f88a48aa94ab69a56  --  Verweis auf die Einheit, in der der Indikator gemessen wird.
 FOREIGN KEY (einheiten_id) REFERENCES tab_einheiten(einheiten_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
+ALTER TABLE tab_indikatoren
+ADD CONSTRAINT fk_indikatoren_ugl_510652c78532422cb450  --  Untergliederung, nach der die Werte dieses Indikators aufgeteilt sind, z. B. Partnerland. Leer, wenn es je Land und Datum nur einen Wert gibt.
+FOREIGN KEY (untergliederungen_id) REFERENCES tab_ugl(ugl_id)
+    ON UPDATE RESTRICT
+    ON DELETE RESTRICT;
+
 ALTER TABLE tab_laender
-ADD CONSTRAINT fk_laender_kontinente_17793d95097248d1962c  --  Verweis auf den Kontinent, dem das Land zugeordnet ist.
+ADD CONSTRAINT fk_laender_kontinente_0639d6debf794751a025  --  Verweis auf den Kontinent, dem das Land zugeordnet ist.
 FOREIGN KEY (kontinente_id) REFERENCES tab_kontinente(kontinente_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
 ALTER TABLE tab_laender
-ADD CONSTRAINT fk_laender_laendernamen_a46ae1144df64f47972f  --  Verweis auf den deutschen Namen des Landes.
+ADD CONSTRAINT fk_laender_laendernamen_e32e16d8cb014a7aac0b  --  Verweis auf den deutschen Namen des Landes.
 FOREIGN KEY (laendernamen_de_id) REFERENCES tab_laendernamen(laendernamen_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
 ALTER TABLE tab_laender
-ADD CONSTRAINT fk_laender_laendernamen_dcd9f76b4a484a75a42f  --  Verweis auf den englischen Namen des Landes.
+ADD CONSTRAINT fk_laender_laendernamen_ca3e7b7ff40749c0b6d8  --  Verweis auf den englischen Namen des Landes.
 FOREIGN KEY (laendernamen_en_id) REFERENCES tab_laendernamen(laendernamen_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
-ALTER TABLE tab_daten
-ADD CONSTRAINT fk_daten_laender_f629479277a84d2f8703  --  Verweis auf das Land, für das der Wert gilt.
-FOREIGN KEY (laender_id) REFERENCES tab_laender(laender_id)
-    ON UPDATE RESTRICT
-    ON DELETE RESTRICT;
-
-ALTER TABLE tab_daten
-ADD CONSTRAINT fk_daten_indikatoren_12b0c589c6534dbba108  --  Verweis auf den Indikator, zu dem der Wert gehört.
-FOREIGN KEY (indikatoren_id) REFERENCES tab_indikatoren(indikatoren_id)
-    ON UPDATE RESTRICT
-    ON DELETE RESTRICT;
-
 ALTER TABLE tab_ugl_werte
-ADD CONSTRAINT fk_ugl_werte_ugl_c9f91ca69cfe439ba91d  --  Optionalee Referenz auf die Untergliederung.
+ADD CONSTRAINT fk_ugl_werte_ugl_27a1b057057944509499  --  Optionalee Referenz auf die Untergliederung.
 FOREIGN KEY (untergliederungen_id) REFERENCES tab_ugl(ugl_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
 ALTER TABLE tab_ugl_werte
-ADD CONSTRAINT fk_ugl_werte_laender_538115e1aac74ad3b85e  --  Referenz auf ein Land.
+ADD CONSTRAINT fk_ugl_werte_laender_6b9744f8a2504f739500  --  Referenz auf ein Land.
 FOREIGN KEY (laender_id) REFERENCES tab_laender(laender_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
-ALTER TABLE tab_ugl_zo
-ADD CONSTRAINT fk_ugl_zo_ugl_werte_11302e2a72884ff4916b  --  Verweis auf den zugeordneten Untergliederungswert.
-FOREIGN KEY (untergliederungswerte_id) REFERENCES tab_ugl_werte(ugl_werte_id)
+ALTER TABLE tab_daten
+ADD CONSTRAINT fk_daten_laender_ffc4b925a6de484ebea7  --  Verweis auf das Land, für das der Wert gilt.
+FOREIGN KEY (laender_id) REFERENCES tab_laender(laender_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
-ALTER TABLE tab_ugl_zo
-ADD CONSTRAINT fk_ugl_zo_daten_fbcd47dc973d43fba3fe  --  Verweis auf den zugeordneten Datenpunkt.
-FOREIGN KEY (daten_id) REFERENCES tab_daten(daten_id)
+ALTER TABLE tab_daten
+ADD CONSTRAINT fk_daten_indikatoren_cd9d17cdd9914b43a879  --  Verweis auf den Indikator, zu dem der Wert gehört.
+FOREIGN KEY (indikatoren_id) REFERENCES tab_indikatoren(indikatoren_id)
+    ON UPDATE RESTRICT
+    ON DELETE RESTRICT;
+
+ALTER TABLE tab_daten
+ADD CONSTRAINT fk_daten_ugl_werte_866c261fbad64a1895b6  --  Optionaler Untergliederungswert, z. B. das Partnerland bei Außenhandelsdaten. Bei Indikatoren ohne Untergliederung leer.
+FOREIGN KEY (ugl_werte_id) REFERENCES tab_ugl_werte(ugl_werte_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
 ALTER TABLE tab_laendergruppen_zo
-ADD CONSTRAINT fk_laendergruppen_zo_laender_fe501d73148f4a86b64e  --  Verweis auf das zugeordnete Land.
+ADD CONSTRAINT fk_laendergruppen_zo_laender_29f0df0604104aef9730  --  Verweis auf das zugeordnete Land.
 FOREIGN KEY (laender_id) REFERENCES tab_laender(laender_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
 ALTER TABLE tab_laendergruppen_zo
-ADD CONSTRAINT fk_laendergruppen_zo_laendergruppen_008afbb2440f4103ba9f  --  Verweis auf die zugeordnete Ländergruppe.
+ADD CONSTRAINT fk_laendergruppen_zo_laendergruppen_0b13ae6930fa4353be5a  --  Verweis auf die zugeordnete Ländergruppe.
 FOREIGN KEY (laendergruppen_id) REFERENCES tab_laendergruppen(laendergruppen_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
 ALTER TABLE tab_metadaten_zo
-ADD CONSTRAINT fk_metadaten_zo_daten_390415d754eb479bbc89  --  Verweis auf den zugeordneten Datenpunkt.
+ADD CONSTRAINT fk_metadaten_zo_daten_c24aebdc6204437bbe0e  --  Verweis auf den zugeordneten Datenpunkt.
 FOREIGN KEY (daten_id) REFERENCES tab_daten(daten_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
 ALTER TABLE tab_metadaten_zo
-ADD CONSTRAINT fk_metadaten_zo_metadaten_d60321f7a91b4047b793  --  Verweis auf das zugeordnete Metadatum.
+ADD CONSTRAINT fk_metadaten_zo_metadaten_815d6c8a49b84ae8ac69  --  Verweis auf das zugeordnete Metadatum.
 FOREIGN KEY (metadaten_id) REFERENCES tab_metadaten(metadaten_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
 ALTER TABLE tab_quellen_zo
-ADD CONSTRAINT fk_quellen_zo_daten_9781ae0751644403b384  --  Verweis auf den zugeordneten Datenpunkt.
+ADD CONSTRAINT fk_quellen_zo_daten_4e010d54db7b4bc597b0  --  Verweis auf den zugeordneten Datenpunkt.
 FOREIGN KEY (daten_id) REFERENCES tab_daten(daten_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
 ALTER TABLE tab_quellen_zo
-ADD CONSTRAINT fk_quellen_zo_quellen_9f8f70471278407b9ada  --  Verweis auf die zugeordnete Quelle.
+ADD CONSTRAINT fk_quellen_zo_quellen_846d2120bc974c8e8ed5  --  Verweis auf die zugeordnete Quelle.
 FOREIGN KEY (quellen_id) REFERENCES tab_quellen(quellen_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
 ALTER TABLE tab_downloadquellen_zo
-ADD CONSTRAINT fk_downloadquellen_zo_daten_66218352b19048988c13  --  Verweis auf den zugeordneten Datenpunkt.
+ADD CONSTRAINT fk_downloadquellen_zo_daten_affe332d6f5a43929a69  --  Verweis auf den zugeordneten Datenpunkt.
 FOREIGN KEY (daten_id) REFERENCES tab_daten(daten_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
 ALTER TABLE tab_downloadquellen_zo
-ADD CONSTRAINT fk_downloadquellen_zo_quellen_cbf6139867b04bc4a5e6  --  Verweis auf die zugeordnete Download-Quelle.
+ADD CONSTRAINT fk_downloadquellen_zo_quellen_46ed3ba98f9f495abb0c  --  Verweis auf die zugeordnete Download-Quelle.
 FOREIGN KEY (quellen_id) REFERENCES tab_quellen(quellen_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
 ALTER TABLE tab_lizenzen_zo
-ADD CONSTRAINT fk_lizenzen_zo_daten_c8c485c858dd473ca319  --  Verweis auf den zugeordneten Datenpunkt.
+ADD CONSTRAINT fk_lizenzen_zo_daten_41535db12fac4af48048  --  Verweis auf den zugeordneten Datenpunkt.
 FOREIGN KEY (daten_id) REFERENCES tab_daten(daten_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
 
 ALTER TABLE tab_lizenzen_zo
-ADD CONSTRAINT fk_lizenzen_zo_lizenzen_8f71507a118147b7b61f  --  Verweis auf die zugeordnet Lizenz.
+ADD CONSTRAINT fk_lizenzen_zo_lizenzen_1ecbdbdfb3af499ebae4  --  Verweis auf die zugeordnet Lizenz.
 FOREIGN KEY (lizenzen_id) REFERENCES tab_lizenzen(lizenzen_id)
     ON UPDATE RESTRICT
     ON DELETE RESTRICT;
@@ -673,6 +654,13 @@ CREATE INDEX idx_metadaten_latest
     );
     
 
+CREATE INDEX idx_ugl_latest 
+    ON tab_ugl (
+        ugl_id, 
+        gueltig_seit DESC
+    );
+    
+
 CREATE INDEX idx_indikatoren_latest 
     ON tab_indikatoren (
         indikatoren_id, 
@@ -687,20 +675,6 @@ CREATE INDEX idx_laender_latest
     );
     
 
-CREATE INDEX idx_daten_latest 
-    ON tab_daten (
-        daten_id, 
-        gueltig_seit DESC
-    );
-    
-
-CREATE INDEX idx_ugl_latest 
-    ON tab_ugl (
-        ugl_id, 
-        gueltig_seit DESC
-    );
-    
-
 CREATE INDEX idx_ugl_werte_latest 
     ON tab_ugl_werte (
         ugl_werte_id, 
@@ -708,9 +682,9 @@ CREATE INDEX idx_ugl_werte_latest
     );
     
 
-CREATE INDEX idx_ugl_zo_latest 
-    ON tab_ugl_zo (
-        ugl_zo_id, 
+CREATE INDEX idx_daten_latest 
+    ON tab_daten (
+        daten_id, 
         gueltig_seit DESC
     );
     
@@ -858,6 +832,18 @@ ON t.metadaten_id = latest.metadaten_id
 AND t.gueltig_seit = latest.max_gueltig_seit
 WHERE t.ist_aktiv;
 
+CREATE OR REPLACE VIEW view_ugl_aktuell AS
+SELECT t.*
+from tab_ugl t
+INNER JOIN (
+    SELECT ugl_id, MAX(gueltig_seit) AS max_gueltig_seit
+    FROM tab_ugl
+    GROUP BY ugl_id
+) latest
+ON t.ugl_id = latest.ugl_id 
+AND t.gueltig_seit = latest.max_gueltig_seit
+WHERE t.ist_aktiv;
+
 CREATE OR REPLACE VIEW view_indikatoren_aktuell AS
 SELECT t.*
 from tab_indikatoren t
@@ -882,30 +868,6 @@ ON t.laender_id = latest.laender_id
 AND t.gueltig_seit = latest.max_gueltig_seit
 WHERE t.ist_aktiv;
 
-CREATE OR REPLACE VIEW view_daten_aktuell AS
-SELECT t.*
-from tab_daten t
-INNER JOIN (
-    SELECT daten_id, MAX(gueltig_seit) AS max_gueltig_seit
-    FROM tab_daten
-    GROUP BY daten_id
-) latest
-ON t.daten_id = latest.daten_id 
-AND t.gueltig_seit = latest.max_gueltig_seit
-WHERE t.ist_aktiv;
-
-CREATE OR REPLACE VIEW view_ugl_aktuell AS
-SELECT t.*
-from tab_ugl t
-INNER JOIN (
-    SELECT ugl_id, MAX(gueltig_seit) AS max_gueltig_seit
-    FROM tab_ugl
-    GROUP BY ugl_id
-) latest
-ON t.ugl_id = latest.ugl_id 
-AND t.gueltig_seit = latest.max_gueltig_seit
-WHERE t.ist_aktiv;
-
 CREATE OR REPLACE VIEW view_ugl_werte_aktuell AS
 SELECT t.*
 from tab_ugl_werte t
@@ -918,15 +880,15 @@ ON t.ugl_werte_id = latest.ugl_werte_id
 AND t.gueltig_seit = latest.max_gueltig_seit
 WHERE t.ist_aktiv;
 
-CREATE OR REPLACE VIEW view_ugl_zo_aktuell AS
+CREATE OR REPLACE VIEW view_daten_aktuell AS
 SELECT t.*
-from tab_ugl_zo t
+from tab_daten t
 INNER JOIN (
-    SELECT ugl_zo_id, MAX(gueltig_seit) AS max_gueltig_seit
-    FROM tab_ugl_zo
-    GROUP BY ugl_zo_id
+    SELECT daten_id, MAX(gueltig_seit) AS max_gueltig_seit
+    FROM tab_daten
+    GROUP BY daten_id
 ) latest
-ON t.ugl_zo_id = latest.ugl_zo_id 
+ON t.daten_id = latest.daten_id 
 AND t.gueltig_seit = latest.max_gueltig_seit
 WHERE t.ist_aktiv;
 
@@ -1044,6 +1006,12 @@ SELECT
 FROM tab_metadaten
 LIMIT 1;
 
+CREATE OR REPLACE VIEW view_ugl_neue_id AS
+SELECT
+    COALESCE(MAX(ugl_id), 0) + 1 AS neue_ugl_id
+FROM tab_ugl
+LIMIT 1;
+
 CREATE OR REPLACE VIEW view_indikatoren_neue_id AS
 SELECT
     COALESCE(MAX(indikatoren_id), 0) + 1 AS neue_indikatoren_id
@@ -1056,28 +1024,16 @@ SELECT
 FROM tab_laender
 LIMIT 1;
 
-CREATE OR REPLACE VIEW view_daten_neue_id AS
-SELECT
-    COALESCE(MAX(daten_id), 0) + 1 AS neue_daten_id
-FROM tab_daten
-LIMIT 1;
-
-CREATE OR REPLACE VIEW view_ugl_neue_id AS
-SELECT
-    COALESCE(MAX(ugl_id), 0) + 1 AS neue_ugl_id
-FROM tab_ugl
-LIMIT 1;
-
 CREATE OR REPLACE VIEW view_ugl_werte_neue_id AS
 SELECT
     COALESCE(MAX(ugl_werte_id), 0) + 1 AS neue_ugl_werte_id
 FROM tab_ugl_werte
 LIMIT 1;
 
-CREATE OR REPLACE VIEW view_ugl_zo_neue_id AS
+CREATE OR REPLACE VIEW view_daten_neue_id AS
 SELECT
-    COALESCE(MAX(ugl_zo_id), 0) + 1 AS neue_ugl_zo_id
-FROM tab_ugl_zo
+    COALESCE(MAX(daten_id), 0) + 1 AS neue_daten_id
+FROM tab_daten
 LIMIT 1;
 
 CREATE OR REPLACE VIEW view_laendergruppen_zo_neue_id AS
@@ -1155,6 +1111,11 @@ SELECT *
 FROM tab_metadaten
 ORDER BY metadaten_id, gueltig_seit DESC;
 
+CREATE OR REPLACE VIEW view_ugl_historie AS
+SELECT *
+FROM tab_ugl
+ORDER BY ugl_id, gueltig_seit DESC;
+
 CREATE OR REPLACE VIEW view_indikatoren_historie AS
 SELECT *
 FROM tab_indikatoren
@@ -1165,25 +1126,15 @@ SELECT *
 FROM tab_laender
 ORDER BY laender_id, gueltig_seit DESC;
 
-CREATE OR REPLACE VIEW view_daten_historie AS
-SELECT *
-FROM tab_daten
-ORDER BY daten_id, gueltig_seit DESC;
-
-CREATE OR REPLACE VIEW view_ugl_historie AS
-SELECT *
-FROM tab_ugl
-ORDER BY ugl_id, gueltig_seit DESC;
-
 CREATE OR REPLACE VIEW view_ugl_werte_historie AS
 SELECT *
 FROM tab_ugl_werte
 ORDER BY ugl_werte_id, gueltig_seit DESC;
 
-CREATE OR REPLACE VIEW view_ugl_zo_historie AS
+CREATE OR REPLACE VIEW view_daten_historie AS
 SELECT *
-FROM tab_ugl_zo
-ORDER BY ugl_zo_id, gueltig_seit DESC;
+FROM tab_daten
+ORDER BY daten_id, gueltig_seit DESC;
 
 CREATE OR REPLACE VIEW view_laendergruppen_zo_historie AS
 SELECT *
@@ -1320,6 +1271,18 @@ DELIMITER ;
 
 DELIMITER $$
 
+CREATE TRIGGER trg_ugl_delete
+BEFORE DELETE ON tab_ugl
+FOR EACH ROW
+BEGIN
+    SIGNAL SQLSTATE '45000'
+    SET MESSAGE_TEXT = 'Loeschen (DELETE) von Eintraegen ist nicht erlaubt!';
+END$$
+
+DELIMITER ;
+
+DELIMITER $$
+
 CREATE TRIGGER trg_indikatoren_delete
 BEFORE DELETE ON tab_indikatoren
 FOR EACH ROW
@@ -1344,30 +1307,6 @@ DELIMITER ;
 
 DELIMITER $$
 
-CREATE TRIGGER trg_daten_delete
-BEFORE DELETE ON tab_daten
-FOR EACH ROW
-BEGIN
-    SIGNAL SQLSTATE '45000'
-    SET MESSAGE_TEXT = 'Loeschen (DELETE) von Eintraegen ist nicht erlaubt!';
-END$$
-
-DELIMITER ;
-
-DELIMITER $$
-
-CREATE TRIGGER trg_ugl_delete
-BEFORE DELETE ON tab_ugl
-FOR EACH ROW
-BEGIN
-    SIGNAL SQLSTATE '45000'
-    SET MESSAGE_TEXT = 'Loeschen (DELETE) von Eintraegen ist nicht erlaubt!';
-END$$
-
-DELIMITER ;
-
-DELIMITER $$
-
 CREATE TRIGGER trg_ugl_werte_delete
 BEFORE DELETE ON tab_ugl_werte
 FOR EACH ROW
@@ -1380,8 +1319,8 @@ DELIMITER ;
 
 DELIMITER $$
 
-CREATE TRIGGER trg_ugl_zo_delete
-BEFORE DELETE ON tab_ugl_zo
+CREATE TRIGGER trg_daten_delete
+BEFORE DELETE ON tab_daten
 FOR EACH ROW
 BEGIN
     SIGNAL SQLSTATE '45000'
@@ -1560,6 +1499,18 @@ DELIMITER ;
 
 DELIMITER $$
 
+CREATE TRIGGER trg_ugl_update
+BEFORE UPDATE ON tab_ugl
+FOR EACH ROW
+BEGIN
+    SIGNAL SQLSTATE '45000'
+    SET MESSAGE_TEXT = 'Aktualisieren (UPDATE) von Eintraegen ist nicht erlaubt!';
+END$$
+
+DELIMITER ;
+
+DELIMITER $$
+
 CREATE TRIGGER trg_indikatoren_update
 BEFORE UPDATE ON tab_indikatoren
 FOR EACH ROW
@@ -1584,30 +1535,6 @@ DELIMITER ;
 
 DELIMITER $$
 
-CREATE TRIGGER trg_daten_update
-BEFORE UPDATE ON tab_daten
-FOR EACH ROW
-BEGIN
-    SIGNAL SQLSTATE '45000'
-    SET MESSAGE_TEXT = 'Aktualisieren (UPDATE) von Eintraegen ist nicht erlaubt!';
-END$$
-
-DELIMITER ;
-
-DELIMITER $$
-
-CREATE TRIGGER trg_ugl_update
-BEFORE UPDATE ON tab_ugl
-FOR EACH ROW
-BEGIN
-    SIGNAL SQLSTATE '45000'
-    SET MESSAGE_TEXT = 'Aktualisieren (UPDATE) von Eintraegen ist nicht erlaubt!';
-END$$
-
-DELIMITER ;
-
-DELIMITER $$
-
 CREATE TRIGGER trg_ugl_werte_update
 BEFORE UPDATE ON tab_ugl_werte
 FOR EACH ROW
@@ -1620,8 +1547,8 @@ DELIMITER ;
 
 DELIMITER $$
 
-CREATE TRIGGER trg_ugl_zo_update
-BEFORE UPDATE ON tab_ugl_zo
+CREATE TRIGGER trg_daten_update
+BEFORE UPDATE ON tab_daten
 FOR EACH ROW
 BEGIN
     SIGNAL SQLSTATE '45000'
@@ -1705,7 +1632,7 @@ BEGIN
         SELECT 1
         FROM view_nutzer_aktuell
         WHERE
-             name = NEW.name
+             name <=> NEW.name
             AND nutzer_id <> NEW.nutzer_id
     ) THEN
         SIGNAL SQLSTATE '45000'
@@ -1730,7 +1657,7 @@ BEGIN
         SELECT 1
         FROM view_quellen_aktuell
         WHERE
-             name_de = NEW.name_de
+             name_de <=> NEW.name_de
             AND quellen_id <> NEW.quellen_id
     ) THEN
         SIGNAL SQLSTATE '45000'
@@ -1740,7 +1667,7 @@ BEGIN
         SELECT 1
         FROM view_quellen_aktuell
         WHERE
-             name_en = NEW.name_en
+             name_en <=> NEW.name_en
             AND quellen_id <> NEW.quellen_id
     ) THEN
         SIGNAL SQLSTATE '45000'
@@ -1750,7 +1677,7 @@ BEGIN
         SELECT 1
         FROM view_quellen_aktuell
         WHERE
-             name_kurz_de = NEW.name_kurz_de
+             name_kurz_de <=> NEW.name_kurz_de
             AND quellen_id <> NEW.quellen_id
     ) THEN
         SIGNAL SQLSTATE '45000'
@@ -1760,7 +1687,7 @@ BEGIN
         SELECT 1
         FROM view_quellen_aktuell
         WHERE
-             name_kurz_en = NEW.name_kurz_en
+             name_kurz_en <=> NEW.name_kurz_en
             AND quellen_id <> NEW.quellen_id
     ) THEN
         SIGNAL SQLSTATE '45000'
@@ -1785,7 +1712,7 @@ BEGIN
         SELECT 1
         FROM view_themen_aktuell
         WHERE
-             name_de = NEW.name_de
+             name_de <=> NEW.name_de
             AND themen_id <> NEW.themen_id
     ) THEN
         SIGNAL SQLSTATE '45000'
@@ -1795,7 +1722,7 @@ BEGIN
         SELECT 1
         FROM view_themen_aktuell
         WHERE
-             name_en = NEW.name_en
+             name_en <=> NEW.name_en
             AND themen_id <> NEW.themen_id
     ) THEN
         SIGNAL SQLSTATE '45000'
@@ -1820,7 +1747,7 @@ BEGIN
         SELECT 1
         FROM view_einheiten_aktuell
         WHERE
-             symbol_de = NEW.symbol_de
+             symbol_de <=> NEW.symbol_de
             AND einheiten_id <> NEW.einheiten_id
     ) THEN
         SIGNAL SQLSTATE '45000'
@@ -1830,7 +1757,7 @@ BEGIN
         SELECT 1
         FROM view_einheiten_aktuell
         WHERE
-             symbol_en = NEW.symbol_en
+             symbol_en <=> NEW.symbol_en
             AND einheiten_id <> NEW.einheiten_id
     ) THEN
         SIGNAL SQLSTATE '45000'
@@ -1855,7 +1782,7 @@ BEGIN
         SELECT 1
         FROM view_laendernamen_aktuell
         WHERE
-             name = NEW.name
+             name <=> NEW.name
             AND laendernamen_id <> NEW.laendernamen_id
     ) THEN
         SIGNAL SQLSTATE '45000'
@@ -1880,7 +1807,7 @@ BEGIN
         SELECT 1
         FROM view_kontinente_aktuell
         WHERE
-             name_de = NEW.name_de
+             name_de <=> NEW.name_de
             AND kontinente_id <> NEW.kontinente_id
     ) THEN
         SIGNAL SQLSTATE '45000'
@@ -1890,7 +1817,7 @@ BEGIN
         SELECT 1
         FROM view_kontinente_aktuell
         WHERE
-             name_en = NEW.name_en
+             name_en <=> NEW.name_en
             AND kontinente_id <> NEW.kontinente_id
     ) THEN
         SIGNAL SQLSTATE '45000'
@@ -1915,7 +1842,7 @@ BEGIN
         SELECT 1
         FROM view_laendergruppen_aktuell
         WHERE
-             name_de = NEW.name_de
+             name_de <=> NEW.name_de
             AND laendergruppen_id <> NEW.laendergruppen_id
     ) THEN
         SIGNAL SQLSTATE '45000'
@@ -1925,7 +1852,7 @@ BEGIN
         SELECT 1
         FROM view_laendergruppen_aktuell
         WHERE
-             name_en = NEW.name_en
+             name_en <=> NEW.name_en
             AND laendergruppen_id <> NEW.laendergruppen_id
     ) THEN
         SIGNAL SQLSTATE '45000'
@@ -1950,7 +1877,7 @@ BEGIN
         SELECT 1
         FROM view_lizenzen_aktuell
         WHERE
-             name = NEW.name
+             name <=> NEW.name
             AND lizenzen_id <> NEW.lizenzen_id
     ) THEN
         SIGNAL SQLSTATE '45000'
@@ -1975,11 +1902,36 @@ BEGIN
         SELECT 1
         FROM view_metadaten_aktuell
         WHERE
-             kuerzel = NEW.kuerzel
+             kuerzel <=> NEW.kuerzel
             AND metadaten_id <> NEW.metadaten_id
     ) THEN
         SIGNAL SQLSTATE '45000'
         SET MESSAGE_TEXT = 'Einfuegen (INSERT) von Duplikaten ( kuerzel ) in metadaten ist nicht erlaubt!';
+    END IF;
+END$$
+
+DELIMITER ;
+
+DELIMITER $$
+
+CREATE TRIGGER trg_ugl_insert
+BEFORE INSERT ON tab_ugl
+FOR EACH ROW
+BEGIN
+    IF NOT COALESCE(@__insert_allowed__, FALSE) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Einfuegen (INSERT) ist nur von der entsprechenden PROCEDURE aus erlaubt!';
+    END IF;
+
+    IF EXISTS (
+        SELECT 1
+        FROM view_ugl_aktuell
+        WHERE
+             name <=> NEW.name
+            AND ugl_id <> NEW.ugl_id
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Einfuegen (INSERT) von Duplikaten ( name ) in ugl ist nicht erlaubt!';
     END IF;
 END$$
 
@@ -2000,7 +1952,7 @@ BEGIN
         SELECT 1
         FROM view_indikatoren_aktuell
         WHERE
-             name_de = NEW.name_de
+             name_de <=> NEW.name_de
             AND indikatoren_id <> NEW.indikatoren_id
     ) THEN
         SIGNAL SQLSTATE '45000'
@@ -2010,7 +1962,7 @@ BEGIN
         SELECT 1
         FROM view_indikatoren_aktuell
         WHERE
-             name_en = NEW.name_en
+             name_en <=> NEW.name_en
             AND indikatoren_id <> NEW.indikatoren_id
     ) THEN
         SIGNAL SQLSTATE '45000'
@@ -2035,7 +1987,7 @@ BEGIN
         SELECT 1
         FROM view_laender_aktuell
         WHERE
-             laendernamen_de_id = NEW.laendernamen_de_id
+             laendernamen_de_id <=> NEW.laendernamen_de_id
             AND laender_id <> NEW.laender_id
     ) THEN
         SIGNAL SQLSTATE '45000'
@@ -2045,7 +1997,7 @@ BEGIN
         SELECT 1
         FROM view_laender_aktuell
         WHERE
-             laendernamen_en_id = NEW.laendernamen_en_id
+             laendernamen_en_id <=> NEW.laendernamen_en_id
             AND laender_id <> NEW.laender_id
     ) THEN
         SIGNAL SQLSTATE '45000'
@@ -2055,7 +2007,7 @@ BEGIN
         SELECT 1
         FROM view_laender_aktuell
         WHERE
-             iso2 = NEW.iso2
+             iso2 <=> NEW.iso2
             AND laender_id <> NEW.laender_id
     ) THEN
         SIGNAL SQLSTATE '45000'
@@ -2065,63 +2017,11 @@ BEGIN
         SELECT 1
         FROM view_laender_aktuell
         WHERE
-             iso3 = NEW.iso3
+             iso3 <=> NEW.iso3
             AND laender_id <> NEW.laender_id
     ) THEN
         SIGNAL SQLSTATE '45000'
         SET MESSAGE_TEXT = 'Einfuegen (INSERT) von Duplikaten ( iso3 ) in laender ist nicht erlaubt!';
-    END IF;
-END$$
-
-DELIMITER ;
-
-DELIMITER $$
-
-CREATE TRIGGER trg_daten_insert
-BEFORE INSERT ON tab_daten
-FOR EACH ROW
-BEGIN
-    IF NOT COALESCE(@__insert_allowed__, FALSE) THEN
-        SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = 'Einfuegen (INSERT) ist nur von der entsprechenden PROCEDURE aus erlaubt!';
-    END IF;
-
-    IF EXISTS (
-        SELECT 1
-        FROM view_daten_aktuell
-        WHERE
-             laender_id = NEW.laender_id
-            AND indikatoren_id = NEW.indikatoren_id
-            AND datum = NEW.datum
-            AND daten_id <> NEW.daten_id
-    ) THEN
-        SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = 'Einfuegen (INSERT) von Duplikaten ( laender_id  indikatoren_id  datum ) in daten ist nicht erlaubt!';
-    END IF;
-END$$
-
-DELIMITER ;
-
-DELIMITER $$
-
-CREATE TRIGGER trg_ugl_insert
-BEFORE INSERT ON tab_ugl
-FOR EACH ROW
-BEGIN
-    IF NOT COALESCE(@__insert_allowed__, FALSE) THEN
-        SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = 'Einfuegen (INSERT) ist nur von der entsprechenden PROCEDURE aus erlaubt!';
-    END IF;
-
-    IF EXISTS (
-        SELECT 1
-        FROM view_ugl_aktuell
-        WHERE
-             name = NEW.name
-            AND ugl_id <> NEW.ugl_id
-    ) THEN
-        SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = 'Einfuegen (INSERT) von Duplikaten ( name ) in ugl ist nicht erlaubt!';
     END IF;
 END$$
 
@@ -2144,8 +2044,8 @@ DELIMITER ;
 
 DELIMITER $$
 
-CREATE TRIGGER trg_ugl_zo_insert
-BEFORE INSERT ON tab_ugl_zo
+CREATE TRIGGER trg_daten_insert
+BEFORE INSERT ON tab_daten
 FOR EACH ROW
 BEGIN
     IF NOT COALESCE(@__insert_allowed__, FALSE) THEN
@@ -2155,14 +2055,16 @@ BEGIN
 
     IF EXISTS (
         SELECT 1
-        FROM view_ugl_zo_aktuell
+        FROM view_daten_aktuell
         WHERE
-             daten_id = NEW.daten_id
-            AND untergliederungswerte_id = NEW.untergliederungswerte_id
-            AND ugl_zo_id <> NEW.ugl_zo_id
+             laender_id <=> NEW.laender_id
+            AND indikatoren_id <=> NEW.indikatoren_id
+            AND datum <=> NEW.datum
+            AND ugl_werte_id <=> NEW.ugl_werte_id
+            AND daten_id <> NEW.daten_id
     ) THEN
         SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = 'Einfuegen (INSERT) von Duplikaten ( daten_id  untergliederungswerte_id ) in ugl_zo ist nicht erlaubt!';
+        SET MESSAGE_TEXT = 'Einfuegen (INSERT) von Duplikaten ( laender_id  indikatoren_id  datum  ugl_werte_id ) in daten ist nicht erlaubt!';
     END IF;
 END$$
 
@@ -2183,8 +2085,8 @@ BEGIN
         SELECT 1
         FROM view_laendergruppen_zo_aktuell
         WHERE
-             laender_id = NEW.laender_id
-            AND laendergruppen_id = NEW.laendergruppen_id
+             laender_id <=> NEW.laender_id
+            AND laendergruppen_id <=> NEW.laendergruppen_id
             AND laendergruppen_zo_id <> NEW.laendergruppen_zo_id
     ) THEN
         SIGNAL SQLSTATE '45000'
@@ -2209,8 +2111,8 @@ BEGIN
         SELECT 1
         FROM view_metadaten_zo_aktuell
         WHERE
-             daten_id = NEW.daten_id
-            AND metadaten_id = NEW.metadaten_id
+             daten_id <=> NEW.daten_id
+            AND metadaten_id <=> NEW.metadaten_id
             AND metadaten_zo_id <> NEW.metadaten_zo_id
     ) THEN
         SIGNAL SQLSTATE '45000'
@@ -2235,8 +2137,8 @@ BEGIN
         SELECT 1
         FROM view_quellen_zo_aktuell
         WHERE
-             daten_id = NEW.daten_id
-            AND quellen_id = NEW.quellen_id
+             daten_id <=> NEW.daten_id
+            AND quellen_id <=> NEW.quellen_id
             AND quellen_zo_id <> NEW.quellen_zo_id
     ) THEN
         SIGNAL SQLSTATE '45000'
@@ -2261,8 +2163,8 @@ BEGIN
         SELECT 1
         FROM view_downloadquellen_zo_aktuell
         WHERE
-             daten_id = NEW.daten_id
-            AND quellen_id = NEW.quellen_id
+             daten_id <=> NEW.daten_id
+            AND quellen_id <=> NEW.quellen_id
             AND downloadquellen_zo_id <> NEW.downloadquellen_zo_id
     ) THEN
         SIGNAL SQLSTATE '45000'
@@ -2287,8 +2189,8 @@ BEGIN
         SELECT 1
         FROM view_lizenzen_zo_aktuell
         WHERE
-             daten_id = NEW.daten_id
-            AND lizenzen_id = NEW.lizenzen_id
+             daten_id <=> NEW.daten_id
+            AND lizenzen_id <=> NEW.lizenzen_id
             AND lizenzen_zo_id <> NEW.lizenzen_zo_id
     ) THEN
         SIGNAL SQLSTATE '45000'
@@ -2951,6 +2853,67 @@ DELIMITER ;
 
 DELIMITER $$
 
+CREATE PROCEDURE update_ugl(
+    IN ugl_id_in INTEGER,
+    IN name_in VARCHAR(64)
+)
+BEGIN
+    DECLARE v_nutzer_id INTEGER;
+    DECLARE v_current_username VARCHAR(256);
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_ugl_aktuell
+        WHERE ugl_id = ugl_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in ugl!';
+    END IF;
+
+    CALL insert_current_nutzer();
+
+    SET v_current_username = get_aktuellen_nutzer_namen();
+    SET v_nutzer_id = (
+        SELECT nutzer_id
+        FROM view_nutzer_aktuell
+        WHERE name = v_current_username
+        LIMIT 1
+    );
+
+    SET @__insert_allowed__ = TRUE;
+
+    INSERT INTO tab_ugl(
+        gueltig_seit,
+        ist_aktiv,
+        ersteller_nutzer_id,
+        name,
+        ugl_id
+    ) VALUES (
+        CURRENT_TIMESTAMP(6),
+        TRUE,
+        v_nutzer_id,
+        name_in,
+        ugl_id_in
+    );
+
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
+END$$
+
+DELIMITER ;
+
+DELIMITER $$
+
 CREATE PROCEDURE update_indikatoren(
     IN indikatoren_id_in INTEGER,
     IN faktor_in DOUBLE,
@@ -2961,7 +2924,8 @@ CREATE PROCEDURE update_indikatoren(
     IN beschreibung_en_in VARCHAR(4096),
     IN quellen_indikatoren_id_in VARCHAR(128),
     IN themen_in INTEGER,
-    IN einheiten_in INTEGER
+    IN einheiten_in INTEGER,
+    IN untergliederungen_in INTEGER
 )
 BEGIN
     DECLARE v_nutzer_id INTEGER;
@@ -3010,6 +2974,7 @@ BEGIN
         quellen_indikatoren_id,
         themen_id,
         einheiten_id,
+        untergliederungen_id,
         indikatoren_id
     ) VALUES (
         CURRENT_TIMESTAMP(6),
@@ -3024,6 +2989,7 @@ BEGIN
         quellen_indikatoren_id_in,
         themen_in,
         einheiten_in,
+        untergliederungen_in,
         indikatoren_id_in
     );
 
@@ -3109,140 +3075,6 @@ DELIMITER ;
 
 DELIMITER $$
 
-CREATE PROCEDURE update_daten(
-    IN daten_id_in INTEGER,
-    IN datum_in DATE,
-    IN wert_in DOUBLE,
-    IN berechnet_in BOOLEAN,
-    IN laender_in INTEGER,
-    IN indikatoren_in INTEGER
-)
-BEGIN
-    DECLARE v_nutzer_id INTEGER;
-    DECLARE v_current_username VARCHAR(256);
-
-    DECLARE EXIT HANDLER FOR SQLEXCEPTION
-    BEGIN
-        SET @__insert_allowed__ = NULL;
-        ROLLBACK;
-        RESIGNAL;
-    END;
-
-    START TRANSACTION;
-
-    IF NOT EXISTS (
-        SELECT 1
-        FROM view_daten_aktuell
-        WHERE daten_id = daten_id_in
-    ) THEN
-        SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in daten!';
-    END IF;
-
-    CALL insert_current_nutzer();
-
-    SET v_current_username = get_aktuellen_nutzer_namen();
-    SET v_nutzer_id = (
-        SELECT nutzer_id
-        FROM view_nutzer_aktuell
-        WHERE name = v_current_username
-        LIMIT 1
-    );
-
-    SET @__insert_allowed__ = TRUE;
-
-    INSERT INTO tab_daten(
-        gueltig_seit,
-        ist_aktiv,
-        ersteller_nutzer_id,
-        datum,
-        wert,
-        berechnet,
-        laender_id,
-        indikatoren_id,
-        daten_id
-    ) VALUES (
-        CURRENT_TIMESTAMP(6),
-        TRUE,
-        v_nutzer_id,
-        datum_in,
-        wert_in,
-        berechnet_in,
-        laender_in,
-        indikatoren_in,
-        daten_id_in
-    );
-
-    SET @__insert_allowed__ = NULL;
-
-    COMMIT;
-END$$
-
-DELIMITER ;
-
-DELIMITER $$
-
-CREATE PROCEDURE update_ugl(
-    IN ugl_id_in INTEGER,
-    IN name_in VARCHAR(64)
-)
-BEGIN
-    DECLARE v_nutzer_id INTEGER;
-    DECLARE v_current_username VARCHAR(256);
-
-    DECLARE EXIT HANDLER FOR SQLEXCEPTION
-    BEGIN
-        SET @__insert_allowed__ = NULL;
-        ROLLBACK;
-        RESIGNAL;
-    END;
-
-    START TRANSACTION;
-
-    IF NOT EXISTS (
-        SELECT 1
-        FROM view_ugl_aktuell
-        WHERE ugl_id = ugl_id_in
-    ) THEN
-        SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in ugl!';
-    END IF;
-
-    CALL insert_current_nutzer();
-
-    SET v_current_username = get_aktuellen_nutzer_namen();
-    SET v_nutzer_id = (
-        SELECT nutzer_id
-        FROM view_nutzer_aktuell
-        WHERE name = v_current_username
-        LIMIT 1
-    );
-
-    SET @__insert_allowed__ = TRUE;
-
-    INSERT INTO tab_ugl(
-        gueltig_seit,
-        ist_aktiv,
-        ersteller_nutzer_id,
-        name,
-        ugl_id
-    ) VALUES (
-        CURRENT_TIMESTAMP(6),
-        TRUE,
-        v_nutzer_id,
-        name_in,
-        ugl_id_in
-    );
-
-    SET @__insert_allowed__ = NULL;
-
-    COMMIT;
-END$$
-
-DELIMITER ;
-
-DELIMITER $$
-
 CREATE PROCEDURE update_ugl_werte(
     IN ugl_werte_id_in INTEGER,
     IN name_in VARCHAR(64),
@@ -3310,10 +3142,14 @@ DELIMITER ;
 
 DELIMITER $$
 
-CREATE PROCEDURE update_ugl_zo(
-    IN ugl_zo_id_in INTEGER,
-    IN untergliederungswerte_in INTEGER,
-    IN daten_in INTEGER
+CREATE PROCEDURE update_daten(
+    IN daten_id_in INTEGER,
+    IN datum_in DATE,
+    IN wert_in DOUBLE,
+    IN berechnet_in BOOLEAN,
+    IN laender_in INTEGER,
+    IN indikatoren_in INTEGER,
+    IN ugl_werte_in INTEGER
 )
 BEGIN
     DECLARE v_nutzer_id INTEGER;
@@ -3330,11 +3166,11 @@ BEGIN
 
     IF NOT EXISTS (
         SELECT 1
-        FROM view_ugl_zo_aktuell
-        WHERE ugl_zo_id = ugl_zo_id_in
+        FROM view_daten_aktuell
+        WHERE daten_id = daten_id_in
     ) THEN
         SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in ugl_zo!';
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in daten!';
     END IF;
 
     CALL insert_current_nutzer();
@@ -3349,20 +3185,28 @@ BEGIN
 
     SET @__insert_allowed__ = TRUE;
 
-    INSERT INTO tab_ugl_zo(
+    INSERT INTO tab_daten(
         gueltig_seit,
         ist_aktiv,
         ersteller_nutzer_id,
-        untergliederungswerte_id,
-        daten_id,
-        ugl_zo_id
+        datum,
+        wert,
+        berechnet,
+        laender_id,
+        indikatoren_id,
+        ugl_werte_id,
+        daten_id
     ) VALUES (
         CURRENT_TIMESTAMP(6),
         TRUE,
         v_nutzer_id,
-        untergliederungswerte_in,
-        daten_in,
-        ugl_zo_id_in
+        datum_in,
+        wert_in,
+        berechnet_in,
+        laender_in,
+        indikatoren_in,
+        ugl_werte_in,
+        daten_id_in
     );
 
     SET @__insert_allowed__ = NULL;
@@ -3691,8 +3535,6 @@ BEGIN
 END$$
 
 DELIMITER ;
-
-
 
 
 
@@ -4440,6 +4282,75 @@ DELIMITER ;
 
 DELIMITER $$
 
+CREATE PROCEDURE delete_from_ugl(
+    IN ugl_id_to_delete INTEGER
+)
+BEGIN
+    DECLARE v_name VARCHAR(64);
+
+    DECLARE v_nutzer_id INTEGER;
+    DECLARE v_current_username VARCHAR(256);
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_ugl_aktuell
+        WHERE ugl_id = ugl_id_to_delete
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in ugl!';
+    END IF;
+
+    CALL insert_current_nutzer();
+    
+    SET v_current_username = get_aktuellen_nutzer_namen();
+    SET v_nutzer_id = (
+        SELECT nutzer_id
+        FROM view_nutzer_aktuell
+        WHERE name = v_current_username
+        LIMIT 1
+    );
+
+    SELECT 
+        name
+    INTO
+        v_name
+    FROM view_ugl_aktuell
+    WHERE ugl_id = ugl_id_to_delete;
+
+    SET @__insert_allowed__ = TRUE;
+
+    INSERT INTO tab_ugl(
+        gueltig_seit,
+        ist_aktiv,
+        ersteller_nutzer_id,
+        name,
+        ugl_id
+    ) VALUES (
+        CURRENT_TIMESTAMP(6),
+        FALSE,
+        v_nutzer_id,
+        v_name,
+        ugl_id_to_delete
+    );
+
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
+END$$
+
+DELIMITER ;
+
+DELIMITER $$
+
 CREATE PROCEDURE delete_from_indikatoren(
     IN indikatoren_id_to_delete INTEGER
 )
@@ -4453,6 +4364,7 @@ BEGIN
     DECLARE v_quellen_indikatoren_id VARCHAR(128);
     DECLARE v_themen INTEGER;
     DECLARE v_einheiten INTEGER;
+    DECLARE v_untergliederungen INTEGER;
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
@@ -4494,7 +4406,8 @@ BEGIN
         beschreibung_en,
         quellen_indikatoren_id,
         themen_id,
-        einheiten_id
+        einheiten_id,
+        untergliederungen_id
     INTO
         v_faktor,
         v_dezimalstellen,
@@ -4504,7 +4417,8 @@ BEGIN
         v_beschreibung_en,
         v_quellen_indikatoren_id,
         v_themen,
-        v_einheiten
+        v_einheiten,
+        v_untergliederungen
     FROM view_indikatoren_aktuell
     WHERE indikatoren_id = indikatoren_id_to_delete;
 
@@ -4523,6 +4437,7 @@ BEGIN
         quellen_indikatoren_id,
         themen_id,
         einheiten_id,
+        untergliederungen_id,
         indikatoren_id
     ) VALUES (
         CURRENT_TIMESTAMP(6),
@@ -4537,6 +4452,7 @@ BEGIN
         v_quellen_indikatoren_id,
         v_themen,
         v_einheiten,
+        v_untergliederungen,
         indikatoren_id_to_delete
     );
 
@@ -4638,164 +4554,6 @@ DELIMITER ;
 
 DELIMITER $$
 
-CREATE PROCEDURE delete_from_daten(
-    IN daten_id_to_delete INTEGER
-)
-BEGIN
-    DECLARE v_datum DATE;
-    DECLARE v_wert DOUBLE;
-    DECLARE v_berechnet BOOLEAN;
-    DECLARE v_laender INTEGER;
-    DECLARE v_indikatoren INTEGER;
-
-    DECLARE v_nutzer_id INTEGER;
-    DECLARE v_current_username VARCHAR(256);
-
-    DECLARE EXIT HANDLER FOR SQLEXCEPTION
-    BEGIN
-        SET @__insert_allowed__ = NULL;
-        ROLLBACK;
-        RESIGNAL;
-    END;
-
-    START TRANSACTION;
-
-    IF NOT EXISTS (
-        SELECT 1
-        FROM view_daten_aktuell
-        WHERE daten_id = daten_id_to_delete
-    ) THEN
-        SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in daten!';
-    END IF;
-
-    CALL insert_current_nutzer();
-    
-    SET v_current_username = get_aktuellen_nutzer_namen();
-    SET v_nutzer_id = (
-        SELECT nutzer_id
-        FROM view_nutzer_aktuell
-        WHERE name = v_current_username
-        LIMIT 1
-    );
-
-    SELECT 
-        datum,
-        wert,
-        berechnet,
-        laender_id,
-        indikatoren_id
-    INTO
-        v_datum,
-        v_wert,
-        v_berechnet,
-        v_laender,
-        v_indikatoren
-    FROM view_daten_aktuell
-    WHERE daten_id = daten_id_to_delete;
-
-    SET @__insert_allowed__ = TRUE;
-
-    INSERT INTO tab_daten(
-        gueltig_seit,
-        ist_aktiv,
-        ersteller_nutzer_id,
-        datum,
-        wert,
-        berechnet,
-        laender_id,
-        indikatoren_id,
-        daten_id
-    ) VALUES (
-        CURRENT_TIMESTAMP(6),
-        FALSE,
-        v_nutzer_id,
-        v_datum,
-        v_wert,
-        v_berechnet,
-        v_laender,
-        v_indikatoren,
-        daten_id_to_delete
-    );
-
-    SET @__insert_allowed__ = NULL;
-
-    COMMIT;
-END$$
-
-DELIMITER ;
-
-DELIMITER $$
-
-CREATE PROCEDURE delete_from_ugl(
-    IN ugl_id_to_delete INTEGER
-)
-BEGIN
-    DECLARE v_name VARCHAR(64);
-
-    DECLARE v_nutzer_id INTEGER;
-    DECLARE v_current_username VARCHAR(256);
-
-    DECLARE EXIT HANDLER FOR SQLEXCEPTION
-    BEGIN
-        SET @__insert_allowed__ = NULL;
-        ROLLBACK;
-        RESIGNAL;
-    END;
-
-    START TRANSACTION;
-
-    IF NOT EXISTS (
-        SELECT 1
-        FROM view_ugl_aktuell
-        WHERE ugl_id = ugl_id_to_delete
-    ) THEN
-        SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in ugl!';
-    END IF;
-
-    CALL insert_current_nutzer();
-    
-    SET v_current_username = get_aktuellen_nutzer_namen();
-    SET v_nutzer_id = (
-        SELECT nutzer_id
-        FROM view_nutzer_aktuell
-        WHERE name = v_current_username
-        LIMIT 1
-    );
-
-    SELECT 
-        name
-    INTO
-        v_name
-    FROM view_ugl_aktuell
-    WHERE ugl_id = ugl_id_to_delete;
-
-    SET @__insert_allowed__ = TRUE;
-
-    INSERT INTO tab_ugl(
-        gueltig_seit,
-        ist_aktiv,
-        ersteller_nutzer_id,
-        name,
-        ugl_id
-    ) VALUES (
-        CURRENT_TIMESTAMP(6),
-        FALSE,
-        v_nutzer_id,
-        v_name,
-        ugl_id_to_delete
-    );
-
-    SET @__insert_allowed__ = NULL;
-
-    COMMIT;
-END$$
-
-DELIMITER ;
-
-DELIMITER $$
-
 CREATE PROCEDURE delete_from_ugl_werte(
     IN ugl_werte_id_to_delete INTEGER
 )
@@ -4875,12 +4633,16 @@ DELIMITER ;
 
 DELIMITER $$
 
-CREATE PROCEDURE delete_from_ugl_zo(
-    IN ugl_zo_id_to_delete INTEGER
+CREATE PROCEDURE delete_from_daten(
+    IN daten_id_to_delete INTEGER
 )
 BEGIN
-    DECLARE v_untergliederungswerte INTEGER;
-    DECLARE v_daten INTEGER;
+    DECLARE v_datum DATE;
+    DECLARE v_wert DOUBLE;
+    DECLARE v_berechnet BOOLEAN;
+    DECLARE v_laender INTEGER;
+    DECLARE v_indikatoren INTEGER;
+    DECLARE v_ugl_werte INTEGER;
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
@@ -4896,11 +4658,11 @@ BEGIN
 
     IF NOT EXISTS (
         SELECT 1
-        FROM view_ugl_zo_aktuell
-        WHERE ugl_zo_id = ugl_zo_id_to_delete
+        FROM view_daten_aktuell
+        WHERE daten_id = daten_id_to_delete
     ) THEN
         SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in ugl_zo!';
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in daten!';
     END IF;
 
     CALL insert_current_nutzer();
@@ -4914,30 +4676,46 @@ BEGIN
     );
 
     SELECT 
-        untergliederungswerte_id,
-        daten_id
+        datum,
+        wert,
+        berechnet,
+        laender_id,
+        indikatoren_id,
+        ugl_werte_id
     INTO
-        v_untergliederungswerte,
-        v_daten
-    FROM view_ugl_zo_aktuell
-    WHERE ugl_zo_id = ugl_zo_id_to_delete;
+        v_datum,
+        v_wert,
+        v_berechnet,
+        v_laender,
+        v_indikatoren,
+        v_ugl_werte
+    FROM view_daten_aktuell
+    WHERE daten_id = daten_id_to_delete;
 
     SET @__insert_allowed__ = TRUE;
 
-    INSERT INTO tab_ugl_zo(
+    INSERT INTO tab_daten(
         gueltig_seit,
         ist_aktiv,
         ersteller_nutzer_id,
-        untergliederungswerte_id,
-        daten_id,
-        ugl_zo_id
+        datum,
+        wert,
+        berechnet,
+        laender_id,
+        indikatoren_id,
+        ugl_werte_id,
+        daten_id
     ) VALUES (
         CURRENT_TIMESTAMP(6),
         FALSE,
         v_nutzer_id,
-        v_untergliederungswerte,
-        v_daten,
-        ugl_zo_id_to_delete
+        v_datum,
+        v_wert,
+        v_berechnet,
+        v_laender,
+        v_indikatoren,
+        v_ugl_werte,
+        daten_id_to_delete
     );
 
     SET @__insert_allowed__ = NULL;
@@ -5910,6 +5688,66 @@ DELIMITER ;
 
 DELIMITER $$
 
+CREATE PROCEDURE insert_into_ugl(
+    IN name_in VARCHAR(64),
+    OUT new_ugl_id_out INTEGER
+)
+BEGIN
+    DECLARE v_new_id INTEGER;
+    DECLARE v_nutzer_id INTEGER;
+    DECLARE v_current_username VARCHAR(256);
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    CALL insert_current_nutzer();
+
+    SET v_current_username = get_aktuellen_nutzer_namen();
+    SET v_nutzer_id = (
+        SELECT nutzer_id
+        FROM view_nutzer_aktuell
+        WHERE name = v_current_username
+        LIMIT 1
+    );
+
+    SET v_new_id = (
+        SELECT neue_ugl_id
+        FROM view_ugl_neue_id
+    );
+
+    SET @__insert_allowed__ = TRUE;
+
+    INSERT INTO tab_ugl(
+        gueltig_seit,
+        ist_aktiv,
+        ersteller_nutzer_id,
+        name,
+        ugl_id
+    ) VALUES (
+        CURRENT_TIMESTAMP(6),
+        TRUE,
+        v_nutzer_id,
+        name_in,
+        v_new_id
+    );
+
+    SET @__insert_allowed__ = NULL;
+
+    SET new_ugl_id_out = v_new_id;
+    
+    COMMIT;
+END$$
+
+DELIMITER ;
+
+DELIMITER $$
+
 CREATE PROCEDURE insert_into_indikatoren(
     IN faktor_in DOUBLE,
     IN dezimalstellen_in TINYINT UNSIGNED,
@@ -5920,6 +5758,7 @@ CREATE PROCEDURE insert_into_indikatoren(
     IN quellen_indikatoren_id_in VARCHAR(128),
     IN themen_in INTEGER,
     IN einheiten_in INTEGER,
+    IN untergliederungen_in INTEGER,
     OUT new_indikatoren_id_out INTEGER
 )
 BEGIN
@@ -5966,6 +5805,7 @@ BEGIN
         quellen_indikatoren_id,
         themen_id,
         einheiten_id,
+        untergliederungen_id,
         indikatoren_id
     ) VALUES (
         CURRENT_TIMESTAMP(6),
@@ -5980,6 +5820,7 @@ BEGIN
         quellen_indikatoren_id_in,
         themen_in,
         einheiten_in,
+        untergliederungen_in,
         v_new_id
     );
 
@@ -6066,138 +5907,6 @@ DELIMITER ;
 
 DELIMITER $$
 
-CREATE PROCEDURE insert_into_daten(
-    IN datum_in DATE,
-    IN wert_in DOUBLE,
-    IN berechnet_in BOOLEAN,
-    IN laender_in INTEGER,
-    IN indikatoren_in INTEGER,
-    OUT new_daten_id_out INTEGER
-)
-BEGIN
-    DECLARE v_new_id INTEGER;
-    DECLARE v_nutzer_id INTEGER;
-    DECLARE v_current_username VARCHAR(256);
-
-    DECLARE EXIT HANDLER FOR SQLEXCEPTION
-    BEGIN
-        SET @__insert_allowed__ = NULL;
-        ROLLBACK;
-        RESIGNAL;
-    END;
-
-    START TRANSACTION;
-
-    CALL insert_current_nutzer();
-
-    SET v_current_username = get_aktuellen_nutzer_namen();
-    SET v_nutzer_id = (
-        SELECT nutzer_id
-        FROM view_nutzer_aktuell
-        WHERE name = v_current_username
-        LIMIT 1
-    );
-
-    SET v_new_id = (
-        SELECT neue_daten_id
-        FROM view_daten_neue_id
-    );
-
-    SET @__insert_allowed__ = TRUE;
-
-    INSERT INTO tab_daten(
-        gueltig_seit,
-        ist_aktiv,
-        ersteller_nutzer_id,
-        datum,
-        wert,
-        berechnet,
-        laender_id,
-        indikatoren_id,
-        daten_id
-    ) VALUES (
-        CURRENT_TIMESTAMP(6),
-        TRUE,
-        v_nutzer_id,
-        datum_in,
-        wert_in,
-        berechnet_in,
-        laender_in,
-        indikatoren_in,
-        v_new_id
-    );
-
-    SET @__insert_allowed__ = NULL;
-
-    SET new_daten_id_out = v_new_id;
-    
-    COMMIT;
-END$$
-
-DELIMITER ;
-
-DELIMITER $$
-
-CREATE PROCEDURE insert_into_ugl(
-    IN name_in VARCHAR(64),
-    OUT new_ugl_id_out INTEGER
-)
-BEGIN
-    DECLARE v_new_id INTEGER;
-    DECLARE v_nutzer_id INTEGER;
-    DECLARE v_current_username VARCHAR(256);
-
-    DECLARE EXIT HANDLER FOR SQLEXCEPTION
-    BEGIN
-        SET @__insert_allowed__ = NULL;
-        ROLLBACK;
-        RESIGNAL;
-    END;
-
-    START TRANSACTION;
-
-    CALL insert_current_nutzer();
-
-    SET v_current_username = get_aktuellen_nutzer_namen();
-    SET v_nutzer_id = (
-        SELECT nutzer_id
-        FROM view_nutzer_aktuell
-        WHERE name = v_current_username
-        LIMIT 1
-    );
-
-    SET v_new_id = (
-        SELECT neue_ugl_id
-        FROM view_ugl_neue_id
-    );
-
-    SET @__insert_allowed__ = TRUE;
-
-    INSERT INTO tab_ugl(
-        gueltig_seit,
-        ist_aktiv,
-        ersteller_nutzer_id,
-        name,
-        ugl_id
-    ) VALUES (
-        CURRENT_TIMESTAMP(6),
-        TRUE,
-        v_nutzer_id,
-        name_in,
-        v_new_id
-    );
-
-    SET @__insert_allowed__ = NULL;
-
-    SET new_ugl_id_out = v_new_id;
-    
-    COMMIT;
-END$$
-
-DELIMITER ;
-
-DELIMITER $$
-
 CREATE PROCEDURE insert_into_ugl_werte(
     IN name_in VARCHAR(64),
     IN untergliederungen_in INTEGER,
@@ -6264,10 +5973,14 @@ DELIMITER ;
 
 DELIMITER $$
 
-CREATE PROCEDURE insert_into_ugl_zo(
-    IN untergliederungswerte_in INTEGER,
-    IN daten_in INTEGER,
-    OUT new_ugl_zo_id_out INTEGER
+CREATE PROCEDURE insert_into_daten(
+    IN datum_in DATE,
+    IN wert_in DOUBLE,
+    IN berechnet_in BOOLEAN,
+    IN laender_in INTEGER,
+    IN indikatoren_in INTEGER,
+    IN ugl_werte_in INTEGER,
+    OUT new_daten_id_out INTEGER
 )
 BEGIN
     DECLARE v_new_id INTEGER;
@@ -6294,31 +6007,39 @@ BEGIN
     );
 
     SET v_new_id = (
-        SELECT neue_ugl_zo_id
-        FROM view_ugl_zo_neue_id
+        SELECT neue_daten_id
+        FROM view_daten_neue_id
     );
 
     SET @__insert_allowed__ = TRUE;
 
-    INSERT INTO tab_ugl_zo(
+    INSERT INTO tab_daten(
         gueltig_seit,
         ist_aktiv,
         ersteller_nutzer_id,
-        untergliederungswerte_id,
-        daten_id,
-        ugl_zo_id
+        datum,
+        wert,
+        berechnet,
+        laender_id,
+        indikatoren_id,
+        ugl_werte_id,
+        daten_id
     ) VALUES (
         CURRENT_TIMESTAMP(6),
         TRUE,
         v_nutzer_id,
-        untergliederungswerte_in,
-        daten_in,
+        datum_in,
+        wert_in,
+        berechnet_in,
+        laender_in,
+        indikatoren_in,
+        ugl_werte_in,
         v_new_id
     );
 
     SET @__insert_allowed__ = NULL;
 
-    SET new_ugl_zo_id_out = v_new_id;
+    SET new_daten_id_out = v_new_id;
     
     COMMIT;
 END$$
@@ -8785,6 +8506,69 @@ DELIMITER ;
 
 DELIMITER $$
 
+CREATE PROCEDURE update_value_ugl_name(
+    IN ugl_id_in INTEGER,
+    IN value_in VARCHAR(64)
+)
+BEGIN
+
+    DECLARE v_nutzer_id INTEGER;
+    DECLARE v_current_username VARCHAR(256);
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_ugl_aktuell
+        WHERE ugl_id = ugl_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in ugl!';
+    END IF;
+
+    CALL insert_current_nutzer();
+
+    SET v_current_username = get_aktuellen_nutzer_namen();
+    SET v_nutzer_id = (
+        SELECT nutzer_id
+        FROM view_nutzer_aktuell
+        WHERE name = v_current_username
+        LIMIT 1
+    );
+
+
+    SET @__insert_allowed__ = TRUE;
+
+    INSERT INTO tab_ugl(
+        gueltig_seit,
+        ist_aktiv,
+        ersteller_nutzer_id,
+        name,
+        ugl_id
+    ) VALUES (
+        CURRENT_TIMESTAMP(6),
+        TRUE,
+        v_nutzer_id,
+        value_in,
+        ugl_id_in
+    );
+
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
+END$$
+
+DELIMITER ;
+
+DELIMITER $$
+
 CREATE PROCEDURE update_value_indikatoren_faktor(
     IN indikatoren_id_in INTEGER,
     IN value_in DOUBLE
@@ -8799,6 +8583,7 @@ BEGIN
     DECLARE v_quellen_indikatoren_id VARCHAR(128);
     DECLARE v_themen INTEGER;
     DECLARE v_einheiten INTEGER;
+    DECLARE v_untergliederungen INTEGER;
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
@@ -8840,7 +8625,8 @@ BEGIN
         beschreibung_en,
         quellen_indikatoren_id,
         themen_id,
-        einheiten_id
+        einheiten_id,
+        untergliederungen_id
     INTO
         v_faktor,
         v_dezimalstellen,
@@ -8850,7 +8636,8 @@ BEGIN
         v_beschreibung_en,
         v_quellen_indikatoren_id,
         v_themen,
-        v_einheiten
+        v_einheiten,
+        v_untergliederungen
     FROM view_indikatoren_aktuell
     WHERE indikatoren_id = indikatoren_id_in;
 
@@ -8869,6 +8656,7 @@ BEGIN
         quellen_indikatoren_id,
         themen_id,
         einheiten_id,
+        untergliederungen_id,
         indikatoren_id
     ) VALUES (
         CURRENT_TIMESTAMP(6),
@@ -8883,6 +8671,7 @@ BEGIN
         v_quellen_indikatoren_id,
         v_themen,
         v_einheiten,
+        v_untergliederungen,
         indikatoren_id_in
     );
 
@@ -8909,6 +8698,7 @@ BEGIN
     DECLARE v_quellen_indikatoren_id VARCHAR(128);
     DECLARE v_themen INTEGER;
     DECLARE v_einheiten INTEGER;
+    DECLARE v_untergliederungen INTEGER;
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
@@ -8950,7 +8740,8 @@ BEGIN
         beschreibung_en,
         quellen_indikatoren_id,
         themen_id,
-        einheiten_id
+        einheiten_id,
+        untergliederungen_id
     INTO
         v_faktor,
         v_dezimalstellen,
@@ -8960,7 +8751,8 @@ BEGIN
         v_beschreibung_en,
         v_quellen_indikatoren_id,
         v_themen,
-        v_einheiten
+        v_einheiten,
+        v_untergliederungen
     FROM view_indikatoren_aktuell
     WHERE indikatoren_id = indikatoren_id_in;
 
@@ -8979,6 +8771,7 @@ BEGIN
         quellen_indikatoren_id,
         themen_id,
         einheiten_id,
+        untergliederungen_id,
         indikatoren_id
     ) VALUES (
         CURRENT_TIMESTAMP(6),
@@ -8993,6 +8786,7 @@ BEGIN
         v_quellen_indikatoren_id,
         v_themen,
         v_einheiten,
+        v_untergliederungen,
         indikatoren_id_in
     );
 
@@ -9019,6 +8813,7 @@ BEGIN
     DECLARE v_quellen_indikatoren_id VARCHAR(128);
     DECLARE v_themen INTEGER;
     DECLARE v_einheiten INTEGER;
+    DECLARE v_untergliederungen INTEGER;
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
@@ -9060,7 +8855,8 @@ BEGIN
         beschreibung_en,
         quellen_indikatoren_id,
         themen_id,
-        einheiten_id
+        einheiten_id,
+        untergliederungen_id
     INTO
         v_faktor,
         v_dezimalstellen,
@@ -9070,7 +8866,8 @@ BEGIN
         v_beschreibung_en,
         v_quellen_indikatoren_id,
         v_themen,
-        v_einheiten
+        v_einheiten,
+        v_untergliederungen
     FROM view_indikatoren_aktuell
     WHERE indikatoren_id = indikatoren_id_in;
 
@@ -9089,6 +8886,7 @@ BEGIN
         quellen_indikatoren_id,
         themen_id,
         einheiten_id,
+        untergliederungen_id,
         indikatoren_id
     ) VALUES (
         CURRENT_TIMESTAMP(6),
@@ -9103,6 +8901,7 @@ BEGIN
         v_quellen_indikatoren_id,
         v_themen,
         v_einheiten,
+        v_untergliederungen,
         indikatoren_id_in
     );
 
@@ -9129,6 +8928,7 @@ BEGIN
     DECLARE v_quellen_indikatoren_id VARCHAR(128);
     DECLARE v_themen INTEGER;
     DECLARE v_einheiten INTEGER;
+    DECLARE v_untergliederungen INTEGER;
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
@@ -9170,7 +8970,8 @@ BEGIN
         beschreibung_en,
         quellen_indikatoren_id,
         themen_id,
-        einheiten_id
+        einheiten_id,
+        untergliederungen_id
     INTO
         v_faktor,
         v_dezimalstellen,
@@ -9180,7 +8981,8 @@ BEGIN
         v_beschreibung_en,
         v_quellen_indikatoren_id,
         v_themen,
-        v_einheiten
+        v_einheiten,
+        v_untergliederungen
     FROM view_indikatoren_aktuell
     WHERE indikatoren_id = indikatoren_id_in;
 
@@ -9199,6 +9001,7 @@ BEGIN
         quellen_indikatoren_id,
         themen_id,
         einheiten_id,
+        untergliederungen_id,
         indikatoren_id
     ) VALUES (
         CURRENT_TIMESTAMP(6),
@@ -9213,6 +9016,7 @@ BEGIN
         v_quellen_indikatoren_id,
         v_themen,
         v_einheiten,
+        v_untergliederungen,
         indikatoren_id_in
     );
 
@@ -9239,6 +9043,7 @@ BEGIN
     DECLARE v_quellen_indikatoren_id VARCHAR(128);
     DECLARE v_themen INTEGER;
     DECLARE v_einheiten INTEGER;
+    DECLARE v_untergliederungen INTEGER;
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
@@ -9280,7 +9085,8 @@ BEGIN
         beschreibung_en,
         quellen_indikatoren_id,
         themen_id,
-        einheiten_id
+        einheiten_id,
+        untergliederungen_id
     INTO
         v_faktor,
         v_dezimalstellen,
@@ -9290,7 +9096,8 @@ BEGIN
         v_beschreibung_en,
         v_quellen_indikatoren_id,
         v_themen,
-        v_einheiten
+        v_einheiten,
+        v_untergliederungen
     FROM view_indikatoren_aktuell
     WHERE indikatoren_id = indikatoren_id_in;
 
@@ -9309,6 +9116,7 @@ BEGIN
         quellen_indikatoren_id,
         themen_id,
         einheiten_id,
+        untergliederungen_id,
         indikatoren_id
     ) VALUES (
         CURRENT_TIMESTAMP(6),
@@ -9323,6 +9131,7 @@ BEGIN
         v_quellen_indikatoren_id,
         v_themen,
         v_einheiten,
+        v_untergliederungen,
         indikatoren_id_in
     );
 
@@ -9349,6 +9158,7 @@ BEGIN
     DECLARE v_quellen_indikatoren_id VARCHAR(128);
     DECLARE v_themen INTEGER;
     DECLARE v_einheiten INTEGER;
+    DECLARE v_untergliederungen INTEGER;
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
@@ -9390,7 +9200,8 @@ BEGIN
         beschreibung_en,
         quellen_indikatoren_id,
         themen_id,
-        einheiten_id
+        einheiten_id,
+        untergliederungen_id
     INTO
         v_faktor,
         v_dezimalstellen,
@@ -9400,7 +9211,8 @@ BEGIN
         v_beschreibung_en,
         v_quellen_indikatoren_id,
         v_themen,
-        v_einheiten
+        v_einheiten,
+        v_untergliederungen
     FROM view_indikatoren_aktuell
     WHERE indikatoren_id = indikatoren_id_in;
 
@@ -9419,6 +9231,7 @@ BEGIN
         quellen_indikatoren_id,
         themen_id,
         einheiten_id,
+        untergliederungen_id,
         indikatoren_id
     ) VALUES (
         CURRENT_TIMESTAMP(6),
@@ -9433,6 +9246,7 @@ BEGIN
         v_quellen_indikatoren_id,
         v_themen,
         v_einheiten,
+        v_untergliederungen,
         indikatoren_id_in
     );
 
@@ -9459,6 +9273,7 @@ BEGIN
     DECLARE v_quellen_indikatoren_id VARCHAR(128);
     DECLARE v_themen INTEGER;
     DECLARE v_einheiten INTEGER;
+    DECLARE v_untergliederungen INTEGER;
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
@@ -9500,7 +9315,8 @@ BEGIN
         beschreibung_en,
         quellen_indikatoren_id,
         themen_id,
-        einheiten_id
+        einheiten_id,
+        untergliederungen_id
     INTO
         v_faktor,
         v_dezimalstellen,
@@ -9510,7 +9326,8 @@ BEGIN
         v_beschreibung_en,
         v_quellen_indikatoren_id,
         v_themen,
-        v_einheiten
+        v_einheiten,
+        v_untergliederungen
     FROM view_indikatoren_aktuell
     WHERE indikatoren_id = indikatoren_id_in;
 
@@ -9529,6 +9346,7 @@ BEGIN
         quellen_indikatoren_id,
         themen_id,
         einheiten_id,
+        untergliederungen_id,
         indikatoren_id
     ) VALUES (
         CURRENT_TIMESTAMP(6),
@@ -9543,6 +9361,7 @@ BEGIN
         value_in,
         v_themen,
         v_einheiten,
+        v_untergliederungen,
         indikatoren_id_in
     );
 
@@ -9569,6 +9388,7 @@ BEGIN
     DECLARE v_quellen_indikatoren_id VARCHAR(128);
     DECLARE v_themen INTEGER;
     DECLARE v_einheiten INTEGER;
+    DECLARE v_untergliederungen INTEGER;
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
@@ -9610,7 +9430,8 @@ BEGIN
         beschreibung_en,
         quellen_indikatoren_id,
         themen_id,
-        einheiten_id
+        einheiten_id,
+        untergliederungen_id
     INTO
         v_faktor,
         v_dezimalstellen,
@@ -9620,7 +9441,8 @@ BEGIN
         v_beschreibung_en,
         v_quellen_indikatoren_id,
         v_themen,
-        v_einheiten
+        v_einheiten,
+        v_untergliederungen
     FROM view_indikatoren_aktuell
     WHERE indikatoren_id = indikatoren_id_in;
 
@@ -9639,6 +9461,7 @@ BEGIN
         quellen_indikatoren_id,
         themen_id,
         einheiten_id,
+        untergliederungen_id,
         indikatoren_id
     ) VALUES (
         CURRENT_TIMESTAMP(6),
@@ -9653,6 +9476,7 @@ BEGIN
         v_quellen_indikatoren_id,
         value_in,
         v_einheiten,
+        v_untergliederungen,
         indikatoren_id_in
     );
 
@@ -9679,6 +9503,7 @@ BEGIN
     DECLARE v_quellen_indikatoren_id VARCHAR(128);
     DECLARE v_themen INTEGER;
     DECLARE v_einheiten INTEGER;
+    DECLARE v_untergliederungen INTEGER;
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
@@ -9720,7 +9545,8 @@ BEGIN
         beschreibung_en,
         quellen_indikatoren_id,
         themen_id,
-        einheiten_id
+        einheiten_id,
+        untergliederungen_id
     INTO
         v_faktor,
         v_dezimalstellen,
@@ -9730,7 +9556,8 @@ BEGIN
         v_beschreibung_en,
         v_quellen_indikatoren_id,
         v_themen,
-        v_einheiten
+        v_einheiten,
+        v_untergliederungen
     FROM view_indikatoren_aktuell
     WHERE indikatoren_id = indikatoren_id_in;
 
@@ -9749,6 +9576,7 @@ BEGIN
         quellen_indikatoren_id,
         themen_id,
         einheiten_id,
+        untergliederungen_id,
         indikatoren_id
     ) VALUES (
         CURRENT_TIMESTAMP(6),
@@ -9762,6 +9590,122 @@ BEGIN
         v_beschreibung_en,
         v_quellen_indikatoren_id,
         v_themen,
+        value_in,
+        v_untergliederungen,
+        indikatoren_id_in
+    );
+
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
+END$$
+
+DELIMITER ;
+
+DELIMITER $$
+
+CREATE PROCEDURE update_value_indikatoren_untergliederungen(
+    IN indikatoren_id_in INTEGER,
+    IN value_in INTEGER
+)
+BEGIN
+    DECLARE v_faktor DOUBLE;
+    DECLARE v_dezimalstellen TINYINT UNSIGNED;
+    DECLARE v_name_de VARCHAR(256);
+    DECLARE v_name_en VARCHAR(256);
+    DECLARE v_beschreibung_de VARCHAR(4096);
+    DECLARE v_beschreibung_en VARCHAR(4096);
+    DECLARE v_quellen_indikatoren_id VARCHAR(128);
+    DECLARE v_themen INTEGER;
+    DECLARE v_einheiten INTEGER;
+    DECLARE v_untergliederungen INTEGER;
+
+    DECLARE v_nutzer_id INTEGER;
+    DECLARE v_current_username VARCHAR(256);
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_indikatoren_aktuell
+        WHERE indikatoren_id = indikatoren_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in indikatoren!';
+    END IF;
+
+    CALL insert_current_nutzer();
+
+    SET v_current_username = get_aktuellen_nutzer_namen();
+    SET v_nutzer_id = (
+        SELECT nutzer_id
+        FROM view_nutzer_aktuell
+        WHERE name = v_current_username
+        LIMIT 1
+    );
+
+    SELECT 
+        faktor,
+        dezimalstellen,
+        name_de,
+        name_en,
+        beschreibung_de,
+        beschreibung_en,
+        quellen_indikatoren_id,
+        themen_id,
+        einheiten_id,
+        untergliederungen_id
+    INTO
+        v_faktor,
+        v_dezimalstellen,
+        v_name_de,
+        v_name_en,
+        v_beschreibung_de,
+        v_beschreibung_en,
+        v_quellen_indikatoren_id,
+        v_themen,
+        v_einheiten,
+        v_untergliederungen
+    FROM view_indikatoren_aktuell
+    WHERE indikatoren_id = indikatoren_id_in;
+
+    SET @__insert_allowed__ = TRUE;
+
+    INSERT INTO tab_indikatoren(
+        gueltig_seit,
+        ist_aktiv,
+        ersteller_nutzer_id,
+        faktor,
+        dezimalstellen,
+        name_de,
+        name_en,
+        beschreibung_de,
+        beschreibung_en,
+        quellen_indikatoren_id,
+        themen_id,
+        einheiten_id,
+        untergliederungen_id,
+        indikatoren_id
+    ) VALUES (
+        CURRENT_TIMESTAMP(6),
+        TRUE,
+        v_nutzer_id,
+        v_faktor,
+        v_dezimalstellen,
+        v_name_de,
+        v_name_en,
+        v_beschreibung_de,
+        v_beschreibung_en,
+        v_quellen_indikatoren_id,
+        v_themen,
+        v_einheiten,
         value_in,
         indikatoren_id_in
     );
@@ -10225,519 +10169,6 @@ DELIMITER ;
 
 DELIMITER $$
 
-CREATE PROCEDURE update_value_daten_datum(
-    IN daten_id_in INTEGER,
-    IN value_in DATE
-)
-BEGIN
-    DECLARE v_datum DATE;
-    DECLARE v_wert DOUBLE;
-    DECLARE v_berechnet BOOLEAN;
-    DECLARE v_laender INTEGER;
-    DECLARE v_indikatoren INTEGER;
-
-    DECLARE v_nutzer_id INTEGER;
-    DECLARE v_current_username VARCHAR(256);
-
-    DECLARE EXIT HANDLER FOR SQLEXCEPTION
-    BEGIN
-        SET @__insert_allowed__ = NULL;
-        ROLLBACK;
-        RESIGNAL;
-    END;
-
-    START TRANSACTION;
-
-    IF NOT EXISTS (
-        SELECT 1
-        FROM view_daten_aktuell
-        WHERE daten_id = daten_id_in
-    ) THEN
-        SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in daten!';
-    END IF;
-
-    CALL insert_current_nutzer();
-
-    SET v_current_username = get_aktuellen_nutzer_namen();
-    SET v_nutzer_id = (
-        SELECT nutzer_id
-        FROM view_nutzer_aktuell
-        WHERE name = v_current_username
-        LIMIT 1
-    );
-
-    SELECT 
-        datum,
-        wert,
-        berechnet,
-        laender_id,
-        indikatoren_id
-    INTO
-        v_datum,
-        v_wert,
-        v_berechnet,
-        v_laender,
-        v_indikatoren
-    FROM view_daten_aktuell
-    WHERE daten_id = daten_id_in;
-
-    SET @__insert_allowed__ = TRUE;
-
-    INSERT INTO tab_daten(
-        gueltig_seit,
-        ist_aktiv,
-        ersteller_nutzer_id,
-        datum,
-        wert,
-        berechnet,
-        laender_id,
-        indikatoren_id,
-        daten_id
-    ) VALUES (
-        CURRENT_TIMESTAMP(6),
-        TRUE,
-        v_nutzer_id,
-        value_in,
-        v_wert,
-        v_berechnet,
-        v_laender,
-        v_indikatoren,
-        daten_id_in
-    );
-
-    SET @__insert_allowed__ = NULL;
-
-    COMMIT;
-END$$
-
-DELIMITER ;
-
-DELIMITER $$
-
-CREATE PROCEDURE update_value_daten_wert(
-    IN daten_id_in INTEGER,
-    IN value_in DOUBLE
-)
-BEGIN
-    DECLARE v_datum DATE;
-    DECLARE v_wert DOUBLE;
-    DECLARE v_berechnet BOOLEAN;
-    DECLARE v_laender INTEGER;
-    DECLARE v_indikatoren INTEGER;
-
-    DECLARE v_nutzer_id INTEGER;
-    DECLARE v_current_username VARCHAR(256);
-
-    DECLARE EXIT HANDLER FOR SQLEXCEPTION
-    BEGIN
-        SET @__insert_allowed__ = NULL;
-        ROLLBACK;
-        RESIGNAL;
-    END;
-
-    START TRANSACTION;
-
-    IF NOT EXISTS (
-        SELECT 1
-        FROM view_daten_aktuell
-        WHERE daten_id = daten_id_in
-    ) THEN
-        SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in daten!';
-    END IF;
-
-    CALL insert_current_nutzer();
-
-    SET v_current_username = get_aktuellen_nutzer_namen();
-    SET v_nutzer_id = (
-        SELECT nutzer_id
-        FROM view_nutzer_aktuell
-        WHERE name = v_current_username
-        LIMIT 1
-    );
-
-    SELECT 
-        datum,
-        wert,
-        berechnet,
-        laender_id,
-        indikatoren_id
-    INTO
-        v_datum,
-        v_wert,
-        v_berechnet,
-        v_laender,
-        v_indikatoren
-    FROM view_daten_aktuell
-    WHERE daten_id = daten_id_in;
-
-    SET @__insert_allowed__ = TRUE;
-
-    INSERT INTO tab_daten(
-        gueltig_seit,
-        ist_aktiv,
-        ersteller_nutzer_id,
-        datum,
-        wert,
-        berechnet,
-        laender_id,
-        indikatoren_id,
-        daten_id
-    ) VALUES (
-        CURRENT_TIMESTAMP(6),
-        TRUE,
-        v_nutzer_id,
-        v_datum,
-        value_in,
-        v_berechnet,
-        v_laender,
-        v_indikatoren,
-        daten_id_in
-    );
-
-    SET @__insert_allowed__ = NULL;
-
-    COMMIT;
-END$$
-
-DELIMITER ;
-
-DELIMITER $$
-
-CREATE PROCEDURE update_value_daten_berechnet(
-    IN daten_id_in INTEGER,
-    IN value_in BOOLEAN
-)
-BEGIN
-    DECLARE v_datum DATE;
-    DECLARE v_wert DOUBLE;
-    DECLARE v_berechnet BOOLEAN;
-    DECLARE v_laender INTEGER;
-    DECLARE v_indikatoren INTEGER;
-
-    DECLARE v_nutzer_id INTEGER;
-    DECLARE v_current_username VARCHAR(256);
-
-    DECLARE EXIT HANDLER FOR SQLEXCEPTION
-    BEGIN
-        SET @__insert_allowed__ = NULL;
-        ROLLBACK;
-        RESIGNAL;
-    END;
-
-    START TRANSACTION;
-
-    IF NOT EXISTS (
-        SELECT 1
-        FROM view_daten_aktuell
-        WHERE daten_id = daten_id_in
-    ) THEN
-        SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in daten!';
-    END IF;
-
-    CALL insert_current_nutzer();
-
-    SET v_current_username = get_aktuellen_nutzer_namen();
-    SET v_nutzer_id = (
-        SELECT nutzer_id
-        FROM view_nutzer_aktuell
-        WHERE name = v_current_username
-        LIMIT 1
-    );
-
-    SELECT 
-        datum,
-        wert,
-        berechnet,
-        laender_id,
-        indikatoren_id
-    INTO
-        v_datum,
-        v_wert,
-        v_berechnet,
-        v_laender,
-        v_indikatoren
-    FROM view_daten_aktuell
-    WHERE daten_id = daten_id_in;
-
-    SET @__insert_allowed__ = TRUE;
-
-    INSERT INTO tab_daten(
-        gueltig_seit,
-        ist_aktiv,
-        ersteller_nutzer_id,
-        datum,
-        wert,
-        berechnet,
-        laender_id,
-        indikatoren_id,
-        daten_id
-    ) VALUES (
-        CURRENT_TIMESTAMP(6),
-        TRUE,
-        v_nutzer_id,
-        v_datum,
-        v_wert,
-        value_in,
-        v_laender,
-        v_indikatoren,
-        daten_id_in
-    );
-
-    SET @__insert_allowed__ = NULL;
-
-    COMMIT;
-END$$
-
-DELIMITER ;
-
-DELIMITER $$
-
-CREATE PROCEDURE update_value_daten_laender(
-    IN daten_id_in INTEGER,
-    IN value_in INTEGER
-)
-BEGIN
-    DECLARE v_datum DATE;
-    DECLARE v_wert DOUBLE;
-    DECLARE v_berechnet BOOLEAN;
-    DECLARE v_laender INTEGER;
-    DECLARE v_indikatoren INTEGER;
-
-    DECLARE v_nutzer_id INTEGER;
-    DECLARE v_current_username VARCHAR(256);
-
-    DECLARE EXIT HANDLER FOR SQLEXCEPTION
-    BEGIN
-        SET @__insert_allowed__ = NULL;
-        ROLLBACK;
-        RESIGNAL;
-    END;
-
-    START TRANSACTION;
-
-    IF NOT EXISTS (
-        SELECT 1
-        FROM view_daten_aktuell
-        WHERE daten_id = daten_id_in
-    ) THEN
-        SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in daten!';
-    END IF;
-
-    CALL insert_current_nutzer();
-
-    SET v_current_username = get_aktuellen_nutzer_namen();
-    SET v_nutzer_id = (
-        SELECT nutzer_id
-        FROM view_nutzer_aktuell
-        WHERE name = v_current_username
-        LIMIT 1
-    );
-
-    SELECT 
-        datum,
-        wert,
-        berechnet,
-        laender_id,
-        indikatoren_id
-    INTO
-        v_datum,
-        v_wert,
-        v_berechnet,
-        v_laender,
-        v_indikatoren
-    FROM view_daten_aktuell
-    WHERE daten_id = daten_id_in;
-
-    SET @__insert_allowed__ = TRUE;
-
-    INSERT INTO tab_daten(
-        gueltig_seit,
-        ist_aktiv,
-        ersteller_nutzer_id,
-        datum,
-        wert,
-        berechnet,
-        laender_id,
-        indikatoren_id,
-        daten_id
-    ) VALUES (
-        CURRENT_TIMESTAMP(6),
-        TRUE,
-        v_nutzer_id,
-        v_datum,
-        v_wert,
-        v_berechnet,
-        value_in,
-        v_indikatoren,
-        daten_id_in
-    );
-
-    SET @__insert_allowed__ = NULL;
-
-    COMMIT;
-END$$
-
-DELIMITER ;
-
-DELIMITER $$
-
-CREATE PROCEDURE update_value_daten_indikatoren(
-    IN daten_id_in INTEGER,
-    IN value_in INTEGER
-)
-BEGIN
-    DECLARE v_datum DATE;
-    DECLARE v_wert DOUBLE;
-    DECLARE v_berechnet BOOLEAN;
-    DECLARE v_laender INTEGER;
-    DECLARE v_indikatoren INTEGER;
-
-    DECLARE v_nutzer_id INTEGER;
-    DECLARE v_current_username VARCHAR(256);
-
-    DECLARE EXIT HANDLER FOR SQLEXCEPTION
-    BEGIN
-        SET @__insert_allowed__ = NULL;
-        ROLLBACK;
-        RESIGNAL;
-    END;
-
-    START TRANSACTION;
-
-    IF NOT EXISTS (
-        SELECT 1
-        FROM view_daten_aktuell
-        WHERE daten_id = daten_id_in
-    ) THEN
-        SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in daten!';
-    END IF;
-
-    CALL insert_current_nutzer();
-
-    SET v_current_username = get_aktuellen_nutzer_namen();
-    SET v_nutzer_id = (
-        SELECT nutzer_id
-        FROM view_nutzer_aktuell
-        WHERE name = v_current_username
-        LIMIT 1
-    );
-
-    SELECT 
-        datum,
-        wert,
-        berechnet,
-        laender_id,
-        indikatoren_id
-    INTO
-        v_datum,
-        v_wert,
-        v_berechnet,
-        v_laender,
-        v_indikatoren
-    FROM view_daten_aktuell
-    WHERE daten_id = daten_id_in;
-
-    SET @__insert_allowed__ = TRUE;
-
-    INSERT INTO tab_daten(
-        gueltig_seit,
-        ist_aktiv,
-        ersteller_nutzer_id,
-        datum,
-        wert,
-        berechnet,
-        laender_id,
-        indikatoren_id,
-        daten_id
-    ) VALUES (
-        CURRENT_TIMESTAMP(6),
-        TRUE,
-        v_nutzer_id,
-        v_datum,
-        v_wert,
-        v_berechnet,
-        v_laender,
-        value_in,
-        daten_id_in
-    );
-
-    SET @__insert_allowed__ = NULL;
-
-    COMMIT;
-END$$
-
-DELIMITER ;
-
-DELIMITER $$
-
-CREATE PROCEDURE update_value_ugl_name(
-    IN ugl_id_in INTEGER,
-    IN value_in VARCHAR(64)
-)
-BEGIN
-
-    DECLARE v_nutzer_id INTEGER;
-    DECLARE v_current_username VARCHAR(256);
-
-    DECLARE EXIT HANDLER FOR SQLEXCEPTION
-    BEGIN
-        SET @__insert_allowed__ = NULL;
-        ROLLBACK;
-        RESIGNAL;
-    END;
-
-    START TRANSACTION;
-
-    IF NOT EXISTS (
-        SELECT 1
-        FROM view_ugl_aktuell
-        WHERE ugl_id = ugl_id_in
-    ) THEN
-        SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in ugl!';
-    END IF;
-
-    CALL insert_current_nutzer();
-
-    SET v_current_username = get_aktuellen_nutzer_namen();
-    SET v_nutzer_id = (
-        SELECT nutzer_id
-        FROM view_nutzer_aktuell
-        WHERE name = v_current_username
-        LIMIT 1
-    );
-
-
-    SET @__insert_allowed__ = TRUE;
-
-    INSERT INTO tab_ugl(
-        gueltig_seit,
-        ist_aktiv,
-        ersteller_nutzer_id,
-        name,
-        ugl_id
-    ) VALUES (
-        CURRENT_TIMESTAMP(6),
-        TRUE,
-        v_nutzer_id,
-        value_in,
-        ugl_id_in
-    );
-
-    SET @__insert_allowed__ = NULL;
-
-    COMMIT;
-END$$
-
-DELIMITER ;
-
-DELIMITER $$
-
 CREATE PROCEDURE update_value_ugl_werte_name(
     IN ugl_werte_id_in INTEGER,
     IN value_in VARCHAR(64)
@@ -10978,13 +10409,17 @@ DELIMITER ;
 
 DELIMITER $$
 
-CREATE PROCEDURE update_value_ugl_zo_untergliederungswerte(
-    IN ugl_zo_id_in INTEGER,
-    IN value_in INTEGER
+CREATE PROCEDURE update_value_daten_datum(
+    IN daten_id_in INTEGER,
+    IN value_in DATE
 )
 BEGIN
-    DECLARE v_untergliederungswerte INTEGER;
-    DECLARE v_daten INTEGER;
+    DECLARE v_datum DATE;
+    DECLARE v_wert DOUBLE;
+    DECLARE v_berechnet BOOLEAN;
+    DECLARE v_laender INTEGER;
+    DECLARE v_indikatoren INTEGER;
+    DECLARE v_ugl_werte INTEGER;
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
@@ -11000,11 +10435,11 @@ BEGIN
 
     IF NOT EXISTS (
         SELECT 1
-        FROM view_ugl_zo_aktuell
-        WHERE ugl_zo_id = ugl_zo_id_in
+        FROM view_daten_aktuell
+        WHERE daten_id = daten_id_in
     ) THEN
         SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in ugl_zo!';
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in daten!';
     END IF;
 
     CALL insert_current_nutzer();
@@ -11018,30 +10453,46 @@ BEGIN
     );
 
     SELECT 
-        untergliederungswerte_id,
-        daten_id
+        datum,
+        wert,
+        berechnet,
+        laender_id,
+        indikatoren_id,
+        ugl_werte_id
     INTO
-        v_untergliederungswerte,
-        v_daten
-    FROM view_ugl_zo_aktuell
-    WHERE ugl_zo_id = ugl_zo_id_in;
+        v_datum,
+        v_wert,
+        v_berechnet,
+        v_laender,
+        v_indikatoren,
+        v_ugl_werte
+    FROM view_daten_aktuell
+    WHERE daten_id = daten_id_in;
 
     SET @__insert_allowed__ = TRUE;
 
-    INSERT INTO tab_ugl_zo(
+    INSERT INTO tab_daten(
         gueltig_seit,
         ist_aktiv,
         ersteller_nutzer_id,
-        untergliederungswerte_id,
-        daten_id,
-        ugl_zo_id
+        datum,
+        wert,
+        berechnet,
+        laender_id,
+        indikatoren_id,
+        ugl_werte_id,
+        daten_id
     ) VALUES (
         CURRENT_TIMESTAMP(6),
         TRUE,
         v_nutzer_id,
         value_in,
-        v_daten,
-        ugl_zo_id_in
+        v_wert,
+        v_berechnet,
+        v_laender,
+        v_indikatoren,
+        v_ugl_werte,
+        daten_id_in
     );
 
     SET @__insert_allowed__ = NULL;
@@ -11053,13 +10504,17 @@ DELIMITER ;
 
 DELIMITER $$
 
-CREATE PROCEDURE update_value_ugl_zo_daten(
-    IN ugl_zo_id_in INTEGER,
-    IN value_in INTEGER
+CREATE PROCEDURE update_value_daten_wert(
+    IN daten_id_in INTEGER,
+    IN value_in DOUBLE
 )
 BEGIN
-    DECLARE v_untergliederungswerte INTEGER;
-    DECLARE v_daten INTEGER;
+    DECLARE v_datum DATE;
+    DECLARE v_wert DOUBLE;
+    DECLARE v_berechnet BOOLEAN;
+    DECLARE v_laender INTEGER;
+    DECLARE v_indikatoren INTEGER;
+    DECLARE v_ugl_werte INTEGER;
 
     DECLARE v_nutzer_id INTEGER;
     DECLARE v_current_username VARCHAR(256);
@@ -11075,11 +10530,11 @@ BEGIN
 
     IF NOT EXISTS (
         SELECT 1
-        FROM view_ugl_zo_aktuell
-        WHERE ugl_zo_id = ugl_zo_id_in
+        FROM view_daten_aktuell
+        WHERE daten_id = daten_id_in
     ) THEN
         SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in ugl_zo!';
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in daten!';
     END IF;
 
     CALL insert_current_nutzer();
@@ -11093,30 +10548,426 @@ BEGIN
     );
 
     SELECT 
-        untergliederungswerte_id,
-        daten_id
+        datum,
+        wert,
+        berechnet,
+        laender_id,
+        indikatoren_id,
+        ugl_werte_id
     INTO
-        v_untergliederungswerte,
-        v_daten
-    FROM view_ugl_zo_aktuell
-    WHERE ugl_zo_id = ugl_zo_id_in;
+        v_datum,
+        v_wert,
+        v_berechnet,
+        v_laender,
+        v_indikatoren,
+        v_ugl_werte
+    FROM view_daten_aktuell
+    WHERE daten_id = daten_id_in;
 
     SET @__insert_allowed__ = TRUE;
 
-    INSERT INTO tab_ugl_zo(
+    INSERT INTO tab_daten(
         gueltig_seit,
         ist_aktiv,
         ersteller_nutzer_id,
-        untergliederungswerte_id,
-        daten_id,
-        ugl_zo_id
+        datum,
+        wert,
+        berechnet,
+        laender_id,
+        indikatoren_id,
+        ugl_werte_id,
+        daten_id
     ) VALUES (
         CURRENT_TIMESTAMP(6),
         TRUE,
         v_nutzer_id,
-        v_untergliederungswerte,
+        v_datum,
         value_in,
-        ugl_zo_id_in
+        v_berechnet,
+        v_laender,
+        v_indikatoren,
+        v_ugl_werte,
+        daten_id_in
+    );
+
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
+END$$
+
+DELIMITER ;
+
+DELIMITER $$
+
+CREATE PROCEDURE update_value_daten_berechnet(
+    IN daten_id_in INTEGER,
+    IN value_in BOOLEAN
+)
+BEGIN
+    DECLARE v_datum DATE;
+    DECLARE v_wert DOUBLE;
+    DECLARE v_berechnet BOOLEAN;
+    DECLARE v_laender INTEGER;
+    DECLARE v_indikatoren INTEGER;
+    DECLARE v_ugl_werte INTEGER;
+
+    DECLARE v_nutzer_id INTEGER;
+    DECLARE v_current_username VARCHAR(256);
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_daten_aktuell
+        WHERE daten_id = daten_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in daten!';
+    END IF;
+
+    CALL insert_current_nutzer();
+
+    SET v_current_username = get_aktuellen_nutzer_namen();
+    SET v_nutzer_id = (
+        SELECT nutzer_id
+        FROM view_nutzer_aktuell
+        WHERE name = v_current_username
+        LIMIT 1
+    );
+
+    SELECT 
+        datum,
+        wert,
+        berechnet,
+        laender_id,
+        indikatoren_id,
+        ugl_werte_id
+    INTO
+        v_datum,
+        v_wert,
+        v_berechnet,
+        v_laender,
+        v_indikatoren,
+        v_ugl_werte
+    FROM view_daten_aktuell
+    WHERE daten_id = daten_id_in;
+
+    SET @__insert_allowed__ = TRUE;
+
+    INSERT INTO tab_daten(
+        gueltig_seit,
+        ist_aktiv,
+        ersteller_nutzer_id,
+        datum,
+        wert,
+        berechnet,
+        laender_id,
+        indikatoren_id,
+        ugl_werte_id,
+        daten_id
+    ) VALUES (
+        CURRENT_TIMESTAMP(6),
+        TRUE,
+        v_nutzer_id,
+        v_datum,
+        v_wert,
+        value_in,
+        v_laender,
+        v_indikatoren,
+        v_ugl_werte,
+        daten_id_in
+    );
+
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
+END$$
+
+DELIMITER ;
+
+DELIMITER $$
+
+CREATE PROCEDURE update_value_daten_laender(
+    IN daten_id_in INTEGER,
+    IN value_in INTEGER
+)
+BEGIN
+    DECLARE v_datum DATE;
+    DECLARE v_wert DOUBLE;
+    DECLARE v_berechnet BOOLEAN;
+    DECLARE v_laender INTEGER;
+    DECLARE v_indikatoren INTEGER;
+    DECLARE v_ugl_werte INTEGER;
+
+    DECLARE v_nutzer_id INTEGER;
+    DECLARE v_current_username VARCHAR(256);
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_daten_aktuell
+        WHERE daten_id = daten_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in daten!';
+    END IF;
+
+    CALL insert_current_nutzer();
+
+    SET v_current_username = get_aktuellen_nutzer_namen();
+    SET v_nutzer_id = (
+        SELECT nutzer_id
+        FROM view_nutzer_aktuell
+        WHERE name = v_current_username
+        LIMIT 1
+    );
+
+    SELECT 
+        datum,
+        wert,
+        berechnet,
+        laender_id,
+        indikatoren_id,
+        ugl_werte_id
+    INTO
+        v_datum,
+        v_wert,
+        v_berechnet,
+        v_laender,
+        v_indikatoren,
+        v_ugl_werte
+    FROM view_daten_aktuell
+    WHERE daten_id = daten_id_in;
+
+    SET @__insert_allowed__ = TRUE;
+
+    INSERT INTO tab_daten(
+        gueltig_seit,
+        ist_aktiv,
+        ersteller_nutzer_id,
+        datum,
+        wert,
+        berechnet,
+        laender_id,
+        indikatoren_id,
+        ugl_werte_id,
+        daten_id
+    ) VALUES (
+        CURRENT_TIMESTAMP(6),
+        TRUE,
+        v_nutzer_id,
+        v_datum,
+        v_wert,
+        v_berechnet,
+        value_in,
+        v_indikatoren,
+        v_ugl_werte,
+        daten_id_in
+    );
+
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
+END$$
+
+DELIMITER ;
+
+DELIMITER $$
+
+CREATE PROCEDURE update_value_daten_indikatoren(
+    IN daten_id_in INTEGER,
+    IN value_in INTEGER
+)
+BEGIN
+    DECLARE v_datum DATE;
+    DECLARE v_wert DOUBLE;
+    DECLARE v_berechnet BOOLEAN;
+    DECLARE v_laender INTEGER;
+    DECLARE v_indikatoren INTEGER;
+    DECLARE v_ugl_werte INTEGER;
+
+    DECLARE v_nutzer_id INTEGER;
+    DECLARE v_current_username VARCHAR(256);
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_daten_aktuell
+        WHERE daten_id = daten_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in daten!';
+    END IF;
+
+    CALL insert_current_nutzer();
+
+    SET v_current_username = get_aktuellen_nutzer_namen();
+    SET v_nutzer_id = (
+        SELECT nutzer_id
+        FROM view_nutzer_aktuell
+        WHERE name = v_current_username
+        LIMIT 1
+    );
+
+    SELECT 
+        datum,
+        wert,
+        berechnet,
+        laender_id,
+        indikatoren_id,
+        ugl_werte_id
+    INTO
+        v_datum,
+        v_wert,
+        v_berechnet,
+        v_laender,
+        v_indikatoren,
+        v_ugl_werte
+    FROM view_daten_aktuell
+    WHERE daten_id = daten_id_in;
+
+    SET @__insert_allowed__ = TRUE;
+
+    INSERT INTO tab_daten(
+        gueltig_seit,
+        ist_aktiv,
+        ersteller_nutzer_id,
+        datum,
+        wert,
+        berechnet,
+        laender_id,
+        indikatoren_id,
+        ugl_werte_id,
+        daten_id
+    ) VALUES (
+        CURRENT_TIMESTAMP(6),
+        TRUE,
+        v_nutzer_id,
+        v_datum,
+        v_wert,
+        v_berechnet,
+        v_laender,
+        value_in,
+        v_ugl_werte,
+        daten_id_in
+    );
+
+    SET @__insert_allowed__ = NULL;
+
+    COMMIT;
+END$$
+
+DELIMITER ;
+
+DELIMITER $$
+
+CREATE PROCEDURE update_value_daten_ugl_werte(
+    IN daten_id_in INTEGER,
+    IN value_in INTEGER
+)
+BEGIN
+    DECLARE v_datum DATE;
+    DECLARE v_wert DOUBLE;
+    DECLARE v_berechnet BOOLEAN;
+    DECLARE v_laender INTEGER;
+    DECLARE v_indikatoren INTEGER;
+    DECLARE v_ugl_werte INTEGER;
+
+    DECLARE v_nutzer_id INTEGER;
+    DECLARE v_current_username VARCHAR(256);
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @__insert_allowed__ = NULL;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM view_daten_aktuell
+        WHERE daten_id = daten_id_in
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Eintrag existiert nicht (mehr) in daten!';
+    END IF;
+
+    CALL insert_current_nutzer();
+
+    SET v_current_username = get_aktuellen_nutzer_namen();
+    SET v_nutzer_id = (
+        SELECT nutzer_id
+        FROM view_nutzer_aktuell
+        WHERE name = v_current_username
+        LIMIT 1
+    );
+
+    SELECT 
+        datum,
+        wert,
+        berechnet,
+        laender_id,
+        indikatoren_id,
+        ugl_werte_id
+    INTO
+        v_datum,
+        v_wert,
+        v_berechnet,
+        v_laender,
+        v_indikatoren,
+        v_ugl_werte
+    FROM view_daten_aktuell
+    WHERE daten_id = daten_id_in;
+
+    SET @__insert_allowed__ = TRUE;
+
+    INSERT INTO tab_daten(
+        gueltig_seit,
+        ist_aktiv,
+        ersteller_nutzer_id,
+        datum,
+        wert,
+        berechnet,
+        laender_id,
+        indikatoren_id,
+        ugl_werte_id,
+        daten_id
+    ) VALUES (
+        CURRENT_TIMESTAMP(6),
+        TRUE,
+        v_nutzer_id,
+        v_datum,
+        v_wert,
+        v_berechnet,
+        v_laender,
+        v_indikatoren,
+        value_in,
+        daten_id_in
     );
 
     SET @__insert_allowed__ = NULL;

@@ -1,10 +1,11 @@
 from datetime import date
-from typing import Dict, List
+from typing import Dict, List, Optional
 
 import pandas as pd
 from shiny import module, reactive, render, req, ui
 
 import colours
+import breakdowns
 import queries
 from formatting import missing, number, parse_number, percent
 from i18n import t
@@ -43,6 +44,8 @@ def entry_server(input, output, session, state: State):
             ui.update_selectize("indicator", selected=str(request["indicator"]))
         if request.get("year"):
             ui.update_numeric("year", value=int(request["year"]))
+        if request.get("breakdown"):
+            ui.update_selectize("breakdown", selected=str(request["breakdown"]))
         ui.update_selectize("group", selected="")
 
     @reactive.calc
@@ -71,6 +74,7 @@ def entry_server(input, output, session, state: State):
                 "indicator", t("indicator", lang), grouped,
                 selected=keep(input, "indicator", None) or str(requested.get().get("indicator") or ""), width="100%",
             ),
+            ui.output_ui("breakdown_box"),
             ui.input_numeric(
                 "year", t("year", lang), value=keep(input, "year", None) or requested.get().get("year") or date.today().year - 1,
                 min=1900, max=2100, step=1, width="100%",
@@ -98,6 +102,18 @@ def entry_server(input, output, session, state: State):
         req(not match.empty)
         return match.iloc[0]
 
+    @render.ui
+    def breakdown_box():
+        wanted = keep(input, "breakdown", None) or requested.get().get("breakdown")
+        return breakdowns.selector("breakdown", state.db(), labels(), indicator(), state.lang(), wanted)
+
+    def breakdown() -> queries.Breakdown:
+        """WITHOUT_BREAKDOWN, or the breakdown value (e.g. partner country) the entered values are for."""
+        return breakdowns.current(input, "breakdown", indicator())
+
+    def breakdown_value() -> Optional[int]:
+        return breakdown() if isinstance(breakdown(), int) else None
+
     def is_rate() -> bool:
         return int(indicator()["indikatoren_id"]) in rate_indicators(state.db())
 
@@ -111,7 +127,10 @@ def entry_server(input, output, session, state: State):
         countries = queries.countries(db)
         if input.group():
             countries = countries[countries["laender_id"].isin(queries.group_members(db, int(input.group())))]
-        values = queries.values(db, [int(indicator()["indikatoren_id"])], first_year=year - 1, last_year=year)
+        if breakdown_value() is not None:
+            # no country trades with itself
+            countries = countries[countries["laender_id"] != queries.breakdown_country(db, breakdown_value())]
+        values = queries.values(db, [int(indicator()["indikatoren_id"])], first_year=year - 1, last_year=year, breakdown=breakdown())
         previous = values[values["jahr"] == year - 1].set_index("laender_id")["wert"]
         current = values[values["jahr"] == year].set_index("laender_id")
         links = queries.links_for(db, list(current["daten_id"]))["metadaten"]
@@ -166,7 +185,7 @@ def entry_server(input, output, session, state: State):
         lang = state.lang()
         row = indicator()
         return ui.div(
-            ui.h4(f"{row[f'name_{lang}']} {input.year()}", class_="mb-1"),
+            ui.h4(f"{breakdowns.series_name(row[f'name_{lang}'], breakdown(), labels())} {input.year()}", class_="mb-1"),
             ui.p(t("entry_hint", lang), class_="text-muted small"),
         )
 
@@ -262,13 +281,14 @@ def entry_server(input, output, session, state: State):
                 try:
                     links = None
                     if missing(row["daten_id"]):
-                        links = queries.default_links(db, indicator_id, int(row["laender_id"]), year)
+                        links = queries.default_links(db, indicator_id, int(row["laender_id"]), year, breakdown_value())
                         if input.source():
                             links["quellen"] = {int(input.source())}
                         if input.licence():
                             links["lizenzen"] = {int(input.licence())}
                     result = queries.save_value(
                         db, indicator_id, int(row["laender_id"]), year, value, links=links, footnotes=footnotes,
+                        breakdown_value=breakdown_value(),
                     )
                     removed = {codes[c] for c in old_footnotes - set(str(footnotes_text).split()) if c in codes}
                     for footnote in removed:

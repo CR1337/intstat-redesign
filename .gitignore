@@ -6,3 +6,6 @@ __pycache__
 logs/**
 .Rproj.user
 tests/tmp/created_ids.json
+
+# screenshots of the UI tests (bin/test-ui)
+ui_tests/screenshots/
