@@ -221,14 +221,49 @@ def _free_port() -> int:
 
 
 @pytest.fixture(scope="session")
-def base_url():
+def fake_eurostat():
+    """A local stand-in for the Eurostat API (tests/fake_eurostat.py); the UI server fetches from it, not the internet.
+
+    Tests can replace the data of these datasets in `fake_eurostat.datasets`. New codes must be listed here: the UI
+    server keeps Eurostat's catalogue for a day, so a dataset added later would not be found by the search.
+    """
+    sys.path.insert(0, str(ROOT / "tests"))
+    from fake_eurostat import FakeEurostat, huge, inhabitants, population
+
+    fake = FakeEurostat({"demo_pjan": population(2025), "demo_wizard": inhabitants(2025), "big_set": huge()}).start()
+    yield fake
+    fake.stop()
+
+
+@pytest.fixture(scope="session")
+def fake_others():
+    """Local stand-ins for the OECD and World Bank APIs (tests/fake_providers.py), as (oecd, worldbank).
+
+    Tests can replace the data in `oecd.flows` and `worldbank.indicators`; like at Eurostat, new codes must be
+    listed here because the UI server keeps the catalogues for a day.
+    """
+    sys.path.insert(0, str(ROOT / "tests"))
+    from fake_providers import FakeIndicator, FakeOecd, FakeWorldBank, oecd_population, worldbank_forest, worldbank_population
+
+    oecd = FakeOecd({"OECD.ELS.SAE,DSD_POP@DF_POP": oecd_population()}).start()
+    changed = FakeIndicator("Changed format", {}, ("Health",), changed_format=True)
+    worldbank = FakeWorldBank({"SP.POP.TOTL": worldbank_population(), "AG.LND.FRST.ZS": worldbank_forest(),
+                               "XX.CHANGED": changed}).start()
+    yield oecd, worldbank
+    oecd.stop()
+    worldbank.stop()
+
+
+@pytest.fixture(scope="session")
+def base_url(fake_eurostat, fake_others):
     """Its own UI server on a free port, so a running server for people is not disturbed."""
     port = _free_port()
     SCREENSHOTS.mkdir(parents=True, exist_ok=True)
     log = open(SCREENSHOTS / "server.log", "w")
     process = subprocess.Popen(
         [sys.executable, "-m", "shiny", "run", "--port", str(port), "ui/app.py"],
-        cwd=ROOT, stdout=log, stderr=subprocess.STDOUT,
+        cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, env={**os.environ, "INTSTAT_EUROSTAT_API": fake_eurostat.url,
+                                                   "INTSTAT_OECD_API": fake_others[0].url, "INTSTAT_WORLDBANK_API": fake_others[1].url},
     )
     url = f"http://127.0.0.1:{port}/"
     for _ in range(120):

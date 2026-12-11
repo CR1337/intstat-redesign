@@ -9,6 +9,7 @@ import pandas as pd
 from shiny import module, reactive, render, req, ui
 
 from formatting import timestamp
+from help import labelled
 from i18n import t
 from make import ORDERED_TABLE_NAMES
 from messages import friendly
@@ -90,7 +91,7 @@ def users_server(input, output, session, state: State):
                 t("start_last_change", lang): [timestamp(v, lang) for v in df["last_change"]],
             }
         )
-        return render.DataGrid(frame, selection_mode="row", width="100%")
+        return render.DataGrid(frame, selection_mode="row", width="100%", summary=t("grid_summary", state.lang()))
 
     def selected() -> Optional[pd.Series]:
         try:
@@ -111,15 +112,16 @@ def users_server(input, output, session, state: State):
         return ui.card(
             ui.card_header(account["user"]),
             ui.layout_columns(
-                ui.input_select("new_role", t("role", lang), roles(lang), selected=account["role"]),
-                ui.input_action_button("change_role", t("change_role", lang), class_="btn-sm btn-outline-primary mt-4"),
-                ui.input_password("new_password", t("new_password", lang)),
-                ui.input_action_button("reset_password", t("reset_password", lang), class_="btn-sm btn-outline-primary mt-4"),
+                ui.input_select("new_role", labelled(t("role", lang), "user_role", lang), roles(lang), selected=account["role"], width="100%"),
+                ui.input_action_button("change_role", t("change_role", lang), class_="btn-outline-primary w-100"),
+                ui.input_password("new_password", t("new_password", lang), width="100%"),
+                ui.input_action_button("reset_password", t("reset_password", lang), class_="btn-outline-primary w-100"),
                 ui.input_action_button(
                     "toggle_lock", t("unlock" if locked else "lock", lang),
-                    class_=f"btn-sm {'btn-outline-success' if locked else 'btn-outline-danger'} mt-4",
+                    class_=f"w-100 {'btn-outline-success' if locked else 'btn-outline-danger'}",
                 ),
                 col_widths=[3, 2, 3, 2, 2],
+                class_="filter-row",
             ),
         )
 
@@ -130,7 +132,7 @@ def users_server(input, output, session, state: State):
             ui.h6(t("new_user", lang)),
             ui.input_text("name", t("login_user", lang), value=keep(input, "name", ""), width="100%"),
             ui.input_password("password", t("login_password", lang), width="100%"),
-            ui.input_select("role", t("role", lang), roles(lang), selected=keep(input, "role", "read"), width="100%"),
+            ui.input_select("role", labelled(t("role", lang), "user_role", lang), roles(lang), selected=keep(input, "role", "read"), width="100%"),
             ui.input_action_button("create", t("create_user", lang), class_="btn-primary w-100"),
         )
 

@@ -18,6 +18,10 @@ LABEL_COLUMNS: List[str] = ["name_{lang}", "name", "symbol_{lang}", "kuerzel"]
 # only used when there is no name to follow, e.g. a country without names
 FALLBACK_LABEL_COLUMNS: List[str] = ["iso3"]
 LABEL_SEPARATOR: str = " · "
+# tables too large to label completely for a few ids (the values): up to LAZY_LIMIT ids are looked up one by one,
+# by primary key, before all rows are resolved at once
+LAZY_TABLES: Set[str] = {"daten"}
+LAZY_LIMIT: int = 200
 
 
 def _period(value: Any) -> str:
@@ -96,6 +100,7 @@ class Labels:
         self.db = db
         self.lang = lang
         self._cache: Dict[str, Dict[int, str]] = {}
+        self._single: Dict[str, Dict[int, Optional[str]]] = {}
         self._visiting: Set[str] = set()
 
     def of(self, table: str) -> Dict[int, str]:
@@ -108,7 +113,27 @@ class Labels:
     def label(self, table: str, id_: Optional[int]) -> str:
         if id_ is None or pd.isna(id_):
             return ""
-        return self.of(table).get(int(id_), f"#{int(id_)}")
+        id_ = int(id_)
+        if table in LAZY_TABLES and table not in self._cache:
+            single = self._single.setdefault(table, {})
+            if id_ not in single and len(single) < LAZY_LIMIT:
+                single[id_] = self._label_of_one(table, id_)
+            if id_ in single:
+                return single[id_] or f"#{id_}"
+        return self.of(table).get(id_, f"#{id_}")
+
+    def _label_of_one(self, table: str, id_: int) -> Optional[str]:
+        """The label of one current row, None if it doesn't exist or is deleted (like a missing id in `of`)."""
+        df = self.db.fetch_df(
+            f"SELECT * FROM tab_{table} WHERE {id_column(table)} = %s ORDER BY gueltig_seit DESC LIMIT 1;", [id_]
+        )
+        if df.empty or not df["ist_aktiv"][0]:
+            return None
+        self._visiting.add(table)
+        try:
+            return self.row_label(table, df.to_dict("records")[0])
+        finally:
+            self._visiting.discard(table)
 
     def _resolve(self, table: str) -> Dict[int, str]:
         df = self.db.current(table)

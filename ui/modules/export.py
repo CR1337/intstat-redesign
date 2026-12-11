@@ -14,6 +14,7 @@ from shiny import module, reactive, render, req, ui
 import breakdowns
 import colours
 import queries
+from help import labelled
 from i18n import t
 from schema import LABEL_SEPARATOR, Labels
 from state import State, keep
@@ -75,7 +76,7 @@ def export_server(input, output, session, state: State):
             ui.output_ui("breakdown_box"),
             ui.input_numeric("first_year", t("from_year", lang), value=keep(input, "first_year", None) or pending.get("first_year") or date.today().year - 10, step=1, width="100%"),
             ui.input_numeric("last_year", t("to_year", lang), value=keep(input, "last_year", None) or pending.get("last_year") or date.today().year - 1, step=1, width="100%"),
-            ui.input_radio_buttons("layout", t("layout", lang), layouts, selected=keep(input, "layout", "countries")),
+            ui.input_radio_buttons("layout", labelled(t("layout", lang), "export_layout", lang), layouts, selected=keep(input, "layout", "countries")),
             ui.download_button("excel", t("download_excel", lang), class_="btn-primary w-100 mt-2"),
         )
 
@@ -176,7 +177,7 @@ def export_server(input, output, session, state: State):
         pivot.columns = [str(c) for c in pivot.columns]
         pivot.insert(0, table["row_title"], [str(i) for i in pivot.index])
         decimals = int(indicators().loc[first, "dezimalstellen"])
-        return render.DataGrid(pivot.round(decimals), width="100%", height="60vh")
+        return render.DataGrid(pivot.round(decimals), width="100%", height="60vh", summary=t("grid_summary", state.lang()))
 
     @render.download(filename=lambda: f"intstat2_export_{date.today().isoformat()}.xlsx")
     def excel():

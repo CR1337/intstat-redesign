@@ -4,6 +4,7 @@ import pandas as pd
 from shiny import module, reactive, render, ui
 
 from display import history_frame
+from help import labelled
 from i18n import t
 from messages import friendly
 from schema import READ_ONLY_TABLES, Labels, restore_version
@@ -38,14 +39,14 @@ def history_server(
             body = ui.p(t("history_hint", lang), class_="text-muted mb-0")
         else:
             body = ui.TagList(ui.output_data_frame("versions"), ui.output_ui("restore_bar"))
-        return ui.card(ui.card_header(t("history", lang)), body)
+        return ui.card(ui.card_header(labelled(t("history", lang), "history", lang)), body)
 
     @render.data_frame
     def versions():
         if selected_id() is None:
             return None
         frame, styles = history_frame(table(), versions_df(), labels(), state.lang())
-        return render.DataGrid(frame, width="100%", styles=styles, selection_mode="row")
+        return render.DataGrid(frame, width="100%", styles=styles, selection_mode="row", summary=t("grid_summary", state.lang()))
 
     def selected_version() -> Optional[pd.Series]:
         try:

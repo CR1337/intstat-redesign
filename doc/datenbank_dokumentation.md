@@ -2,7 +2,7 @@
 
 **Schema, Funktionsweise und Nutzung im Backend – für Entwicklung, Betrieb und technische Anwenderinnen und Anwender**
 
-Stand: Oktober 2026 · MySQL 8.0
+Stand: November 2026 · MySQL 8.0
 
 ---
 

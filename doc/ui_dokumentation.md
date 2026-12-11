@@ -2,7 +2,7 @@
 
 **Datenbank für internationale Statistik – Handbuch für Anwenderinnen, Anwender und Betrieb**
 
-Stand: Oktober 2026
+Stand: November 2026
 
 ---
 
@@ -113,7 +113,7 @@ Fast alle Tabellen der Oberfläche funktionieren gleich:
 - **Filtern:** In den Feldern unter den Überschriften Text eintippen. Bei Zahlen gibt es ein Feld für „von“ und eines für „bis“.
 - **Auswählen:** Klick auf eine Zeile. Wo mehrere Zeilen auswählbar sind (Massenbearbeitung), funktionieren Strg-Klick und Umschalt-Klick.
 - **Bearbeiten** (nur bei *Werte erfassen*): Doppelklick auf eine Zelle, Wert eintippen, Eingabetaste.
-- Unter der Tabelle steht, welche Zeilen gerade sichtbar sind, z. B. „Viewing rows 1 through 9 of 952“.
+- Unter der Tabelle steht, welche Zeilen gerade sichtbar sind, z. B. „Zeilen 1 bis 9 von 952“.
 
 ### 2.5 Was sich die Oberfläche merkt
 
@@ -121,7 +121,8 @@ Die Oberfläche merkt sich **je Benutzer in diesem Browser**:
 
 - die Sprache,
 - die Einstellungen im Daten-Explorer,
-- die gespeicherten Ansichten des Daten-Explorers.
+- die gespeicherten Ansichten des Daten-Explorers,
+- die Schwellen der Prüfliste, auch die je Indikator.
 
 Nach jeder Anmeldung öffnet sich die **Startseite**; der Daten-Explorer zeigt dort, wo Sie aufgehört haben, wieder Ihre letzte Auswahl. Ein Link auf eine Explorer-Ansicht („Link kopieren“) öffnet nach der Anmeldung direkt diese Ansicht. Diese Angaben liegen nur im Browser, nicht in der Datenbank. Auf einem anderen Rechner oder nach dem Löschen der Browserdaten sind sie nicht vorhanden.
 
@@ -177,6 +178,13 @@ Jede Änderung legt eine neue Version an; Löschen setzt nur eine Löschmarke. D
 - Gelöschte Einträge lassen sich zurückholen. Sie erhalten dabei eine **neue Nummer**, ihre Verknüpfungen werden mit übernommen.
 - **Änderungen › Verlauf** und **Stände vergleichen** werten diese Versionen aus.
 
+### 2.10 Erklärungen per „?“
+
+Neben Einstellungen und Überschriften, die einer Erklärung bedürfen, steht ein kleines blaues **?**. Ein Klick darauf öffnet ein Fenster, das die Funktion erklärt und Hinweise zur Bedienung gibt, etwa zum z-Wert der Ausreißerprüfung oder zu den Darstellungen im Daten-Explorer.
+
+- Schließen: **✕** im Fenster, **Esc**, ein Klick daneben oder ein zweiter Klick auf das **?**.
+- Die Erklärungen erscheinen in der eingestellten Sprache.
+
 ---
 
 ## 3. Start
@@ -187,7 +195,7 @@ Die Startseite zeigt auf einen Blick:
 
 - **Kennzahlen:** Anzahl der aktuellen Werte, Länder und Indikatoren sowie den Zeitpunkt der letzten Änderung.
 - **Meine letzten Änderungen:** Ihre jüngsten Änderungen als Sätze, z. B. „write-1 hat Wert „Rumänien · Warenimporte · Kenia · 2021“ geändert: Wert: 272,0 → 275,7“.
-- **Offene Prüfhinweise:** wie viele Befunde die Prüfliste mit den Standard-Schwellen findet, je Art der Prüfung.
+- **Offene Prüfhinweise:** wie viele Befunde die Prüfliste mit Ihren Schwellen findet (siehe [6.1](#61-prüfliste)), je Art der Prüfung.
 - **Fällige Aktualisierungen:** Indikatoren, bei denen für das erwartete Jahr noch zu wenige Länder gemeldet haben, mit Ampelpunkt (siehe [6.3](#63-aktualität)).
 
 „Alle anzeigen“ unter jeder Karte öffnet die zugehörige Seite: Verlauf, Prüfliste oder Aktualität.
@@ -386,7 +394,7 @@ Die Seite dient zum **schnellen Eintragen der Werte eines Jahres für viele Län
 4. **Doppelklick** auf eine Zelle, Wert eintippen, Eingabetaste. Zahlen im Format der eingestellten Sprache, z. B. 1.234,5 im Deutschen. Die Veränderung zum Vorjahr wird sofort neu berechnet.
 5. **Speichern** übernimmt alle neuen und geänderten Werte. Eine Meldung fasst zusammen, z. B. „12 neue und 3 geänderte Werte gespeichert.“
 
-Ein Sprung gilt als groß bei mehr als **25 %** zum Vorjahr. Bei Indikatoren, die selbst Quoten sind (Einheit beginnt mit „%“), zählen mehr als **10 Prozentpunkte**.
+Ein Sprung gilt als groß bei mehr als **25 %** zum Vorjahr. Bei Indikatoren, die selbst Quoten sind (Einheit beginnt mit „%“), zählen mehr als **10 Prozentpunkte**. Diese Schwellen lassen sich in der Prüfliste ändern, allgemein und je Indikator (siehe [6.1](#61-prüfliste)); sie gelten dann auch hier und beim Import.
 
 Unbekannte Fußnotenkürzel und Texte, die keine Zahl sind, werden abgelehnt und gemeldet. Die gültigen Kürzel stehen in der Seitenleiste.
 
@@ -396,7 +404,7 @@ Aus der *Prüfliste* („Wert korrigieren“) und der *Aktualität* („Werte f�
 
 ![Import](ui_bilder/13_import.png)
 
-Die Seite übernimmt Werte aus einer **CSV- oder Excel-Datei** (.csv, .txt, .xlsx, .xls).
+Die Seite übernimmt Werte aus einer **CSV- oder Excel-Datei** (.csv, .txt, .xlsx, .xls) und aus **Downloads von Eurostat, der OECD und der Weltbank** (siehe unten).
 
 **Ablauf:**
 
@@ -438,6 +446,114 @@ Deutschland;Italy;2023;60000,0
 Deutschland;China;2023;183086,1
 ```
 
+#### Daten von Eurostat, OECD und Weltbank
+
+Daten dieser drei Anbieter kommen auf zwei Wegen, umgeschaltet mit den Reitern unter **Herkunft der Daten**:
+
+- **Datei:** eine beim Anbieter heruntergeladene Datei, die der Import selbst erkennt. Indikator, Quelle, Lizenz und Fußnote werden wie bei jeder Datei in der Seitenleiste gewählt.
+- **Schnittstelle:** direkt beim Anbieter abgerufen, ohne Datei. Dafür braucht der Server einen Internetzugang; die Oberfläche selbst bleibt offline nutzbar. Die Felder Indikator, Quelle, Lizenz und Fußnote gibt es hier nicht, diese Angaben kommen mit den Daten (siehe unten).
+
+Beide Wege werden zuerst in dieselbe Zwischenform gebracht: die Werte mit ihren Dimensionen, Bezeichnungen und Kennzeichen. Danach geht es für beide gleich weiter. Statt der Spaltenzuordnung erscheint eine Karte „Eurostat: Datensatz …“ (oder „OECD: …“, „Weltbank: …“).
+
+**Welche Dateien gehen?** Solange keine Datei gewählt ist, zeigt die Seite eine Übersicht: eigene Tabellen (CSV, Excel), Eurostat (TSV, SDMX-CSV, JSON-stat), OECD (SDMX-CSV) und Weltbank (CSV/ZIP, DataBank, JSON), jeweils mit dem Weg, wie man die Datei beim Anbieter bekommt.
+
+**Abruf über die Schnittstelle:**
+
+Rechts steht der **ganze Katalog** des gewählten Anbieters, nach dessen Themen gruppiert: links die Themen mit der Zahl der Einträge (bei Eurostat Themen und Unterthemen, bei der OECD Themen wie *Society › Demography*, bei der Weltbank Themen wie *Health*), rechts eine Tabelle aller Einträge mit Code, Titel, Thema, dem verknüpften Indikator der Datenbank (★) und, bei Eurostat, Zeitraum, Zahl der Werte und Stand. Eingrenzen lässt sich der Katalog nach:
+
+- **Stichwort oder Code** (alle Wörter müssen vorkommen),
+- **Thema** (Auswahlfeld oder Klick in der Themenliste),
+- **Indikator in der Datenbank:** egal, schon verknüpft (★) oder noch nicht verknüpft,
+- bei Eurostat außerdem **Art** (Datensatz oder Tabelle) und **Daten bis mindestens** (Jahr).
+
+Ein Klick auf eine Zeile wählt den Datensatz; bleibt nur ein Treffer, ist er sofort gewählt. Nach dem Abruf klappt der Katalog zusammen und lässt sich über seine Überschrift wieder öffnen.
+
+**Änderungen beim Anbieter:** Anbieter benennen Datensätze, Dimensionen und Codes gelegentlich um oder stellen sie ein. Der Import passt sich an, ohne die Datenbank zu ändern:
+
+- **Umbenannte Dimension** (z. B. `unit` heißt jetzt `unit_measure`, der Code `PS` ist derselbe) oder ein Code in anderer Schreibweise: Die Kennung bei der Quelle wird beim Import übersetzt, der Indikator wird weiter gefunden. Ein blauer Hinweis neben den Dimensionen nennt die Änderung.
+- **Code oder Dimension entfallen:** Ein gelber Hinweis nennt den Indikator, dessen Reihe nicht mehr gefunden wird. Dann die passende Reihe wählen und den Indikator neu verknüpfen.
+- **Datensatz nicht mehr im Katalog:** Über dem Katalog steht, welche Indikatoren auf Datensätze verweisen, die es beim Anbieter nicht (mehr) gibt, z. B. Codes, die die Weltbank ersetzt hat.
+- **Unbekanntes Antwortformat:** Lässt sich eine Antwort nicht mehr lesen, meldet die Seite, dass der Anbieter vermutlich seine Schnittstelle geändert hat. Alles andere funktioniert weiter.
+- **Andere Dimensionen als beschrieben:** Die Karte des Datensatzes weist darauf hin; Auswahl und Vorschau dann besonders prüfen.
+
+Geänderte Einheiten fallen wie bei Dateien in der Vorschau auf („Faktor … übernehmen“), unbekannte Ländercodes lassen sich von Hand zuordnen.
+
+Ablauf im Einzelnen:
+
+1. **Anbieter wählen:** Eurostat, OECD oder Weltbank. Ein Wechsel verwirft bereits abgerufene Daten.
+2. **Datensatz suchen:** im Katalog rechts (siehe oben), durch Stichwörter oder Code und die Filter:
+
+    | Anbieter | Katalog | Beispiel | Sprache der Bezeichnungen |
+    |---|---|---|---|
+    | Eurostat | rund 7.600 Datensätze und Tabellen in 11 Themen | „Bevölkerung Januar“, „nama_10_gdp“ | Deutsch, Englisch, Französisch |
+    | OECD | rund 1.500 Datenflüsse in 16 Themen, Code „Agentur,Datenfluss“ | „historical population“, „OECD.ELS.SAE,DSD_POPULATION@DF_POP_HIST“ | Englisch (Französisch) |
+    | Weltbank | rund 1.500 Indikatoren der World Development Indicators in 21 Themen | „forest area“, „SP.POP.TOTL“ | Englisch |
+
+    Mit ★ markiert sind die Datensätze, die ein Indikator in seiner *Kennung bei der Quelle* nennt.
+3. **Eingrenzen:** Für den gewählten Datensatz erscheint je Dimension ein Feld, mit den Bezeichnungen in der Sprache der Oberfläche, soweit der Anbieter sie hat. Leer heißt alle Werte. Ein Indikator der Weltbank hat keine Dimensionen; es kommen immer alle Länder. Vorgeschlagen sind die Werte, die Indikatoren in ihrer Kennung bei der Quelle nennen, sonst Jahreswerte und Summen. So bringt ein Abruf die Reihen aller verknüpften Indikatoren. Darunter steht, wie viele Werte die Auswahl höchstens umfasst; bei der OECD, deren Katalog keine Jahre nennt, ohne „Ab Jahr“ nur die Zahl der Zeitreihen.
+4. **Ab Jahr** begrenzt den Zeitraum.
+5. **Daten abrufen.** Die Daten kommen im Format einer heruntergeladenen Datei: JSON-stat von Eurostat, SDMX-CSV von der OECD, JSON von der Weltbank (in Seiten, die zusammengefügt werden). Während des Abrufs zeigt die Seite eine Fortschrittsmeldung; große Auswahlen können eine Minute dauern.
+
+**Indikator, Quelle, Lizenz und Fußnoten** kommen bei der Schnittstelle mit den Daten und stehen in der Karte des Datensatzes:
+
+- **Indikator:** der, dessen *Kennung bei der Quelle* den Datensatz und die gewählte Reihe nennt, z. B. `nama_10_gdp?unit=CP_MEUR&na_item=B1GQ` (Eurostat), `OECD.ELS.SAE,DSD_POPULATION@DF_POP_HIST?sex=_T` (OECD) oder `SP.POP.TOTL` (Weltbank). Viele Indikatoren tragen schon den Code der Weltbank und werden dort ohne Verknüpfen erkannt. Wechselt man die Reihe, wechselt der Indikator mit.
+- **Indikator verknüpfen:** Verweist noch kein Indikator auf die Reihe, erscheint ein gelber Kasten. Dort den Indikator wählen und **„Indikator verknüpfen“** klicken: Seine Kennung bei der Quelle wird auf die Reihe gesetzt (eine bisherige Kennung, etwa der Weltbank, wird ersetzt und darunter angezeigt). Ab dann wird er bei jedem Abruf erkannt.
+- **Neuen Indikator anlegen:** Gibt es den Indikator noch nicht, startet **„Neuen Indikator anlegen …“** im gelben Kasten einen Assistenten (bei Eurostat-Dateien steht die Schaltfläche in der Karte). Er fragt in vier Schritten alles ab, was die Datenbank für einen Indikator braucht; Pflichtangaben tragen ein \*, freiwillige Felder „(optional)“. Jeder Schritt wird geprüft, bevor es weitergeht; „Zurück“ behält alle Eingaben.
+
+    | Schritt | Angaben | Vorschlag |
+    |---|---|---|
+    | 1. Bezeichnung | Name Deutsch\* und Englisch\* (eindeutig), Beschreibung Deutsch und Englisch (optional) | Titel des Datensatzes mit den gewählten Merkmalen; von Eurostat in beiden Sprachen, von OECD und Weltbank nur auf Englisch |
+    | 2. Thema und Untergliederung | Thema\*, bestehend oder neu (Name in beiden Sprachen\*, Farbe optional); Untergliederung (optional) | Untergliederung, wenn der Anbieter die Werte z. B. je Partnerland liefert |
+    | 3. Einheit und Darstellung | Einheit\*, bestehend oder neu (Symbol in beiden Sprachen\*, Faktor zur Basiseinheit und Basiseinheit optional); Nachkommastellen\*; Faktor des Indikators\* | Einheit des Anbieters (eine vorhandene mit gleichem Symbol, sonst neu), Nachkommastellen nach den Werten, Faktor 1 |
+    | 4. Kennung und Überblick | Kennung bei der Quelle (optional), dazu alle Angaben im Überblick | die Kennung der gewählten Reihe |
+
+    Erst **„Indikator anlegen“** schreibt in die Datenbank: das neue Thema und die neue Einheit, falls gewählt, dann den Indikator. Über seine Kennung wird er sofort gefunden, die Vorschau erscheint; bei Dateien ist er in der Seitenleiste ausgewählt.
+- **Quelle:** der Anbieter, gefunden über die Kurznamen der Quellen („Eurostat“, „OECD“, „WB“ oder „Weltbank“); **Lizenz:** CC BY 4.0, unter der alle drei ihre Daten veröffentlichen. Fehlen sie in der Datenbank, gilt wie bei Dateien „wie im Vorjahr“.
+- **Fußnoten:** aus den Kennzeichen der Werte (siehe Schritt 5 unten).
+
+Große Auswahlen, etwa ein ganzer Datensatz mit Millionen Werten, beantworten die Anbieter nicht sofort (Eurostat) oder nur sehr langsam (OECD); Antworten über 200 MB bricht der Server ab. Die Seite meldet dann „Die Auswahl ist zu groß“; bitte weitere Dimensionen oder die Jahre eingrenzen. Ab etwa 200.000 Werten warnt die Schätzung schon vorher.
+
+**Heruntergeladene Dateien:**
+
+**Lesbare Formate von Eurostat** (aus dem Data Browser unter *Download* oder über die Schnittstelle von Eurostat):
+
+| Format | Abruf über die Schnittstelle, Beispiel Bevölkerung (tps00001) |
+|---|---|
+| TSV, auch gepackt (.tsv.gz) | `…/sdmx/2.1/data/tps00001?format=TSV&compressed=true` |
+| SDMX-CSV 1.0 | `…/sdmx/2.1/data/tps00001?format=SDMX-CSV` |
+| SDMX-CSV 2.0, auch mit Bezeichnungen | `…/sdmx/3.0/data/dataflow/ESTAT/tps00001/1.0?format=csvdata&formatVersion=2.0&labels=both` |
+| JSON-stat 2.0, mit Bezeichnungen auf Deutsch | `…/statistics/1.0/data/tps00001?lang=de` |
+
+Die Schnittstelle beginnt mit `https://ec.europa.eu/eurostat/api/dissemination`. SDMX-ML (XML) wird nicht gelesen. Dateien mit Bezeichnungen (SDMX-CSV 2.0 mit `labels=both`, JSON-stat) zeigen lesbare Namen statt Codes wie „CP_MEUR“. Große Datensätze lassen sich über die Schnittstelle vorab eingrenzen, z. B. JSON-stat mit `&unit=CP_MEUR&na_item=B1GQ`.
+
+**Lesbare Formate von OECD und Weltbank:**
+
+| Anbieter | Format | Herkunft |
+|---|---|---|
+| OECD | SDMX-CSV 2.0, mit oder ohne Bezeichnungen | Data Explorer: *Download* → *Table in CSV* oder *Full data in CSV*; Schnittstelle `https://sdmx.oecd.org/public/rest/data/<Agentur>,<Datenfluss>,/<Schlüssel>?format=csvfilewithlabels` |
+| Weltbank | CSV oder ZIP (mit zwei Metadaten-Dateien) | Indikatorseite auf data.worldbank.org: *Download* → *CSV*; `https://api.worldbank.org/v2/de/indicator/SP.POP.TOTL?downloadformat=csv` |
+| Weltbank | DataBank-CSV, auch mit mehreren Indikatoren | databank.worldbank.org: *Download options* → *CSV*; der Indikator wird dann wie eine Dimension gewählt |
+| Weltbank | JSON | `https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=20000` |
+
+Ob eine SDMX-CSV-Datei von Eurostat oder der OECD stammt, entscheidet die Agentur in der Spalte STRUCTURE_ID (ESTAT oder OECD.…).
+
+**Ablauf:**
+
+1. **Datenreihe wählen.** Eine Datei von Eurostat oder der OECD enthält meist viele Reihen je Land, z. B. das BIP in 32 Einheiten. Je **Dimension** (Einheit, Merkmal, Geschlecht, …) wird ein Wert gewählt. Vorgeschlagen werden Jahreswerte und Summen (Geschlecht „T“ bzw. „_T“, Alter „TOTAL“ bzw. „_T“), sonst der Wert mit den meisten Daten. Dimensionen mit nur einem Wert stehen unter „Nur ein Wert in der Datei“.
+2. **Indikator:** Steht der Datensatzcode bei einem Indikator unter *Kennung bei der Quelle*, wird er beim Hochladen ausgewählt. Mit z. B. `nama_10_gdp?unit=CP_MEUR&na_item=B1GQ` sind auch die Dimensionen voreingestellt. Die Seite zeigt die passende Kennung für die aktuelle Auswahl als Tipp an.
+3. **Untergliederung:** Bei untergliederten Indikatoren wählt man die Dimension, deren Werte die Untergliederungswerte sind; die Dimension „partner“ ist vorgeschlagen.
+4. **Umrechnungsfaktor:** Jeder Wert wird damit multipliziert, z. B. 0,000001 für Personen → Mio. Personen. Liegen die Werte der Datei um eine Zehnerpotenz neben den gespeicherten, schlägt die Vorschau den Faktor vor („Faktor … übernehmen“).
+5. **Kennzeichen als Fußnote:** Eurostat-Kennzeichen, auch kombinierte wie „ep“, werden zu Fußnoten. Vorgeschlagen sind p → v (vorläufig), e → s (geschätzt), b → b (Zeitreihenbruch), f → p (Prognose), u → u (geringe Zuverlässigkeit). Die OECD hat einen Status je Wert (OBS_STATUS): E → s (geschätzt), P → v (vorläufig), F → p (Prognose), B → b, R → r, U → u; „A“ (normaler Wert) ist kein Kennzeichen. Die Weltbank liefert praktisch keine Kennzeichen. Die Spalte „Kennzeichen“ der Vorschau zeigt sie je Wert.
+6. Als **Quelle** ist bei Dateien der Anbieter vorgeschlagen, wenn es ihn gibt.
+
+**Länder** werden bei OECD und Weltbank über den dreistelligen ISO-Code erkannt (DEU, FRA), bei Eurostat über den Eurostat-Code, der fast immer der ISO-Code ist. Ausnahmen sind EL (Griechenland), UK (Vereinigtes Königreich) und CN_X_HK (China). Übersprungen werden:
+
+- Ländergruppen und Regionen (EU27_2020, EA20, DE1; bei der OECD z. B. OECD, EA20; bei der Weltbank Regionen und Einkommensgruppen wie WLD, EUU, HIC), auch als Partner,
+- Länder und Partner, die es in der Datenbank nicht gibt. Sie können trotzdem von Hand zugeordnet werden.
+- nicht jährliche Werte (Quartale, Monate).
+
+Fußnoten werden nur hinzugefügt: Ein früher vorläufiger Wert behält sein „v“, auch wenn die neue Datei ihn nicht mehr als vorläufig führt. Entfernen lässt es sich in der Massenbearbeitung.
+
 ### 5.3 Massenbearbeitung
 
 ![Massenbearbeitung](ui_bilder/14_massenbearbeitung.png)
@@ -451,7 +567,7 @@ Mit der Massenbearbeitung bekommen viele Werte auf einmal eine Quelle, Lizenz, D
     - optional **Nur Werte ohne Quelle**.
 
     Höchstens 5.000 Werte werden gelistet.
-2. **Zeilen auswählen:** Klick, Strg-Klick, Umschalt-Klick oder **Alle auswählen**. Unter der Tabelle steht z. B. „35 von 150 Werten ausgewählt.“
+2. **Zeilen auswählen:** Klick, Strg-Klick, Umschalt-Klick oder **Alle auswählen**. Daneben steht z. B. „35 von 150 Werten ausgewählt.“
 3. **Aktion**: „zu den ausgewählten Werten hinzufügen“ oder „bei den ausgewählten Werten entfernen“.
 4. **Was:** Downloadquellen, Lizenzen, Metadaten (Fußnoten) oder Quellen, dazu den **Eintrag**, z. B. „v – Vorläufiger Wert“.
 5. **Anwenden** und die Sicherheitsabfrage bestätigen, z. B. „„v – Vorläufiger Wert“ (Metadaten) zu 35 Werten hinzufügen?“. Werte, die den Eintrag schon haben, werden übersprungen und in der Meldung genannt.
@@ -484,6 +600,18 @@ Die Prüfliste sucht **auffällige Werte**. Oben steht die Anzahl der Befunde je
 
 In der Seitenleiste lassen sich die **Indikatoren** eingrenzen (leer: alle), **Prüfungen** an- und abwählen und die **Schwellenwerte** ändern.
 
+**Schwellen je Indikator:** Was als großer Sprung gilt, hängt vom Indikator ab: Beim Bruttoinlandsprodukt sind 10 % schon auffällig, bei Warenexporten in kleine Partnerländer sind 30 % normal. Unter den beiden Sprung-Schwellen listet die Seitenleiste die Indikatoren mit eigener Schwelle; **Schwellen je Indikator …** öffnet eine Tabelle mit allen Indikatoren:
+
+| Spalte | Bedeutung |
+|---|---|
+| Abweichung in | „%“ oder, bei Quoten, „Prozentpunkten“ |
+| Allgemein | die allgemeine Schwelle aus der Seitenleiste |
+| Eigene Schwelle | ab welcher Abweichung zum Vorjahr ein Wert dieses Indikators geprüft werden muss; leer: allgemeine Schwelle |
+
+**Speichern** übernimmt die eigenen Schwellen, **Alle zurücksetzen** entfernt sie.
+
+Die Schwellen gelten nicht nur in der Prüfliste, sondern auch für die **Prüfhinweise auf der Startseite**, die ⚠-Markierungen in **Werte erfassen** und die Hinweise beim **Import**. Sie werden wie die übrigen Einstellungen in diesem Browser für Ihr Konto gespeichert (siehe [2.5](#25-was-sich-die-oberfläche-merkt)); andere Personen haben ihre eigenen Schwellen.
+
 Nach Auswahl eines Befundes:
 
 - **Im Daten-Explorer ansehen:** die Zeitreihe des Landes, bei Partnerländern mit dem richtigen Partner.
@@ -493,7 +621,7 @@ Nach Auswahl eines Befundes:
 
 ![Abdeckung](ui_bilder/16_abdeckung.png)
 
-Die Abdeckung zeigt **Lücken**: eine Matrix aus Ländern (Zeilen) und Jahren (Spalten), blau „vorhanden“, hellrot „fehlt“.
+Die Abdeckung zeigt **Lücken**: eine Matrix aus Ländern (Zeilen) und Jahren (Spalten), hellblau „vorhanden“, rot „fehlt“. Die Balken über der Matrix zeigen je Jahr den Anteil der Länder mit Wert, die Zahl rechts je Land die fehlenden Jahre.
 
 **Einstellungen:**
 
@@ -542,14 +670,23 @@ Der Verlauf zeigt **alle Änderungen als Sätze**, die neuesten zuerst, z. B.:
 - „write-2 hat Wert „Dänemark · Warenexporte · Äthiopien · 2022“ geändert: Wert: 119,0 → 116,3“
 - „super hat 1.886 Einträge in „Daten“ angelegt (Bevölkerung).“
 
-Mehr als 20 neue Einträge derselben Person in derselben Tabelle am selben Tag werden zu einer Zeile zusammengefasst. Gezeigt werden höchstens 300 Ereignisse.
+Gezeigt werden höchstens 300 Zeilen.
 
-**Filter:**
+**Ebene:** wie fein die Änderungen gezeigt werden.
+
+| Ebene | Was gezeigt wird |
+|---|---|
+| Alle Änderungen (Standard) | alle Tabellen; mehr als 20 neue Einträge derselben Person in derselben Tabelle am selben Tag werden zu einer Zeile zusammengefasst |
+| Einzelne Werte | nur Werte und ihre Quellen, Lizenzen und Fußnoten, jede Änderung in einer eigenen Zeile |
+| Je Indikator zusammengefasst | Änderungen an Werten je Person, Tag, Indikator und Art (angelegt, geändert, gelöscht) in einer Zeile, z. B. „super hat 28 Werte von „Warenexporte“ angelegt (1 Land, 2025).“; dazu Änderungen an den Indikatoren selbst |
+| Stammdaten | nur Länder, Indikatoren, Quellen, Lizenzen, Fußnoten, Einheiten usw., keine Werte |
+
+**Weitere Filter:**
 
 - **Von / Bis** (Datum)
 - **Person**
-- **Bereiche**: welche Tabellen
-- **Indikator**
+- **Bereiche**: welche Tabellen (nur bei „Alle Änderungen“ und „Stammdaten“)
+- **Indikator**: Werte dieses Indikators, ihre Verknüpfungen und Änderungen am Indikator selbst
 
 ### 7.2 Stände vergleichen
 

@@ -162,18 +162,57 @@ def world_map(values: Dict[str, float], title: str, unit: str, lang: str, source
     return fig
 
 
-def coverage_map(matrix: pd.DataFrame, row_names: Sequence[str], title: str, labels: Tuple[str, str]) -> Figure:
-    """Countries × years; dark where a value exists. `labels` = (legend text available, missing)."""
-    height = max(3.0, 0.16 * len(row_names) + 1.2)
+COVERAGE_YEAR_LABELS: int = 30
+# height of the share bars above the tiles and the gap below them, in rows
+COVERAGE_STRIP: float = 3.0
+COVERAGE_STRIP_GAP: float = 0.4
+
+
+def coverage_map(
+    matrix: pd.DataFrame, row_names: Sequence[str], title: str, labels: Tuple[str, str, str], lang: str,
+) -> Figure:
+    """Countries × years as tiles, gaps in red; above it the share of countries per year, right the gaps per country.
+
+    `labels` = (legend text available, missing, caption of the share per year).
+    Everything is drawn into one Axes (rows downwards), so tight_layout, which Shiny applies, can make room for all labels.
+    """
+    values = matrix.values.astype(bool)
+    rows, cols = values.shape
+    height = max(3.0, 0.16 * rows + 1.6)
     fig, ax = plt.subplots(figsize=(11, height))
-    ax.imshow(matrix.values.astype(float), aspect="auto", cmap=ListedColormap([colours.RED_LIGHT, colours.BLUE]),
-              vmin=0, vmax=1, interpolation="nearest")
-    ax.set_yticks(range(len(row_names)), labels=row_names, fontsize=7)
-    ax.set_xticks(range(len(matrix.columns)), labels=[str(c) for c in matrix.columns], fontsize=7, rotation=90)
-    ax.set_title(title)
+    ax.pcolormesh(np.arange(cols + 1) - 0.5, np.arange(rows + 1) - 0.5, values.astype(float),
+                  cmap=ListedColormap([colours.RED, colours.BLUE_LIGHT]), vmin=0, vmax=1,
+                  edgecolors=colours.WHITE, linewidth=1.0 if rows < 120 else 0.4)
+
+    # share of countries with a value, per year: bars as high as COVERAGE_STRIP rows, above the tiles
+    share = values.mean(axis=0) if rows else np.zeros(cols)
+    base = -0.5 - COVERAGE_STRIP_GAP
+    ax.bar(range(cols), -COVERAGE_STRIP, bottom=base, width=0.94, color=colours.GRAY_PALE)
+    ax.bar(range(cols), -COVERAGE_STRIP * share, bottom=base, width=0.94, color=colours.BLUE)
+    ax.annotate(labels[2], (-0.5, base - COVERAGE_STRIP / 2), xytext=(-6, 0), textcoords="offset points",
+                fontsize=7.5, color=colours.TEXT_MUTED, ha="right", va="center")
+
+    # number of missing years, per country; complete rows stay empty
+    for i, gaps in enumerate((~values).sum(axis=1)):
+        if gaps:
+            ax.annotate(number(gaps, 0, lang), (cols - 0.5, i), xytext=(6, 0), textcoords="offset points",
+                        fontsize=7.5, color=colours.RED_DARK, va="center")
+
+    # room on the right for the counts: about 3 % of the width
+    ax.set_xlim(-0.5, cols - 0.5 + max(0.3, 0.03 * cols))
+    ax.set_ylim(rows - 0.5, base - COVERAGE_STRIP)
+    ax.set_yticks(range(rows), labels=row_names, fontsize=7.5)
+    years = [str(c) for c in matrix.columns]
+    step = 1 if cols <= COVERAGE_YEAR_LABELS else 5
+    ax.set_xticks(range(0, cols, step), labels=years[::step], fontsize=7.5)
+    for spine in ax.spines.values():
+        spine.set_visible(False)
     ax.tick_params(length=0)
-    handles = [plt.Rectangle((0, 0), 1, 1, color=colours.BLUE), plt.Rectangle((0, 0), 1, 1, color=colours.RED_LIGHT)]
-    ax.legend(handles, labels, loc="upper left", bbox_to_anchor=(1.0, 1.0), fontsize=8)
+
+    ax.set_title(title, loc="left", fontsize=12, fontweight="bold", color=colours.BLACK, pad=22)
+    handles = [plt.Rectangle((0, 0), 1, 1, color=colours.BLUE_LIGHT), plt.Rectangle((0, 0), 1, 1, color=colours.RED)]
+    ax.legend(handles, labels[:2], loc="lower left", bbox_to_anchor=(0, 1.0), ncol=2, fontsize=8,
+              handlelength=1, handleheight=1, borderaxespad=0.2, columnspacing=1.5)
     fig.tight_layout()
     return fig
 

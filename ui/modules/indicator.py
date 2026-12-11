@@ -7,6 +7,7 @@ import breakdowns
 import charts
 import queries
 from formatting import with_unit
+from help import labelled
 from i18n import t
 from quality import COMPLETE_SHARE
 from schema import Labels
@@ -113,7 +114,7 @@ def indicator_server(input, output, session, state: State):
         selected = keep(input, "year", None)
         if selected not in choices:
             selected = str(best_year())
-        return ui.input_select("year", t("year", state.lang()), choices, selected=selected)
+        return ui.input_select("year", labelled(t("year", state.lang()), "indicator_year", state.lang()), choices, selected=selected)
 
     @reactive.calc
     def year_values() -> pd.DataFrame:
@@ -182,7 +183,7 @@ def indicator_server(input, output, session, state: State):
                 f"{t('value', lang)} ({unit()})": df["wert"].round(decimals).values,
             }
         )
-        return render.DataGrid(frame, width="100%", height="420px", filters=True)
+        return render.DataGrid(frame, width="100%", height="420px", filters=True, summary=t("grid_summary", state.lang()))
 
     @render.text
     def groups_title():
@@ -208,4 +209,4 @@ def indicator_server(input, output, session, state: State):
                     t("reported", lang): f"{len(reported)} / {len(members)}",
                 }
             )
-        return render.DataGrid(pd.DataFrame(rows), width="100%")
+        return render.DataGrid(pd.DataFrame(rows), width="100%", summary=t("grid_summary", state.lang()))

@@ -15,6 +15,7 @@ import erd
 import formatting
 import queries
 from display import format_value, visible_fields
+from help import help_button
 from i18n import field_title, t, table_title
 from modules.history import history_server, history_ui
 from schema import DEFINITIONS, LABEL_SEPARATOR, Labels, id_column
@@ -386,7 +387,7 @@ def navigator_server(input, output, session, state: State):
                 class_="nav-chip",
             ))
         return ui.TagList(
-            ui.p(t("nav_hint", lang), class_="small text-muted"),
+            ui.p(t("nav_hint", lang), help_button("navigator", lang), class_="small text-muted"),
             ui.h6(t("nav_filters", lang)),
             ui.div(*chips) if chips else ui.p(t("nav_no_filters", lang), class_="small text-muted"),
             ui.input_action_button("clear", t("nav_clear_filters", lang), class_="btn-sm btn-outline-secondary mb-3") if chips else None,
@@ -518,7 +519,7 @@ def navigator_server(input, output, session, state: State):
     def rows():
         if record() is not None:
             return None
-        return render.DataGrid(row_frame(), selection_mode="row", width="100%", height="40vh")
+        return render.DataGrid(row_frame(), selection_mode="row", width="100%", height="40vh", summary=t("grid_summary", state.lang()))
 
     @reactive.effect
     @reactive.event(input.rows_cell_selection)

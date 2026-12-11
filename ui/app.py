@@ -15,6 +15,7 @@ sys.path.insert(0, UI_DIRECTORY)
 from shiny import App, reactive, render, ui  # noqa: E402
 
 import queries  # noqa: E402
+from quality import Thresholds  # noqa: E402
 from i18n import LANGUAGES, t, table_title  # noqa: E402
 from modules.bulk import bulk_server, bulk_ui  # noqa: E402
 from modules.changes import compare_server, compare_ui, feed_server, feed_ui  # noqa: E402
@@ -97,10 +98,7 @@ app_ui = ui.page_navbar(
     *_nav_items(),
     ui.nav_spacer(),
     ui.nav_control(
-        ui.div(
-            ui.input_selectize("search", None, choices=[], options={"placeholder": "…"}, width="260px"),
-            class_="pt-3",
-        )
+        ui.input_selectize("search", None, choices=[], options={"placeholder": "…"}, width="260px")
     ),
     ui.nav_control(ui.input_radio_buttons("lang", None, LANGUAGES, selected="de", inline=True)),
     ui.nav_control(ui.output_ui("user_box")),
@@ -245,6 +243,11 @@ def server(input, output, session):
                 ui.update_radio_buttons("lang", selected=mine["lang"])
             if isinstance(mine.get("views"), dict):
                 state.saved_views.set(mine["views"])
+            # also resets the thresholds of a previous login in the same tab; an equal copy would only make every
+            # page that uses them compute again (Shiny compares by identity)
+            thresholds = Thresholds.from_settings(mine.get("thresholds"))
+            if thresholds != state.thresholds():
+                state.thresholds.set(thresholds)
             if mine.get("explorer"):
                 state.navigate("explorer", config=mine["explorer"], stay=True)
 
@@ -269,7 +272,10 @@ def server(input, output, session):
     @reactive.effect
     async def _store_settings():
         db = state.db()
-        settings = {"lang": input.lang(), "explorer": state.explorer_config(), "views": state.saved_views()}
+        settings = {
+            "lang": input.lang(), "explorer": state.explorer_config(), "views": state.saved_views(),
+            "thresholds": state.thresholds().to_settings(),
+        }
         if db is None or not settings_applied():
             return
         await session.send_custom_message("store-settings", {"user": db.user, "settings": settings})

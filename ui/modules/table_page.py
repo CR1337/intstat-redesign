@@ -8,6 +8,7 @@ import colours
 from messages import friendly
 from display import table_frame
 from forms import form_fields, read_form, row_values
+from help import labelled
 from i18n import t, table_title
 from modules.history import history_server, history_ui
 from schema import (
@@ -64,7 +65,7 @@ def table_page_server(input, output, session, state: State):
                 "table", t("table", lang), choices,
                 selected=keep(input, "table", None) or requested_table.get() or DEFAULT_TABLE,
             ),
-            ui.input_radio_buttons("mode", t("mode", lang), modes, selected=keep(input, "mode", "current")),
+            ui.input_radio_buttons("mode", labelled(t("mode", lang), "table_mode", lang), modes, selected=keep(input, "mode", "current")),
             ui.input_date("as_of_date", t("as_of_date", lang), value=keep(input, "as_of_date", date.today())),
         )
 
@@ -150,7 +151,7 @@ def table_page_server(input, output, session, state: State):
         )
         styles = [{"rows": [0], "style": FOCUS_STYLE}] if focused_id() is not None else None
         return render.DataGrid(
-            frame, selection_mode="row", filters=True, width="100%", height="55vh", styles=styles
+            frame, selection_mode="row", filters=True, width="100%", height="55vh", styles=styles, summary=t("grid_summary", state.lang())
         )
 
     @reactive.calc

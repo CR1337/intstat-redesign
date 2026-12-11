@@ -1,5 +1,6 @@
 """Prüfen (Prüfliste, Abdeckung, Aktualität), Änderungen (Verlauf, Stände vergleichen) and the Excel export."""
 import re
+import time
 from datetime import date, timedelta
 
 import openpyxl
@@ -11,7 +12,18 @@ def badge_count(ui, label) -> int:
     return int(text.rsplit(":", 1)[1].replace(".", ""))
 
 
-def test_checks(ui):
+def wait_grid_total(ui, output_id, check, timeout_s=60):
+    """Recalculating the checks takes a few seconds: wait until the grid's row count passes `check`."""
+    end = time.monotonic() + timeout_s
+    while True:
+        n = ui.grid_total(output_id)
+        if check(n):
+            return n
+        assert time.monotonic() < end, f"{output_id}: {n} rows"
+        ui.page.wait_for_timeout(500)
+
+
+def test_checks(ui, db):
     ui.login("write-1")
     ui.go("checks")
     ui.idle(4000)
@@ -25,6 +37,7 @@ def test_checks(ui):
         ui.page.uncheck(f"#checks-kinds input[value={kind}]")
     ui.idle(3000)
     jumps = badge_count(ui, "Sprung zum Vorjahr:")
+    wait_grid_total(ui, "checks-grid", lambda n: n == jumps)
     assert ui.grid_total("checks-grid") == jumps and badge_count(ui, "Ausreißer") == 0
     assert set(ui.column("checks-grid", 0)) == {"Sprung zum Vorjahr"}
     ui.step("Nur Sprünge zum Vorjahr")
@@ -43,6 +56,29 @@ def test_checks(ui):
     ui.pick("checks-indicators", ["Säuglingssterblichkeit"])
     ui.idle(3000)
     assert set(ui.column("checks-grid", 2)) <= {"Säuglingssterblichkeit"}
+
+    # an indicator's own threshold: with 1000 % no value of it needs checking any more
+    ui.set_number("checks-jump_percent", 25)
+    wait_grid_total(ui, "checks-grid", lambda n: n > 0)
+    before = ui.grid_total("checks-grid")
+    infant = db.value("SELECT indikatoren_id FROM view_indikatoren_aktuell WHERE name_de = 'Säuglingssterblichkeit'")
+    expect(ui.page.locator("#checks-own_thresholds")).to_contain_text("Alle Indikatoren nutzen diese Schwellen")
+    ui.click("checks-edit_own")
+    expect(ui.page.locator(f"#checks-own_{infant}")).to_be_visible()
+    ui.set_number(f"checks-own_{infant}", 1000)
+    ui.step("Eigene Schwelle für Säuglingssterblichkeit")
+    ui.click("checks-save_own")
+    expect(ui.page.locator("#checks-own_thresholds")).to_contain_text("Säuglingssterblichkeit: 1.000,0 %")
+    wait_grid_total(ui, "checks-grid", lambda n: n == 0)
+    assert ui.grid_total("checks-grid") == 0
+    ui.step("Keine Befunde mehr für Säuglingssterblichkeit")
+
+    # the own threshold also applies to the start page; resetting brings the findings back
+    ui.click("checks-edit_own")
+    expect(ui.page.locator(f"#checks-own_{infant}")).to_have_value("1000")
+    ui.click("checks-reset_own")
+    expect(ui.page.locator("#checks-own_thresholds")).to_contain_text("Alle Indikatoren nutzen diese Schwellen")
+    wait_grid_total(ui, "checks-grid", lambda n: n == before)
 
     # a finding opens the explorer and the entry page
     expect(ui.page.locator("#checks-row_actions")).to_contain_text("Einen Befund auswählen")
@@ -165,6 +201,29 @@ def test_change_feed(ui):
     ui.idle(2500)
     assert all("Indikator" in sentence for sentence in ui.column("feed-grid", 2)), "only changes of indicators"
     ui.step("Nur der Bereich Indikatoren")
+
+    # levels: values summarised per indicator, every value on its own, only master data
+    grouped = re.compile(r" hat [\d.]+ (Werte von|Verknüpfungen) ")
+    ui.page.check("#feed-level input[value=indicators]")
+    ui.idle(3000)
+    expect(ui.page.locator("#feed-areas_box")).to_contain_text("je Person, Tag und Indikator")
+    assert any(grouped.search(sentence) for sentence in ui.column("feed-grid", 2)), "values summarised per indicator"
+    ui.step("Je Indikator zusammengefasst")
+
+    ui.page.check("#feed-level input[value=values]")
+    ui.idle(3000)
+    sentences = ui.column("feed-grid", 2)
+    assert sentences and not any(grouped.search(s) or " Einträge in " in s for s in sentences), "every value on its own"
+    assert all(re.search(r" hat (Wert|Daten ↔ \w+) „", s) for s in sentences), sentences[:3]
+    ui.step("Einzelne Werte")
+
+    ui.page.check("#feed-level input[value=master]")
+    ui.idle(3000)
+    assert "Daten" not in ui.options("feed-tables") and "Indikatoren" in ui.options("feed-tables")
+    assert not any(re.search(r" hat (Wert|Daten ↔ \w+) „", s) for s in ui.column("feed-grid", 2)), "no values"
+    ui.step("Nur Stammdaten")
+    ui.page.check("#feed-level input[value=all]")
+    ui.idle(2000)
 
     ui.set_date("feed-since", "2000-01-01")
     ui.set_date("feed-until", "2000-12-31")

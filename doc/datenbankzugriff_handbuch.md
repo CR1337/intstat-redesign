@@ -2,7 +2,7 @@
 
 **Für technische Anwenderinnen und Anwender, die per SQL oder aus eigenen Programmen mit der Datenbank arbeiten**
 
-Stand: Oktober 2026 · MySQL 8.0 · Datenbank `intstat2`
+Stand: November 2026 · MySQL 8.0 · Datenbank `intstat2`
 
 ---
 
