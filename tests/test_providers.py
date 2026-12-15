@@ -451,6 +451,70 @@ def test_worldbank_databank_export():
     assert list(gdp["year_raw"]) == ["2023"] and list(gdp["match_key"]) == ["DEU"], "'..' is no value"
 
 
+
+# DataBank's ZIP holds '<uuid>_Data.csv' and '<uuid>_Series - Metadata.csv'; the latter repeats the data and adds a
+# table describing the series after the footer (structure as in a real download, texts shortened)
+WB_DATABANK_METADATA = (
+    "Country Name,Country Code,Series Name,Series Code,2022 [YR2022],2023 [YR2023]\n"
+    'Germany,DEU,"Population, total",SP.POP.TOTL,83177813,83287273\n'
+    'Brazil,BRA,"Population, total",SP.POP.TOTL,210306415,211140729\n'
+    ",,,,,\n,,,,,\n,,,,,\nData from database: World Development Indicators,,,,,\nLast Updated: 11/11/2026,,,,,\n"
+    "Code,License Type,Indicator Name,Long definition,Source,Topic,Dataset,Unit of measure,Periodicity,"
+    "Reference period,Aggregation method,Statistical concept and methodology,Development relevance,"
+    "Limitations and exceptions,Other notes,License URL\n"
+    'SP.POP.TOTL,CC BY-4.0,"Population, total","Total population is based on the de facto definition.",'
+    '"World Population Prospects,\nNational Statistical Offices",Health: Population: Structure,,,Annual,,Sum,,,,,'
+    "https://datacatalog.worldbank.org/public-licenses#cc-by\n"
+)
+
+
+def test_worldbank_databank_zip_and_metadata_file():
+    import io
+    import zipfile
+
+    data_file = WB_DATABANK_METADATA.split(",,,,,\n")[0] + ",,,,,\n,,,,,\nData from database: World Development Indicators,,,,,\n"
+    archive = io.BytesIO()
+    with zipfile.ZipFile(archive, "w") as z:
+        z.writestr("07e800d6_Data.csv", data_file)
+        z.writestr("07e800d6_Series - Metadata.csv", WB_DATABANK_METADATA)
+    assert providers.unpack(archive.getvalue()).decode() == data_file, "the data file, not the larger metadata file"
+    for name, content in {"zip": archive.getvalue(), "metadata": WB_DATABANK_METADATA.encode()}.items():
+        dataset = providers.read(content, "P_Data_Extract_From_World_Development_Indicators.zip")
+        assert dataset.file_format == "DataBank CSV", name
+        assert len(dataset.observations) == 4 and set(dataset.observations["country"]) == {"DEU", "BRA"}, name
+
+
+def test_countries_and_breakdown_values_of_a_dataset():
+    """What the import lists for assigning, whatever series is chosen: reporting countries with their code (None for
+    aggregates) and partners as ISO codes (aggregates left out)."""
+    dataset = providers.read(WB_BULK.encode("utf-8"), "API_SP.POP.TOTL.csv")
+    assert providers.countries_in(dataset) == [("DEU – Germany", "DEU"), ("FRA – France", "FRA"), ("WLD – World", None)]
+    eurostat_rows = (
+        "freq,partner,geo\\TIME_PERIOD\t2023 \n"
+        "A,FR,DE\t5 \nA,EU27_2020,DE\t9 \nA,EL,DE\t3 \n"
+    )
+    trade = providers.read(eurostat_rows.encode("utf-8"), "ext.tsv")
+    assert providers.breakdown_values_in(trade, "partner") == ["FR", "GR"], "EL is Greece, the EU no partner"
+
+def test_unreadable_file_messages():
+    import io
+
+    import pandas as pd
+    from messages import unreadable_file
+    from providers.base import ProviderMessage
+
+    with pytest.raises(ValueError) as parser_error:
+        pd.read_csv(io.StringIO("a,b\n1,2\n1,2,3,4\n"))
+    assert unreadable_file(parser_error.value, "de") == (
+        "Die Datei kann nicht gelesen werden: Zeile 3 hat 4 Felder, die Kopfzeile aber 2. Vermutlich stehen mehrere "
+        "Tabellen in der Datei, etwa Metadaten. Bitte die Datendatei wählen."
+    )
+    with pytest.raises(ValueError) as json_error:
+        json.loads("{nope")
+    assert unreadable_file(json_error.value, "en") == "The file cannot be read: its layout matches none of the readable formats."
+    assert "character encoding" in unreadable_file(UnicodeDecodeError("utf-8", b"\xff", 0, 1, "invalid"), "en")
+    assert unreadable_file(ProviderMessage("Dataset not found"), "en") == "The file cannot be read: Dataset not found"
+
 # the OECD and World Bank APIs, against local stand-ins (tests/fake_providers.py)
 
 @pytest.fixture

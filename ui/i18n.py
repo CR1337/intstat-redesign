@@ -246,6 +246,65 @@ TEXTS: Dict[str, Tuple[str, str]] = {
     "import_file": ("Datei (CSV, Excel, Eurostat, OECD, Weltbank)", "File (CSV, Excel, Eurostat, OECD, World Bank)"),
     "footnote_for_all": ("Fußnote für alle importierten Werte", "Footnote for all imported values"),
     "import_unreadable": ("Die Datei kann nicht gelesen werden: {}", "The file cannot be read: {}"),
+    # the import wizard
+    "wiz_step_data": ("Daten", "Data"),
+    "wiz_step_indicator": ("Indikator", "Indicator"),
+    "wiz_step_layout": ("Aufbau der Tabelle", "Table layout"),
+    "wiz_step_series": ("Reihe", "Series"),
+    "wiz_step_details": ("Angaben", "Details"),
+    "wiz_step_check": ("Prüfen und übernehmen", "Check and save"),
+    "wiz_recognised": ("erkannt", "recognised"),
+    "wiz_needed": ("Angabe fehlt", "input needed"),
+    "wiz_back": ("Zurück", "Back"),
+    "wiz_next": ("Weiter: {}", "Next: {}"),
+    "wiz_restart": ("Weitere Daten importieren", "Import more data"),
+    "wiz_choose": ("— bitte wählen —", "— please choose —"),
+    "wiz_missing_data": ("Bitte eine Datei wählen oder Daten abrufen.", "Please choose a file or fetch data."),
+    "wiz_missing_indicator": ("Bitte den Indikator wählen.", "Please choose the indicator."),
+    "wiz_missing_layout": ("Bitte die Spalten zuordnen bzw. die Reihe wählen.", "Please assign the columns or choose the series."),
+    "wiz_missing_details": ("Bitte die Angaben vervollständigen.", "Please complete the details."),
+    "wiz_loaded_table": ("Tabelle mit {} Zeilen und {} Spalten", "Table with {} rows and {} columns"),
+    "wiz_indicator_own": (
+        "Eine eigene Tabelle nennt ihren Indikator nicht. Für welchen Indikator sind die Werte?",
+        "An own table does not name its indicator. Which indicator are the values for?",
+    ),
+    "wiz_indicator_found": (
+        "Aus den Daten erkannt: {} (Kennung bei der Quelle „{}“).",
+        "Recognised from the data: {} (code at the source “{}”).",
+    ),
+    "wiz_indicator_missing": (
+        "Kein Indikator nennt den Datensatz „{1}“ von {0} in seiner Kennung bei der Quelle. Bitte den Indikator wählen "
+        "oder neu anlegen.",
+        "No indicator names the dataset “{1}” of {0} in its code at the source. Please choose the indicator or create "
+        "a new one.",
+    ),
+    "wiz_details_own": (
+        "Quelle und Lizenz stehen nicht in der Datei. „wie im Vorjahr“ übernimmt die Angaben des Vorjahreswertes.",
+        "Source and licence are not in the file. “as previous year” takes those of the previous year's value.",
+    ),
+    "wiz_details_provider": (
+        "Quelle und Lizenz sind nach {} vorgewählt; die Kennzeichen der Werte werden zu Fußnoten.",
+        "Source and licence are preselected for {}; the values' flags become footnotes.",
+    ),
+    "wiz_check_hint": (
+        "Was aus den Daten erkannt wurde, lässt sich über die Schritte oben ändern.",
+        "Anything recognised from the data can be changed through the steps above.",
+    ),
+    "import_unreadable_fields": (
+        "Die Datei kann nicht gelesen werden: Zeile {} hat {} Felder, die Kopfzeile aber {}. Vermutlich stehen "
+        "mehrere Tabellen in der Datei, etwa Metadaten. Bitte die Datendatei wählen.",
+        "The file cannot be read: line {} has {} fields, but the header has {}. The file probably holds several "
+        "tables, such as metadata. Please choose the data file.",
+    ),
+    "import_unreadable_encoding": (
+        "Die Datei kann nicht gelesen werden: Die Zeichenkodierung wurde nicht erkannt. Bitte als CSV (UTF-8) oder "
+        "Excel speichern.",
+        "The file cannot be read: its character encoding was not recognised. Please save it as CSV (UTF-8) or Excel.",
+    ),
+    "import_unreadable_format": (
+        "Die Datei kann nicht gelesen werden: Ihr Aufbau passt zu keinem der lesbaren Formate.",
+        "The file cannot be read: its layout matches none of the readable formats.",
+    ),
     "layout": ("Aufbau", "Layout"),
     "layout_wide": ("eine Spalte je Jahr", "one column per year"),
     "layout_long": ("Spalten Land, Jahr, Wert", "columns country, year, value"),
@@ -257,6 +316,10 @@ TEXTS: Dict[str, Tuple[str, str]] = {
     "skip_rows": ("— Zeilen überspringen —", "— skip these rows —"),
     "unmatched_countries": ("{} Länder wurden nicht erkannt. Bitte zuordnen:", "{} countries were not recognised. Please assign them:"),
     "unknown_country": ("Land „{}“ unbekannt", "Unknown country “{}”"),
+    "unmatched_breakdown": (
+        "{} Werte der Untergliederung „{}“ gibt es nicht in der Datenbank; ihre Zeilen werden übersprungen. Bei Bedarf zuordnen:",
+        "{} values of the breakdown “{}” are not in the database; their rows are skipped. Assign them if needed:",
+    ),
     "unknown_breakdown_value": ("Untergliederungswert „{}“ unbekannt", "Unknown breakdown value “{}”"),
     "breakdown_from_column": ("aus einer Spalte der Datei", "from a column of the file"),
     "breakdown_column": ("Spalte mit dem Untergliederungswert", "Column with the breakdown value"),
@@ -1199,6 +1262,29 @@ Pflichtangaben tragen ein **Sternchen**, Felder mit *(optional)* dürfen leer bl
 4. **Code and overview:** the *code at the source* connects the indicator with the series at the provider. Below, everything is listed once more.
 
 Required fields carry an **asterisk**, fields marked *(optional)* may stay empty. Only “Create indicator” writes to the database: the new topic and unit, if chosen, then the indicator.""",
+        ),
+    ),
+    "import_steps": (
+        ("Import in Schritten", "Import in steps"),
+        (
+            """Der Import fragt nur, was die Daten nicht selbst sagen:
+
+1. **Daten:** Datei wählen oder bei einem Anbieter abrufen.
+2. **Indikator:** Dateien und Abrufe von Eurostat, OECD und Weltbank finden ihn über die *Kennung bei der Quelle*. Eine eigene Tabelle nennt ihn nie; dann wird er gewählt.
+3. **Aufbau der Tabelle** bzw. **Reihe:** die Spalten Land, Jahr und Wert oder die Reihe eines Datensatzes, dazu nicht erkannte Länder.
+4. **Angaben:** Quelle, Lizenz und Fußnoten; bei Anbietern auch Kennzeichen und Umrechnungsfaktor.
+5. **Prüfen und übernehmen:** die Vorschau, dann speichern.
+
+Schritte, die die Daten vollständig beantworten, sind als *erkannt* markiert und werden übersprungen. Ein Klick auf einen Schritt öffnet ihn trotzdem, um etwas zu ändern.""",
+            """The import only asks what the data do not say themselves:
+
+1. **Data:** choose a file or fetch from a provider.
+2. **Indicator:** files and fetches from Eurostat, the OECD and the World Bank find it through the *code at the source*. An own table never names it; then it is chosen.
+3. **Table layout** or **Series:** the country, year and value columns or the series of a dataset, plus countries not recognised.
+4. **Details:** source, licence and footnotes; for providers also flags and conversion factor.
+5. **Check and save:** the preview, then saving.
+
+Steps the data answer completely are marked *recognised* and skipped. A click on a step still opens it, to change something.""",
         ),
     ),
     "import_origin": (

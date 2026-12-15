@@ -19,7 +19,7 @@ from typing import Dict, List, Optional, Tuple
 
 import pandas as pd
 
-from providers.base import Dataset, make_dataset
+from providers.base import Dataset, ProviderMessage, make_dataset
 
 NAME: str = "World Bank"
 # the name in the UI languages, where it differs from NAME
@@ -79,7 +79,7 @@ def read(content: bytes, filename: str) -> Dataset:
 
 def _read_json(data: list) -> Dataset:
     if not data or (isinstance(data[0], dict) and "message" in data[0]):
-        raise ValueError(str(data[0].get("message") if data else "empty"))
+        raise ProviderMessage(str(data[0].get("message") if data else "empty"))
     meta = data[0] if isinstance(data[0], dict) else {}
     rows = data[1] if len(data) > 1 and isinstance(data[1], list) else []
     records = []
@@ -120,7 +120,11 @@ def _read_bulk(text: str) -> Dataset:
 
 
 def _read_databank(text: str) -> Dataset:
-    frame = pd.read_csv(io.StringIO(text), dtype=str, keep_default_na=False)
+    # the data end at the first empty line ('…,,,'); after it come lines about the database and, in the
+    # '…_Series - Metadata.csv' of the same download, a second table describing the series
+    lines = text.splitlines()
+    end = next((i for i, line in enumerate(lines[1:], 1) if not line.strip(' ,;\t"')), len(lines))
+    frame = pd.read_csv(io.StringIO("\n".join(lines[:end])), dtype=str, keep_default_na=False)
     # the lines about the database at the end have no country code
     frame = frame[frame["Series Code"].str.strip() != ""]
     years = {c: DATABANK_YEAR.match(c.strip()).group(1) for c in frame.columns if DATABANK_YEAR.match(c.strip())}

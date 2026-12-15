@@ -23,7 +23,7 @@ import numpy as np
 import pandas as pd
 
 from providers import sdmx
-from providers.base import Dataset, make_dataset
+from providers.base import Dataset, ProviderMessage, make_dataset
 
 NAME: str = "Eurostat"
 # the short names a source of this provider may have in quellen
@@ -133,7 +133,7 @@ def _read_sdmx_csv(text: str) -> Dataset:
 def _read_json_stat(data: dict) -> Dataset:
     """The 'value' and 'status' objects map the position in the cube (row-major over `id`/`size`) to a value or flag."""
     if "error" in data:
-        raise ValueError(str(data["error"]))
+        raise ProviderMessage(str(data["error"]))
     ids: List[str] = data["id"]
     sizes: List[int] = data["size"]
     categories = []

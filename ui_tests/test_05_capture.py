@@ -3,6 +3,7 @@
 The tests write values for TEST_YEAR, for which the test data has none, check them in the database and delete
 them (with their links) afterwards.
 """
+import re
 from pathlib import Path
 
 import pytest
@@ -171,6 +172,40 @@ def summary_count(ui, status) -> int:
     return int(text.rsplit(":", 1)[1])
 
 
+def assign(ui, name: str, label: str) -> None:
+    """In the import's list of unknown countries or breakdown values, assign `name` to `label`."""
+    row = ui.page.locator("#import-unmatched .form-group").filter(has=ui.page.locator("label", has_text=name))
+    row.locator("select").select_option(label=label)
+    ui.idle(1000)
+
+
+def current_step(ui) -> str:
+    """The step of the import wizard shown now (data, indicator, layout, details, check)."""
+    return ui.page.locator("#import-stepper li.active").get_attribute("data-step")
+
+
+def next_step(ui) -> str:
+    ui.click("import-next")
+    ui.idle(1500)
+    return current_step(ui)
+
+
+def open_step(ui, name: str) -> None:
+    """A click on a step in the bar: also opens steps the data answered."""
+    ui.page.locator(f"#import-stepper li[data-step={name}] a").click()
+    ui.idle(1200)
+    assert current_step(ui) == name
+
+
+def to_check(ui) -> None:
+    """Next until the last step; every step on the way must be complete."""
+    for _ in range(4):
+        if current_step(ui) == "check":
+            return
+        next_step(ui)
+    assert current_step(ui) == "check"
+
+
 def test_import(ui, db, free_year, tmp_path):
     long_file = write_file(tmp_path, "bevoelkerung.csv", "\n".join([
         "Land;Jahr;Wert",
@@ -182,30 +217,48 @@ def test_import(ui, db, free_year, tmp_path):
     ]))
     ui.login("write-1")
     ui.go("import")
-    # before a file: which files can be read, and from where
+    # before a file: which files can be read, and from where; the other steps wait for data
     overview = ui.page.locator("#import-overview")
     expect(overview).to_contain_text("Welche Dateien lassen sich importieren?")
     for source in ("Eigene Tabellen", "Eurostat", "OECD", "Weltbank", "JSON-stat", "DataBank"):
         expect(overview).to_contain_text(source)
+    assert current_step(ui) == "data"
+    expect(ui.page.locator("#import-next")).to_be_disabled()
+    expect(ui.page.locator("#import-stepper li[data-step=indicator]")).to_have_class(re.compile("disabled"))
     ui.step("Lesbare Dateien")
-    ui.pick("import-indicator", ["Bevölkerung"])
+
+    # an own table never names its indicator: asked for, nothing preselected
     ui.page.set_input_files("#import-file", long_file)
     ui.idle(2500)
+    assert current_step(ui) == "indicator"
+    expect(ui.page.locator("#import-overview .loaded-file")).to_contain_text("bevoelkerung.csv: Tabelle mit 5 Zeilen und 3 Spalten")
+    expect(ui.page.locator("#import-indicator_intro")).to_contain_text("Eine eigene Tabelle nennt ihren Indikator nicht")
+    assert ui.selected("import-indicator") == ""
+    expect(ui.page.locator("#import-next")).to_be_disabled()
+    expect(ui.page.locator("#import-step_nav")).to_contain_text("Bitte den Indikator wählen.")
+    ui.step("Indikator wird erfragt")
+    ui.pick("import-indicator", ["Bevölkerung"])
+    ui.idle(1000)
+
+    # the columns are recognised by their names, but a country is not: the layout step asks
+    assert next_step(ui) == "layout"
     assert ui.page.locator("#import-layout input[value=long]").is_checked(), "long layout recognised"
     assert ui.selected("import-country_column") == "Land"
     assert ui.selected("import-year_column") == "Jahr"
     assert ui.selected("import-value_column") == "Wert"
-    assert (summary_count(ui, "neu"), summary_count(ui, "Fehler"), summary_count(ui, "übersprungen")) == (2, 2, 1)
-    expect(ui.page.locator("#import-preview")).to_contain_text("Land „Atlantis“ unbekannt")
+    expect(ui.page.locator("#import-unmatched")).to_contain_text("1 Länder wurden nicht erkannt")
+    assign(ui, "Atlantis", "Portugal")
+    ui.step("Atlantis → Portugal zugeordnet")
+
+    # source and licence are not in the file
+    assert next_step(ui) == "details"
+    expect(ui.page.locator("#import-details_step")).to_contain_text("Quelle und Lizenz stehen nicht in der Datei")
+    ui.step("Angaben")
+    assert next_step(ui) == "check"
+    expect(ui.page.locator("#import-recognised")).to_contain_text("Indikator: Bevölkerung · Quelle: wie im Vorjahr · Lizenz: wie im Vorjahr")
+    assert (summary_count(ui, "neu"), summary_count(ui, "Fehler"), summary_count(ui, "übersprungen")) == (3, 1, 1)
     expect(ui.page.locator("#import-preview")).to_contain_text("„abc“ ist keine Zahl.")
     ui.step("Vorschau mit Fehlern")
-
-    # an unknown country can be assigned by hand
-    expect(ui.page.locator("#import-unmatched")).to_contain_text("1 Länder wurden nicht erkannt")
-    ui.pick("import-map_0", ["Portugal"])
-    ui.idle(1500)
-    assert summary_count(ui, "neu") == 3
-    ui.step("Atlantis → Portugal zugeordnet")
 
     expect(ui.page.locator("#import-apply")).to_have_text("3 Werte übernehmen")
     ui.click("import-apply")
@@ -214,22 +267,30 @@ def test_import(ui, db, free_year, tmp_path):
         assert value_id(db, "Bevölkerung", country), f"{country} imported"
     ui.step("Übernommen")
 
-    # the same file again: nothing new, nothing changed
+    # the same file again: Atlantis stays assigned, so only indicator and details are asked; nothing new
+    ui.click("import-restart")
     ui.page.set_input_files("#import-file", long_file)
     ui.idle(2500)
+    assert current_step(ui) == "indicator" and ui.selected("import-indicator")
+    assert next_step(ui) == "details", "the layout is answered"
+    to_check(ui)
     assert summary_count(ui, "unverändert") == 3 and summary_count(ui, "neu") == 0
     ui.step("Gleiche Datei erneut: unverändert")
 
     wide_file = write_file(tmp_path, "breit.csv", f"Country;{free_year - 1};{free_year}\nDeutschland;84,0;84,75\n")
     ui.page.set_input_files("#import-file", wide_file)
     ui.idle(2500)
+    expect(ui.page.locator("#import-stepper li[data-step=layout]")).to_contain_text("erkannt")
+    open_step(ui, "layout")
     assert ui.page.locator("#import-layout input[value=wide]").is_checked(), "wide layout recognised"
     expect(ui.page.locator("#import-mapping")).to_contain_text("2 Jahresspalten gefunden")
-    assert summary_count(ui, "geändert") == 1, f"{free_year}: 84,70 → 84,75"
     assert ui.page.locator("#import-year_column").count() == 0
+    to_check(ui)
+    assert summary_count(ui, "geändert") == 1, f"{free_year}: 84,70 → 84,75"
     ui.step("Breites Format: eine Änderung")
 
     # switching the layout by hand shows the column choices of that layout
+    open_step(ui, "layout")
     ui.page.check("#import-layout input[value=long]")
     ui.idle(1500)
     expect(ui.page.locator("#import-year_column")).to_be_visible()
@@ -246,25 +307,41 @@ def test_import_with_partner_column(ui, db, free_year, tmp_path):
     ]))
     ui.login("write-1")
     ui.go("import")
-    ui.pick("import-indicator", ["Warenexporte"])
-    expect(ui.page.locator("#import-breakdown-label")).to_have_text("Untergliederung: Partnerland")
-    assert ui.selected("import-breakdown") == "column"
     ui.page.set_input_files("#import-file", trade_file)
     ui.idle(2500)
+    assert current_step(ui) == "indicator"
+    ui.pick("import-indicator", ["Warenexporte"])
+    ui.idle(1000)
+    expect(ui.page.locator("#import-breakdown-label")).to_have_text("Untergliederung: Partnerland")
+    assert ui.selected("import-breakdown") == "column"
+    ui.step("Untergliederter Indikator: Partner aus einer Spalte")
+    # the partner column is found by its name, but the partner Atlantis is not known: the layout step asks
+    assert next_step(ui) == "layout"
     assert ui.selected("import-breakdown_column") == "Partnerland"
     assert ui.selected("import-country_column") == "Land"
+    expect(ui.page.locator("#import-unmatched")).to_contain_text("1 Werte der Untergliederung „Partnerland“ gibt es nicht in der Datenbank")
+    ui.step("Partnerspalte erkannt, unbekannter Partner erfragt")
+    to_check(ui)
     expect(ui.page.locator("#import-preview")).to_contain_text("Untergliederungswert „Atlantis“ unbekannt")
     assert summary_count(ui, "neu") == 2
-    ui.step("Partnerspalte erkannt (FRA, Italy)")
+    # assigned by hand, the row is taken over
+    open_step(ui, "layout")
+    assign(ui, "Atlantis", "Spanien")
+    open_step(ui, "check")
+    assert summary_count(ui, "neu") == 3 and summary_count(ui, "Fehler") == 0
+    ui.step("Partner Atlantis → Spanien zugeordnet")
     ui.click("import-apply")
-    ui.wait_note("2 neue und 0 geänderte Werte gespeichert.")
+    ui.wait_note("3 neue und 0 geänderte Werte gespeichert.")
     assert value_id(db, "Warenexporte", "Deutschland", partner="Frankreich")
     assert value_id(db, "Warenexporte", "Deutschland", partner="Italien")
+    assert value_id(db, "Warenexporte", "Deutschland", partner="Spanien")
 
-    # one breakdown value for the whole file (after saving, the sidebar is redrawn first)
+    # one breakdown value for the whole file (after saving, the steps are redrawn first)
     ui.idle(1500)
+    open_step(ui, "indicator")
     ui.pick("import-breakdown", ["Spanien"])
     ui.idle(1500)
+    open_step(ui, "layout")
     assert ui.page.locator("#import-breakdown_column").count() == 0, "no partner column needed"
     ui.step("Fester Partner für die ganze Datei")
 
@@ -332,7 +409,8 @@ def test_bulk_editing(ui, db, cleanup):
 
 
 def test_import_eurostat(ui, db, free_year, tmp_path):
-    """A Eurostat SDMX-CSV 2.0 file (with labels): choosing the series, unit factor, flags as footnotes, aggregates."""
+    """A Eurostat SDMX-CSV 2.0 file (with labels): asked for the indicator and the series, unit factor, flags as
+    footnotes, aggregates."""
     # countries with a population for the previous year; Greece as EL, the code Eurostat uses for it
     known = dict(db.rows(
         "SELECT l.iso2, d.wert FROM view_daten_aktuell d JOIN view_indikatoren_aktuell i ON i.indikatoren_id = d.indikatoren_id "
@@ -352,43 +430,73 @@ def test_import_eurostat(ui, db, free_year, tmp_path):
         lines.append(f"dataflow,ESTAT:DEMO_PJAN(1.0),A: Annual,NR: Number,{code}: {code},{free_year - 1},{value * 1e6:.0f},,")
         lines.append(f"dataflow,ESTAT:DEMO_PJAN(1.0),A: Annual,THS: Thousand,{code}: {code},{free_year - 1},{value * 1e3:.0f},,")
     lines += [
-        f"dataflow,ESTAT:DEMO_PJAN(1.0),A: Annual,NR: Number,DE: Germany,{free_year},84100000,,",
+        # d (definition differs) has no footnote of its own in the database
+        f'dataflow,ESTAT:DEMO_PJAN(1.0),A: Annual,NR: Number,DE: Germany,{free_year},84100000,"d: definition differs",',
         f'dataflow,ESTAT:DEMO_PJAN(1.0),A: Annual,NR: Number,EL: Greece,{free_year},10300000,"ep: estimated, provisional",',
         f"dataflow,ESTAT:DEMO_PJAN(1.0),A: Annual,NR: Number,EU27_2020: European Union,{free_year},450000000,,",
+        # Liechtenstein is not in the test data
+        f"dataflow,ESTAT:DEMO_PJAN(1.0),A: Annual,NR: Number,LI: Liechtenstein,{free_year},40000,,",
     ]
     eurostat_file = write_file(tmp_path, "demo_pjan.csv", "\n".join(lines) + "\n")
     ui.login("write-1")
     ui.go("import")
-    ui.pick("import-indicator", ["Bevölkerung"])
     ui.page.set_input_files("#import-file", eurostat_file)
     ui.idle(2500)
+    expect(ui.page.locator("#import-overview .loaded-file")).to_contain_text("Eurostat: Datensatz demo_pjan (SDMX-CSV 2.0)")
+    # no indicator names demo_pjan: asked for, and nothing left over from before
+    assert current_step(ui) == "indicator"
+    expect(ui.page.locator("#import-indicator_intro")).to_contain_text("Kein Indikator nennt den Datensatz „demo_pjan“ von Eurostat")
+    assert ui.selected("import-indicator") == ""
+    ui.pick("import-indicator", ["Bevölkerung"])
+    ui.idle(1000)
+    ui.step("Eurostat-Datei: Indikator erfragt")
+
+    # two units and no usual choice: the series is asked for
+    assert next_step(ui) == "layout"
     expect(ui.page.locator("#import-mapping .card-header")).to_contain_text("Eurostat: Datensatz demo_pjan (SDMX-CSV 2.0)")
     expect(ui.page.locator("#import-mapping")).to_contain_text("Nur ein Wert in der Datei: Time frequency: A – Annual")
     assert ui.page.locator("#import-layout").count() == 0, "no column mapping for provider files"
     ui.pick("import-dim_unit", ["NR – Number"])
     ui.idle(1500)
-    ui.step("Eurostat-Datei erkannt, Einheit gewählt")
+    expect(ui.page.locator("#import-indicator_extras")).to_contain_text("„demo_pjan?unit=NR“")
+    # a country the database lacks is listed for assigning; the EU is an aggregate and not listed
+    unmatched = ui.page.locator("#import-unmatched")
+    expect(unmatched).to_contain_text("1 Länder der Datei gibt es nicht in der Datenbank")
+    expect(unmatched).to_contain_text("LI – Liechtenstein")
+    expect(unmatched).not_to_contain_text("EU27_2020")
+    ui.step("Reihe gewählt, unbekanntes Land angezeigt")
 
+    # source and licence come from Eurostat, but the flag d has no footnote: the details step asks
+    assert next_step(ui) == "details"
+    assert ui.page.locator("#import-flag_d").count() and ui.selected("import-flag_d") == ""
+    ui.step("Kennzeichen ohne passende Fußnote erfragt")
+    assert next_step(ui) == "check"
+    expect(ui.page.locator("#import-recognised")).to_contain_text(
+        "Indikator: Bevölkerung · Quelle: Statistisches Amt der Europäischen Union · Lizenz: CC BY 4.0")
     # persons against million persons: the preview suggests the factor
     expect(ui.page.locator("#import-factor_hint")).to_contain_text("0,000001-Fache")
     ui.click("import-apply_factor")
     ui.idle(2000)
     assert float(ui.page.input_value("#import-factor")) == pytest.approx(1e-6)
-    assert (summary_count(ui, "neu"), summary_count(ui, "unverändert"), summary_count(ui, "übersprungen")) == (2, len(population), 1)
+    assert (summary_count(ui, "neu"), summary_count(ui, "unverändert"), summary_count(ui, "übersprungen")) == (2, len(population), 2)
     expect(ui.page.locator("#import-preview")).to_contain_text("Ländergruppe oder Region, nicht übernommen")
+    expect(ui.page.locator("#import-preview")).to_contain_text("Land nicht in der Datenbank, nicht übernommen")
     ui.step("Faktor übernommen: Vorjahr unverändert, EU übersprungen")
 
-    # flags e and p become the footnotes s and v; the source is Eurostat
+    # flags e and p become the footnotes s and v
+    open_step(ui, "details")
     assert ui.page.locator("#import-flag_e").count() and ui.page.locator("#import-flag_p").count()
-    assert ui.selected("import-source"), "Eurostat preselected as source"
-    expect(ui.page.locator("#import-provider_extras")).to_contain_text("„demo_pjan?unit=NR“")
+    assert ui.selected("import-source") and ui.selected("import-licence"), "Eurostat and CC BY 4.0 preselected"
+    ui.step("Angaben von Eurostat vorgewählt")
+    open_step(ui, "check")
     ui.click("import-apply")
     ui.wait_note("2 neue und 0 geänderte Werte gespeichert.")
     greece = value_id(db, "Bevölkerung", "Griechenland")
     assert db.value("SELECT wert FROM view_daten_aktuell WHERE daten_id = %s", [greece]) == pytest.approx(10.3)
     assert sorted(links(db, greece, "metadaten_zo", "metadaten_id", "metadaten", "kuerzel")) == ["s", "v"]
     assert links(db, greece, "quellen_zo", "quellen_id", "quellen", "name_kurz_de") == ["Eurostat"]
-    assert links(db, value_id(db, "Bevölkerung", "Deutschland"), "metadaten_zo", "metadaten_id", "metadaten", "kuerzel") == []
+    assert links(db, greece, "lizenzen_zo", "lizenzen_id", "lizenzen", "name") == ["CC BY 4.0"]
+    assert links(db, value_id(db, "Bevölkerung", "Deutschland"), "metadaten_zo", "metadaten_id", "metadaten", "kuerzel") == [], "d: no footnote chosen"
     ui.step("Übernommen, mit Fußnoten aus den Kennzeichen")
 
 
@@ -432,7 +540,8 @@ def test_import_eurostat_api(ui, db, free_year, fake_eurostat, cleanup):
     assert any("unit=NR" in r and "sex=T" in r for r in fake_eurostat.requests), "filtered at Eurostat"
     expect(ui.page.locator("#import-mapping .card-header")).to_contain_text("Eurostat: Datensatz demo_pjan (JSON-stat 2.0), 4 Werte")
     expect(ui.page.locator("#import-mapping")).to_contain_text("abgerufen über die Schnittstelle")
-    # no indicator names the series yet: it is linked once
+    # no indicator names the series yet: the wizard asks for it, and it is linked once
+    assert current_step(ui) == "indicator"
     expect(ui.page.locator("#import-api_meta")).to_contain_text("Kein Indikator verweist auf diese Reihe")
     expect(ui.page.locator("#import-api_meta")).to_contain_text("„demo_pjan?sex=T&unit=NR“")
     ui.pick("import-link_indicator", ["Bevölkerung"])
@@ -442,10 +551,14 @@ def test_import_eurostat_api(ui, db, free_year, fake_eurostat, cleanup):
     ui.click("import-link")
     ui.wait_note("ist jetzt mit Bevölkerung verknüpft")
     assert db.value("SELECT quellen_indikatoren_id FROM view_indikatoren_aktuell WHERE indikatoren_id = %s", [indicator_id]) == "demo_pjan?sex=T&unit=NR"
-    expect(ui.page.locator("#import-api_meta")).to_contain_text("Indikator: Bevölkerung · Quelle: Statistisches Amt der Europäischen Union · Lizenz: CC BY 4.0")
+    expect(ui.page.locator("#import-api_meta")).to_contain_text("Aus den Daten erkannt: Bevölkerung (Kennung bei der Quelle „demo_pjan?sex=T&unit=NR“)")
+    expect(ui.page.locator("#import-details_step")).to_contain_text(
+        "Quelle: Statistisches Amt der Europäischen Union · Lizenz: CC BY 4.0")
 
+    open_step(ui, "details")
     ui.set_number("import-factor", "0.000001")
-    ui.idle(1500)
+    ui.idle(1000)
+    open_step(ui, "check")
     assert (summary_count(ui, "neu"), summary_count(ui, "übersprungen")) == (3, 1)
     ui.step("Indikator verknüpft: dieselbe Vorschau wie bei einer Datei")
 
@@ -459,6 +572,7 @@ def test_import_eurostat_api(ui, db, free_year, fake_eurostat, cleanup):
     ui.step("Übernommen, mit Quelle, Lizenz und Fußnoten von Eurostat")
 
     # the linked dataset is marked, and with it chosen the indicator's codes are chosen
+    ui.click("import-restart")
     open_catalogue(ui)
     ui.page.fill("#import-api_search", "")
     ui.idle(1500)
@@ -512,6 +626,7 @@ def test_import_eurostat_new_indicator(ui, db, free_year, fake_eurostat, cleanup
     ui.idle(1200)
     ui.click("import-api_fetch")
     ui.idle(2500)
+    assert current_step(ui) == "indicator"
     expect(ui.page.locator("#import-api_meta")).to_contain_text("Kein Indikator verweist auf diese Reihe")
     ui.click("import-new_indicator")
     ui.idle(2500)
@@ -574,8 +689,8 @@ def test_import_eurostat_new_indicator(ui, db, free_year, fake_eurostat, cleanup
     assert [tuple(r) for r in row] == [(name_en, "demo_wizard?sex=T&unit=NR", 0, 1.0, None, "UI-Test Thema", 51, 102, 204, "UI-Test Anzahl", 1.0)]
 
     # the new indicator is found through its identifier: the preview is there
-    expect(ui.page.locator("#import-api_meta")).to_contain_text(f"Indikator: {name_de}")
-    ui.idle(1500)
+    expect(ui.page.locator("#import-api_meta")).to_contain_text(f"Aus den Daten erkannt: {name_de}")
+    assert next_step(ui) == "check", "everything else comes with the data"
     assert (summary_count(ui, "neu"), summary_count(ui, "übersprungen")) == (3, 1)
     ui.step("Indikator angelegt, Vorschau für ihn")
     ui.click("import-apply")
@@ -617,7 +732,11 @@ def test_import_worldbank_api(ui, db, free_year, fake_others):
     ui.idle(2500)
     assert any(r.startswith("/country/all/indicator/AG.LND.FRST.ZS") for r in worldbank.requests)
     expect(ui.page.locator("#import-mapping .card-header")).to_contain_text("Weltbank: Datensatz AG.LND.FRST.ZS (JSON), 3 Werte")
-    expect(ui.page.locator("#import-api_meta")).to_contain_text("Indikator: Waldfläche · Quelle: Weltbank · Lizenz: CC BY 4.0")
+    # the indicator is found by its World Bank code, so nothing is asked: straight to the preview
+    assert current_step(ui) == "check"
+    for step in ("indicator", "layout", "details"):
+        expect(ui.page.locator(f"#import-stepper li[data-step={step}]")).to_contain_text("erkannt")
+    expect(ui.page.locator("#import-recognised")).to_contain_text("Indikator: Waldfläche · Quelle: Weltbank · Lizenz: CC BY 4.0")
     assert (summary_count(ui, "neu"), summary_count(ui, "übersprungen")) == (2, 1), "World (WLD) is an aggregate"
     ui.step("Abgerufen: Indikator über die Weltbank-Kennung gefunden")
 
@@ -659,14 +778,19 @@ def test_import_oecd_api(ui, db, free_year, fake_others, cleanup):
     ui.idle(2500)
     assert any(r.startswith("/data/OECD.ELS.SAE,DSD_POP%40DF_POP,/..._T") for r in oecd.requests), oecd.requests[-3:]
     expect(ui.page.locator("#import-mapping .card-header")).to_contain_text("OECD: Datensatz OECD.ELS.SAE,DSD_POP@DF_POP (SDMX-CSV 2.0), 3 Werte")
+    assert current_step(ui) == "indicator"
     expect(ui.page.locator("#import-api_meta")).to_contain_text("„OECD.ELS.SAE,DSD_POP@DF_POP?sex=_T“")
     ui.pick("import-link_indicator", ["Bevölkerung"])
     ui.idle(800)
     ui.click("import-link")
     ui.wait_note("ist jetzt mit Bevölkerung verknüpft")
-    expect(ui.page.locator("#import-api_meta")).to_contain_text("Indikator: Bevölkerung · Quelle: Organisation für wirtschaftliche Zusammenarbeit und Entwicklung · Lizenz: CC BY 4.0")
+    expect(ui.page.locator("#import-api_meta")).to_contain_text("Aus den Daten erkannt: Bevölkerung")
+    open_step(ui, "details")
+    expect(ui.page.locator("#import-details_step")).to_contain_text(
+        "Quelle: Organisation für wirtschaftliche Zusammenarbeit und Entwicklung · Lizenz: CC BY 4.0")
     ui.set_number("import-factor", "0.000001")
-    ui.idle(1500)
+    ui.idle(1000)
+    assert next_step(ui) == "check"
     assert (summary_count(ui, "neu"), summary_count(ui, "übersprungen")) == (2, 1), "the OECD total is an aggregate"
     ui.step("Abgerufen und verknüpft")
 
@@ -701,9 +825,10 @@ def test_import_api_changes_at_the_provider(ui, db, fake_others, cleanup):
     ui.step("Umbenannte Dimension erkannt")
     ui.click("import-api_fetch")
     ui.idle(2500)
-    expect(ui.page.locator("#import-api_meta")).to_contain_text("Indikator: Bevölkerung")
+    expect(ui.page.locator("#import-api_meta")).to_contain_text("Aus den Daten erkannt: Bevölkerung")
     ui.step("Indikator trotzdem gefunden")
 
+    open_step(ui, "data")
     ui.page.click("#import-api_provider input[value=worldbank]")
     ui.idle(2500)
     ui.page.fill("#import-api_search", "XX.CHANGED")

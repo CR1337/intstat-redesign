@@ -1,4 +1,5 @@
 import asyncio
+import hashlib
 import json
 import math
 import re
@@ -16,7 +17,7 @@ import queries
 from formatting import missing, number
 from help import help_button, labelled
 from i18n import field_title, t
-from messages import friendly
+from messages import friendly, unreadable_file
 from modules.indicator_wizard import indicator_wizard_server
 from providers import api as provider_api
 from providers.apis import API_PROVIDERS
@@ -35,15 +36,39 @@ STATUS_STYLES = {
 }
 
 
+# the steps of the import wizard; "layout" is the column mapping of an own table or the series of provider data
+STEPS: Tuple[str, ...] = ("data", "indicator", "layout", "details", "check")
+
+
 @module.ui
 def importer_ui():
-    return ui.layout_sidebar(
-        ui.sidebar(ui.output_ui("controls"), width=340),
-        ui.output_ui("overview"),
-        ui.output_ui("mapping"),
-        ui.output_ui("summary"),
-        ui.output_data_frame("preview"),
-        ui.output_ui("apply_bar"),
+    """A wizard: the data, then only what they do not say themselves, then the preview.
+
+    Every step stays in the page (hidden ones too), so the inputs of skipped steps keep their values.
+    """
+    return ui.div(
+        ui.output_ui("stepper"),
+        ui.navset_hidden(
+            ui.nav_panel(
+                "data",
+                ui.layout_sidebar(ui.sidebar(ui.output_ui("controls"), width=340), ui.output_ui("overview")),
+                value="data",
+            ),
+            ui.nav_panel("indicator", ui.output_ui("indicator_step"), value="indicator"),
+            ui.nav_panel("layout", ui.output_ui("mapping"), value="layout"),
+            ui.nav_panel("details", ui.output_ui("details_step"), value="details"),
+            ui.nav_panel(
+                "check",
+                ui.output_ui("recognised"),
+                ui.output_ui("summary"),
+                ui.output_data_frame("preview"),
+                ui.output_ui("apply_bar"),
+                value="check",
+            ),
+            id="step", selected="data",
+        ),
+        ui.output_ui("step_nav"),
+        class_="import-wizard",
     )
 
 
@@ -62,9 +87,10 @@ def importer_server(input, output, session, state: State):
         req(state.db())
         return queries.indicators(state.db())
 
+    @output(suspend_when_hidden=False)
     @render.ui
     def controls():
-        """Tabs for the origin of the data: a file, or fetched from Eurostat."""
+        """Tabs for the origin of the data: a file, or fetched from a provider's API."""
         lang = state.lang()
         file_tab = ui.div(
             ui.input_file(
@@ -72,7 +98,6 @@ def importer_server(input, output, session, state: State):
                 accept=[".csv", ".xlsx", ".xls", ".txt", ".tsv", ".gz", ".zip", ".json"], width="100%",
                 button_label=t("file_browse", lang), placeholder=t("file_none", lang),
             ),
-            ui.output_ui("manual_fields"),
             class_="pt-3",
         )
         api_tab = ui.div(
@@ -101,25 +126,122 @@ def importer_server(input, output, session, state: State):
         )
 
     wanted: Dict[str, str] = {}
+    CHOOSE = ""
 
+    @output(suspend_when_hidden=False)
     @render.ui
-    def manual_fields():
-        """Indicator, source, licence and footnote of a file; data fetched from Eurostat bring them along."""
+    def indicator_step():
+        """Step 2: the indicator, found through its source identifier or chosen; a breakdown value or column."""
         lang = state.lang()
-        lbl = labels()
+        if origin() == "api":
+            # fetched data: the indicator is the one linked to the series, or one is linked here
+            return ui.card(ui.card_header(labelled(t("wiz_step_indicator", lang), "import_steps", lang)), ui.output_ui("api_meta"))
         grouped: Dict[str, Dict[str, str]] = {}
         for row in indicators().to_dict("records"):
             grouped.setdefault(row[f"thema_{lang}"] or "—", {})[str(row["indikatoren_id"])] = row[f"name_{lang}"]
         grouped = {k: dict(sorted(v.items(), key=lambda i: i[1])) for k, v in sorted(grouped.items())}
-        # an indicator the wizard has just created is chosen once its name is in the list
-        selected = wanted.pop("indicator", None) or keep(input, "indicator")
-        return ui.TagList(
-            ui.input_selectize("indicator", t("indicator", lang), grouped, selected=selected, width="100%"),
-            ui.output_ui("breakdown_box"),
-            ui.input_selectize("source", t("source", lang), {"": t("as_previous_year", lang), **lbl.choices("quellen")}, selected=keep(input, "source", ""), width="100%"),
-            ui.input_selectize("licence", t("licence", lang), {"": t("as_previous_year", lang), **lbl.choices("lizenzen")}, selected=keep(input, "licence", ""), width="100%"),
-            ui.input_selectize("footnote", t("footnote_for_all", lang), {"": "—", **lbl.choices("metadaten")}, selected=keep(input, "footnote", ""), width="100%"),
+        # an indicator the wizard has just created is chosen once its name is in the list; nothing is chosen for the
+        # person: an own table never names its indicator
+        selected = wanted.pop("indicator", None) or keep(input, "indicator", CHOOSE)
+        return ui.card(
+            ui.card_header(labelled(t("wiz_step_indicator", lang), "import_steps", lang)),
+            ui.output_ui("indicator_intro"),
+            ui.layout_columns(
+                ui.input_selectize("indicator", t("indicator", lang), {CHOOSE: t("wiz_choose", lang), **grouped},
+                                   selected=selected, width="100%"),
+                ui.output_ui("breakdown_box"),
+                col_widths=[6, 6], class_="filter-row",
+            ),
+            ui.output_ui("indicator_extras"),
         )
+
+    @output(suspend_when_hidden=False)
+    @render.ui
+    def indicator_intro():
+        """What the data say about their indicator."""
+        lang = state.lang()
+        ds = dataset()
+        if ds is None:
+            return ui.p(t("wiz_indicator_own", lang), class_="mb-2")
+        matches = providers.matching_indicators(ds, references())
+        if matches:
+            name = indicators().set_index("indikatoren_id").loc[matches[0][0], f"name_{lang}"]
+            return ui.div(t("wiz_indicator_found", lang, name, references().get(matches[0][0]) or ""),
+                          class_="alert alert-success small py-2")
+        return ui.div(t("wiz_indicator_missing", lang, providers.display_name(ds.module, lang), ds.code),
+                      class_="alert alert-warning small py-2")
+
+    @output(suspend_when_hidden=False)
+    @render.ui
+    def indicator_extras():
+        """For provider files: the identifier that would find the chosen indicator next time, or a new indicator."""
+        lang = state.lang()
+        ds = dataset()
+        if ds is None:
+            return None
+        reference = providers.reference(ds, selected_codes())
+        row = indicator()
+        hint = None
+        if row is not None and (row["quellen_indikatoren_id"] or "").strip().lower() != reference.lower():
+            hint = ui.p(t("provider_reference", lang, reference), class_="small text-muted mt-1 mb-0")
+        return ui.TagList(
+            hint,
+            # a file's series may be one no indicator is meant for yet
+            ui.div(
+                ui.span(t("wizard_offer_file", lang), class_="small text-muted me-2"),
+                ui.input_action_button("new_indicator", t("wizard_open", lang), class_="btn-sm"),
+                class_="mt-2",
+            ),
+        )
+
+    @output(suspend_when_hidden=False)
+    @render.ui
+    def details_step():
+        """Step 4: source, licence and footnotes; for provider data also the flags and the conversion factor."""
+        lang = state.lang()
+        lbl = labels()
+        ds = dataset_or_none()
+        header = ui.card_header(labelled(t("wiz_step_details", lang), "import_steps", lang))
+        factor = None
+        if ds is not None:
+            factor = ui.input_numeric("factor", labelled(t("provider_factor", lang), "provider_factor", lang),
+                                      value=keep(input, "factor", 1), width="100%")
+        if origin() == "api":
+            source, licence = provider_source(), provider_licence()
+            parts = [
+                f"{t('source', lang)}: {lbl.label('quellen', source) if source is not None else t('as_previous_year', lang)}",
+                f"{t('licence', lang)}: {lbl.label('lizenzen', licence) if licence is not None else t('as_previous_year', lang)}",
+                t("api_footnotes_from_flags", lang),
+            ]
+            return ui.card(
+                header,
+                ui.div(" · ".join(parts), class_="alert alert-success small py-2"),
+                ui.layout_columns(factor, col_widths=[3], class_="filter-row"),
+                ui.output_ui("provider_extras"),
+            )
+        intro = t("wiz_details_own", lang) if ds is None else t("wiz_details_provider", lang, providers.display_name(ds.module, lang))
+        return ui.card(
+            header,
+            ui.p(intro, class_="mb-2"),
+            ui.layout_columns(
+                ui.input_selectize("source", t("source", lang), {"": t("as_previous_year", lang), **lbl.choices("quellen")},
+                                   selected=keep(input, "source", ""), width="100%"),
+                ui.input_selectize("licence", t("licence", lang), {"": t("as_previous_year", lang), **lbl.choices("lizenzen")},
+                                   selected=keep(input, "licence", ""), width="100%"),
+                ui.input_selectize("footnote", t("footnote_for_all", lang), {"": "—", **lbl.choices("metadaten")},
+                                   selected=keep(input, "footnote", ""), width="100%"),
+                factor,
+                col_widths=[3, 3, 3, 3], class_="filter-row",
+            ),
+            ui.output_ui("provider_extras"),
+        )
+
+    def dataset_or_none() -> Optional[Dataset]:
+        """The provider data, None for an own table or before there are data."""
+        try:
+            return dataset()
+        except SilentException:
+            return None
 
     def indicator_id() -> Optional[int]:
         """The indicator the values are for: chosen for a file, found through its source identifier for the API."""
@@ -154,6 +276,7 @@ def importer_server(input, output, session, state: State):
     # an indicator with a breakdown: the breakdown value for the whole file, or a column with one per row
     FROM_COLUMN = "column"
 
+    @output(suspend_when_hidden=False)
     @render.ui
     def breakdown_box():
         lang = state.lang()
@@ -204,7 +327,7 @@ def importer_server(input, output, session, state: State):
             return f.read(), file[0]["name"]
 
     def unreadable(e: Exception):
-        ui.notification_show(t("import_unreadable", state.lang(), str(e)), type="error", duration=10)
+        ui.notification_show(unreadable_file(e, state.lang()), type="error", duration=10)
         req(False)
 
     def origin() -> str:
@@ -241,8 +364,10 @@ def importer_server(input, output, session, state: State):
     # the file the column mapping was made for: a new file is recognised afresh instead of keeping old choices
     mapped_file: Dict[str, str] = {"path": ""}
 
+    @output(suspend_when_hidden=False)
     @render.ui
     def mapping():
+        """Step 3: the columns of an own table, or the series of provider data."""
         if dataset() is not None:
             return provider_mapping()
         lang = state.lang()
@@ -279,7 +404,7 @@ def importer_server(input, output, session, state: State):
             years = importing.year_columns(df)
             selects.append(ui.p(t("year_columns_found", lang, len(years), years[0] if years else "", years[-1] if years else ""), class_="small text-muted"))
         return ui.card(
-            ui.card_header(t("import_columns", lang, len(df))),
+            ui.card_header(labelled(t("import_columns", lang, len(df)), "import_steps", lang)),
             ui.layout_columns(*selects, col_widths=[3] * len(selects), class_="filter-row"),
             ui.output_ui("unmatched"),
         )
@@ -323,29 +448,69 @@ def importer_server(input, output, session, state: State):
             if str(r["country_raw"]).strip() and match(r["country_raw"], r.get("match_key")) is None
         })
 
+    def mapping_input(prefix: str, name: str) -> str:
+        """The id of the input assigning a name by hand; from the name, so it stays with it when the list changes."""
+        return f"{prefix}_{hashlib.md5(name.encode('utf-8')).hexdigest()[:12]}"
+
+    def unknown_breakdown_values() -> List[str]:
+        """Breakdown values of the rows that are not in the database (none without a breakdown from the data)."""
+        if not breakdown_from_column():
+            return []
+        df = long()
+        if "problem" in df:
+            df = df[df["problem"] == ""]
+        values = {str(v) for v in df["breakdown_raw"].dropna() if str(v).strip()}
+        return sorted(v for v in values if breakdown_lookup().get(importing.normalise(v)) is None)
+
+    @output(suspend_when_hidden=False)
     @render.ui
     def unmatched():
+        """Countries and breakdown values the database does not know: assigned by hand or skipped."""
         lang = state.lang()
         names = unmatched_names()
-        if not names:
-            return None
-        choices = {"": t("skip_rows", lang), **labels().choices("laender")}
-        inputs = [
-            ui.input_selectize(f"map_{i}", name, choices, selected=keep(input, f"map_{i}", ""), width="100%")
-            for i, name in enumerate(names[:60])
-        ]
-        return ui.div(
-            ui.h6(t("provider_unmatched" if dataset() is not None else "unmatched_countries", lang, len(names)), class_="mt-2"),
-            ui.layout_columns(*inputs, col_widths=[3] * len(inputs), class_="filter-row"),
-        )
+        values = unknown_breakdown_values()
+        parts = []
+        if names:
+            choices = {"": t("skip_rows", lang), **labels().choices("laender")}
+            inputs = [
+                # plain selects: a provider may bring a hundred countries the database lacks, too many for selectize
+                ui.input_select(mapping_input("map", name), name, choices,
+                                selected=keep(input, mapping_input("map", name), ""), width="100%")
+                for name in names
+            ]
+            parts += [
+                ui.h6(t("provider_unmatched" if dataset() is not None else "unmatched_countries", lang, len(names)), class_="mt-2"),
+                ui.layout_columns(*inputs, col_widths=[3] * len(inputs), class_="filter-row"),
+            ]
+        if values:
+            ugl_id = breakdowns.of_indicator(indicator())
+            choices = {"": t("skip_rows", lang), **breakdowns.value_choices(state.db(), labels(), ugl_id)}
+            inputs = [
+                ui.input_select(mapping_input("bmap", value), value, choices,
+                                selected=keep(input, mapping_input("bmap", value), ""), width="100%")
+                for value in values
+            ]
+            parts += [
+                ui.h6(t("unmatched_breakdown", lang, len(values), labels().label("ugl", ugl_id)), class_="mt-3"),
+                ui.layout_columns(*inputs, col_widths=[3] * len(inputs), class_="filter-row"),
+            ]
+        return ui.div(*parts) if parts else None
 
-    def manual_mapping() -> Dict[str, int]:
+    def chosen_by_hand(prefix: str, names: List[str]) -> Dict[str, int]:
+        """name -> id chosen for it; reading the inputs makes them dependencies, so a choice updates the preview."""
         result = {}
-        for i, name in enumerate(unmatched_names()[:60]):
-            chosen = keep(input, f"map_{i}", "")
+        for name in names:
+            input_id = mapping_input(prefix, name)
+            chosen = input[input_id]() if input_id in input else ""
             if chosen:
                 result[name] = int(chosen)
         return result
+
+    def manual_mapping() -> Dict[str, int]:
+        return chosen_by_hand("map", unmatched_names())
+
+    def manual_breakdowns() -> Dict[str, int]:
+        return chosen_by_hand("bmap", unknown_breakdown_values())
 
     # fetching from a provider's API (Eurostat, OECD, World Bank): search its catalogue, narrow the dimensions, fetch
 
@@ -441,15 +606,29 @@ def importer_server(input, output, session, state: State):
             hits = hits[provider_api.in_topic(hits, "" if topic == "-" else category, subcategory)]
         return hits
 
+    @output(suspend_when_hidden=False)
     @render.ui
     def overview():
-        """Before data are there: which files can be read, or the provider's catalogue to choose from."""
+        """Which files can be read and what the chosen one is, or the provider's catalogue to choose from."""
         lang = state.lang()
         if origin() == "api":
             return catalogue_browser(lang)
-        if input.file():
-            return None
-        return file_kinds(lang)
+        if not input.file():
+            return file_kinds(lang)
+        ds = dataset_or_none()
+        if ds is not None:
+            text = t("provider_file", lang, providers.display_name(ds.module, lang), ds.code, ds.file_format,
+                     number(int(ds.observations["value"].notna().sum()), 0, lang))
+        else:
+            try:
+                df = frame()
+            except SilentException:
+                return file_kinds(lang)
+            text = t("wiz_loaded_table", lang, len(df), len(df.columns))
+        return ui.TagList(
+            ui.div(ui.strong(input.file()[0]["name"]), ": ", text, class_="alert alert-success py-2 loaded-file"),
+            file_kinds(lang),
+        )
 
     def file_kinds(lang: str):
         """What can be imported from where, as a table."""
@@ -662,6 +841,7 @@ def importer_server(input, output, session, state: State):
     def filter_input(dimension: str) -> str:
         return "api_dim_" + re.sub(r"\W", "_", dimension)
 
+    @output(suspend_when_hidden=False)
     @render.ui
     def api_filters():
         lang = state.lang()
@@ -845,13 +1025,13 @@ def importer_server(input, output, session, state: State):
             return None
         return providers.indicator_for(ds, references(), selected_codes())
 
+    @output(suspend_when_hidden=False)
     @render.ui
     def api_meta():
-        """Indicator, source, licence and footnotes of fetched data, or the choice of an indicator to link."""
+        """The indicator of fetched data, or the choice of an indicator to link to the series."""
         lang = state.lang()
         ds = dataset()
         req(ds is not None and origin() == "api")
-        lbl = labels()
         reference = providers.reference(ds, selected_codes())
         row = indicator()
         if row is None:
@@ -876,15 +1056,10 @@ def importer_server(input, output, session, state: State):
                 ),
                 class_="alert alert-warning py-2 my-2",
             )
-        source, licence = provider_source(), provider_licence()
-        parts = [
-            f"{t('indicator', lang)}: {row[f'name_{lang}']}",
-            f"{t('source', lang)}: {lbl.label('quellen', source) if source is not None else t('as_previous_year', lang)}",
-            f"{t('licence', lang)}: {lbl.label('lizenzen', licence) if licence is not None else t('as_previous_year', lang)}",
-            t("api_footnotes_from_flags", lang),
-        ]
-        return ui.p(" · ".join(parts), class_="small mb-1 mt-2 fw-semibold")
+        return ui.div(t("wiz_indicator_found", lang, row[f"name_{lang}"], row["quellen_indikatoren_id"] or reference),
+                      class_="alert alert-success small py-2 mb-0")
 
+    @output(suspend_when_hidden=False)
     @render.ui
     def link_hint():
         """The identifier the chosen indicator has so far, which linking replaces."""
@@ -938,16 +1113,20 @@ def importer_server(input, output, session, state: State):
 
     @reactive.effect
     def _preselect():
-        """A new provider file selects the indicator that names its dataset, and the provider as source."""
+        """A new provider file selects the indicator that names its dataset, the provider as source and its licence.
+
+        Without such an indicator the choice is emptied, so the values never go to the indicator of a previous file.
+        """
         ds = dataset()
         if ds is None or origin() == "api":
             return
         with reactive.isolate():
             matches = providers.matching_indicators(ds, references())
-            if matches:
-                ui.update_selectize("indicator", selected=str(matches[0][0]))
-            if provider_source() is not None and not keep(input, "source", ""):
+            ui.update_selectize("indicator", selected=str(matches[0][0]) if matches else CHOOSE)
+            if provider_source() is not None:
                 ui.update_selectize("source", selected=str(provider_source()))
+            if provider_licence() is not None:
+                ui.update_selectize("licence", selected=str(provider_licence()))
 
     def chosen_breakdown_dimension() -> Optional[str]:
         """The dimension whose codes become the breakdown values, for indicators with a breakdown from the file."""
@@ -1015,9 +1194,6 @@ def importer_server(input, output, session, state: State):
                 dimension_input(dimension), ds.dimensions[dimension],
                 {c: code_text(c, l) for c, l in codes.items()}, selected=selected,
             ))
-        selects.append(ui.input_numeric(
-            "factor", labelled(t("provider_factor", lang), "provider_factor", lang), value=keep(input, "factor", 1),
-        ))
         about = [ds.title, t("provider_updated", lang, ds.updated) if ds.updated else ""]
         if ds.origin.startswith(("http://", "https://")):
             about.append(t("provider_fetched", lang))
@@ -1034,9 +1210,7 @@ def importer_server(input, output, session, state: State):
             if "structure_changed" in ds.notes else None,
             # for fetched data the sidebar shows this next to the dataset's dimensions
             drift_box(lang, ds.codes, ds.code) if origin() != "api" else None,
-            ui.layout_columns(*selects, col_widths=[3] * len(selects), class_="filter-row"),
-            ui.output_ui("api_meta") if origin() == "api" else None,
-            ui.output_ui("provider_extras"),
+            ui.layout_columns(*selects, col_widths=[3] * len(selects), class_="filter-row") if selects else None,
             ui.output_ui("unmatched"),
         )
 
@@ -1056,6 +1230,7 @@ def importer_server(input, output, session, state: State):
         rows = long()
         return providers.flags_in(rows[(rows["problem"] == "") & (rows["value_raw"] != "")])
 
+    @output(suspend_when_hidden=False)
     @render.ui
     def provider_extras():
         lang = state.lang()
@@ -1070,24 +1245,11 @@ def importer_server(input, output, session, state: State):
                 flag_input(letter), code_text(letter, meaning) if meaning else letter, choices,
                 selected=keep(input, flag_input(letter), str(default)),
             ))
-        reference = providers.reference(ds, chosen_codes())
-        row = indicator()
-        hint = None
-        if origin() == "file" and row is not None and (row["quellen_indikatoren_id"] or "").strip().lower() != reference.lower():
-            hint = ui.p(t("provider_reference", lang, reference), class_="small text-muted mt-1 mb-0")
-        offer = None
-        if origin() == "file":
-            # a file's series may be one no indicator is meant for yet
-            offer = ui.div(
-                ui.span(t("wizard_offer_file", lang), class_="small text-muted me-2"),
-                ui.input_action_button("new_indicator", t("wizard_open", lang), class_="btn-sm"),
-                class_="mt-2",
-            )
+        if not inputs:
+            return None
         return ui.TagList(
-            ui.h6(t("provider_flags", lang), help_button("provider_flags", lang), class_="mt-2") if inputs else None,
-            ui.layout_columns(*inputs, col_widths=[3] * len(inputs), class_="filter-row") if inputs else None,
-            hint,
-            offer,
+            ui.h6(t("provider_flags", lang), help_button("provider_flags", lang), class_="mt-3"),
+            ui.layout_columns(*inputs, col_widths=[3] * len(inputs), class_="filter-row"),
         )
 
     def flag_footnotes() -> Dict[str, int]:
@@ -1139,11 +1301,8 @@ def importer_server(input, output, session, state: State):
         req(indicator_id() is not None)
         lang = state.lang()
         df = long()
-        # make the mapping inputs dependencies, so choosing a country updates the preview
-        for i in range(min(len(unmatched_names()), 60)):
-            if f"map_{i}" in input:
-                input[f"map_{i}"]()
         manual = manual_mapping()
+        manual_values = manual_breakdowns()
         language = importing.decimal_language(df["value_raw"])
         chosen_indicator = indicator_id()
         has_breakdown = breakdowns.of_indicator(indicator()) is not None
@@ -1162,6 +1321,8 @@ def importer_server(input, output, session, state: State):
                 breakdown_id = fixed
             else:
                 breakdown_id = breakdown_lookup().get(importing.normalise(record["breakdown_raw"]))
+                if breakdown_id is None:
+                    breakdown_id = manual_values.get(str(record["breakdown_raw"]))
             key = NO_BREAKDOWN if breakdown_id is None else breakdown_id
             year = importing.parse_year(record["year_raw"])
             status, message, value, old = "new", "", None, None
@@ -1330,6 +1491,258 @@ def importer_server(input, output, session, state: State):
             ui.notification_show(summary, type="message")
         state.changed()
 
+
+    # the wizard: which step is shown, which need an answer the data do not give, and moving between them
+
+    current_step: reactive.Value[str] = reactive.value("data")
+    visited: reactive.Value[frozenset] = reactive.value(frozenset({"data"}))
+
+    def go(target: str) -> None:
+        with reactive.isolate():
+            visited.set(visited() | {target})
+        current_step.set(target)
+        ui.update_navset("step", selected=target)
+
+    def has_data() -> bool:
+        """A readable file is chosen, or data are fetched."""
+        try:
+            if origin() == "api":
+                return api_data() is not None
+            return dataset() is not None or frame() is not None
+        except SilentException:
+            return False
+
+    def step_title(name: str, lang: str) -> str:
+        if name == "layout":
+            return t("wiz_step_series" if dataset_or_none() is not None else "wiz_step_layout", lang)
+        return t(f"wiz_step_{name}", lang)
+
+    def needs(name: str) -> bool:
+        """Whether a step asks something the data do not answer themselves."""
+        try:
+            return _needs(name)
+        except SilentException:
+            # not answerable yet (e.g. inputs still being drawn): better shown than skipped
+            return True
+
+    def _needs(name: str) -> bool:
+        ds = dataset_or_none()
+        if name == "indicator":
+            if origin() == "api":
+                return api_indicator_id() is None
+            # an own table never names its indicator
+            return ds is None or not providers.matching_indicators(ds, references())
+        if name == "layout":
+            return provider_needs_series(ds) if ds is not None else table_needs_columns()
+        if name == "details":
+            # an own table says nothing about source and licence
+            if ds is None or (origin() != "api" and provider_source() is None):
+                return True
+            return bool(flags_without_footnote(ds))
+        return False
+
+    def answered_by_hand(choices) -> Dict[str, int]:
+        """Hand assignments made so far; none while the rows they belong to cannot be built yet."""
+        try:
+            return choices()
+        except SilentException:
+            return {}
+
+    def flags_without_footnote(ds: Dataset) -> List[str]:
+        """Flags in the data with no footnote of their own in the database: their meaning would be lost unasked."""
+        flags = providers.flags_in(ds.observations[ds.observations["value"].notna()])
+        return [f for f in flags if ds.module.DEFAULT_FOOTNOTES.get(f, "") not in footnote_codes()]
+
+    def unknown_breakdown(values, manual: Dict[str, int]) -> bool:
+        return any(breakdown_lookup().get(importing.normalise(v)) is None and v not in manual for v in values)
+
+    def provider_needs_series(ds: Dataset) -> bool:
+        """A dimension neither the indicator nor the provider's usual choice decides, a breakdown dimension to choose,
+        or countries and breakdown values the database does not know."""
+        presets = indicator_presets()
+        breakdown = None
+        if breakdown_from_column():
+            candidates = ds.breakdown_candidates()
+            if len(candidates) != 1:
+                # none (some other dimension must carry the breakdown) or several to choose from
+                return True
+            breakdown = candidates[0]
+            if unknown_breakdown(providers.breakdown_values_in(ds, breakdown), answered_by_hand(manual_breakdowns)):
+                return True
+        for dimension in ds.choice_dimensions():
+            codes = ds.codes[dimension]
+            if dimension == breakdown or len(codes) <= 1 or presets.get(dimension) in codes:
+                continue
+            if not any(c in codes for c in ds.module.PREFERRED_CODES.get(dimension, ())):
+                return True
+        # countries the database does not have would be skipped without a word; aggregates (no code) are no countries
+        manual = answered_by_hand(manual_mapping)
+        return any(key is not None and match(raw, key, manual) is None for raw, key in providers.countries_in(ds))
+
+    def table_needs_columns() -> bool:
+        """Columns not recognised by their names, a breakdown column not found, or countries and breakdown values
+        not recognised."""
+        df = frame()
+        layout = importing.detect_layout(df)
+        guess = importing.guess_columns(df, layout, strict=True)
+        if guess["country"] is None or (layout == "long" and (guess["year"] is None or guess["value"] is None)):
+            return True
+        breakdown_column = None
+        if breakdown_from_column():
+            breakdown_column = importing.guess_breakdown_column(df, exclude=[guess["country"]])
+            if breakdown_column is None:
+                return True
+        rows = importing.to_long(df, layout, guess["country"], guess["year"], guess["value"], breakdown_column)
+        if breakdown_column is not None:
+            values = {str(v) for v in rows["breakdown_raw"].dropna() if str(v).strip()}
+            if unknown_breakdown(values, answered_by_hand(manual_breakdowns)):
+                return True
+        names = {str(n) for n in rows["country_raw"].dropna() if str(n).strip()}
+        # countries already assigned by hand count as answered
+        manual = answered_by_hand(manual_mapping)
+        return any(match(n, manual=manual) is None for n in names)
+
+    def complete(name: str) -> bool:
+        """Whether a step has every answer it needs (it may still show recognised ones)."""
+        try:
+            if name == "data":
+                return has_data()
+            if name == "indicator":
+                fixed_breakdown()
+                return indicator_id() is not None
+            if name == "layout":
+                long()
+            return True
+        except SilentException:
+            return False
+
+    def next_needed(after: str) -> str:
+        """The next step that asks something; the preview when the data answer everything else."""
+        for name in STEPS[STEPS.index(after) + 1:-1]:
+            if needs(name):
+                return name
+        return "check"
+
+    @reactive.effect
+    @reactive.event(input.file, api_data, ignore_init=True)
+    def _new_data():
+        """New data start the wizard afresh, at the first step with a question."""
+        with reactive.isolate():
+            visited.set(frozenset({"data"}))
+            if has_data():
+                go(next_needed("data"))
+
+    @reactive.effect
+    @reactive.event(input.origin, ignore_init=True)
+    def _other_origin():
+        go("data")
+
+    @output(suspend_when_hidden=False)
+    @render.ui
+    def stepper():
+        lang = state.lang()
+        current = current_step()
+        loaded = has_data()
+        pick = session.ns("step_pick")
+        items = []
+        for number_, name in enumerate(STEPS, 1):
+            if name == "data":
+                status = "done" if loaded else "open"
+            elif not loaded:
+                status = "disabled"
+            elif name == "check":
+                status = ""
+            elif name in visited():
+                status = "done" if complete(name) else "open"
+            else:
+                status = "needed" if needs(name) else "recognised"
+            badge = {"recognised": t("wiz_recognised", lang), "needed": t("wiz_needed", lang),
+                     "open": t("wiz_needed", lang) if name != "data" else ""}.get(status, "")
+            items.append(ui.tags.li(
+                ui.tags.a(
+                    ui.span(str(number_), class_="import-step-number"),
+                    ui.span(
+                        ui.span(step_title(name, lang), class_="import-step-title"),
+                        ui.span(badge, class_="import-step-badge") if badge else None,
+                        class_="import-step-text",
+                    ),
+                    href="#", **({"onclick": f"Shiny.setInputValue({json.dumps(pick)}, {json.dumps(name)}, {{priority: 'event'}}); return false;"}
+                                 if status != "disabled" else {"aria-disabled": "true"}),
+                ),
+                class_=f"import-step {status}" + (" active" if name == current else ""),
+                **{"data-step": name},
+            ))
+        return ui.tags.ol(*items, class_="import-steps")
+
+    @reactive.effect
+    @reactive.event(input.step_pick)
+    def _step_picked():
+        name = input.step_pick()
+        if name in STEPS and (name == "data" or has_data()):
+            go(name)
+
+    @output(suspend_when_hidden=False)
+    @render.ui
+    def step_nav():
+        lang = state.lang()
+        current = current_step()
+        back = None
+        if current != "data":
+            back = ui.input_action_button("back", t("wiz_back", lang))
+        if current == "check":
+            forward = ui.input_action_button("restart", t("wiz_restart", lang))
+            hint = None
+        else:
+            ready = complete(current)
+            target = next_needed(current) if ready else STEPS[STEPS.index(current) + 1]
+            forward = ui.input_action_button("next", t("wiz_next", lang, step_title(target, lang)),
+                                             class_="btn-primary", disabled=not ready)
+            hint = None if ready else ui.span(t(f"wiz_missing_{current}", lang), class_="small text-muted me-3")
+        return ui.div(
+            ui.div(back),
+            ui.div(hint, forward, class_="d-flex align-items-center"),
+            class_="import-nav d-flex justify-content-between align-items-center",
+        )
+
+    @reactive.effect
+    @reactive.event(input.next)
+    def _next():
+        current = current_step()
+        if current != "check" and complete(current):
+            go(next_needed(current))
+
+    @reactive.effect
+    @reactive.event(input.back)
+    def _back():
+        current = current_step()
+        if current != "data":
+            go(STEPS[STEPS.index(current) - 1])
+
+    @reactive.effect
+    @reactive.event(input.restart)
+    def _restart():
+        go("data")
+
+    @render.ui
+    def recognised():
+        """On the last step: what the values are imported as, whether recognised or chosen."""
+        lang = state.lang()
+        lbl = labels()
+        row = indicator()
+        req(row is not None)
+        source, licence = source_id(), licence_id()
+        parts = [
+            f"{t('indicator', lang)}: {row[f'name_{lang}']}",
+            f"{t('source', lang)}: {lbl.label('quellen', source) if source is not None else t('as_previous_year', lang)}",
+            f"{t('licence', lang)}: {lbl.label('lizenzen', licence) if licence is not None else t('as_previous_year', lang)}",
+        ]
+        if fixed_breakdown() is not None:
+            parts.append(f"{breakdowns.title(lbl, breakdowns.of_indicator(row), lang)}: {lbl.label('ugl_werte', fixed_breakdown())}")
+        return ui.div(
+            ui.p(" · ".join(parts), class_="fw-semibold mb-0"),
+            ui.p(t("wiz_check_hint", lang), class_="small text-muted mb-0"),
+            class_="mb-2",
+        )
 
 def _power_text(factor: float, lang: str) -> str:
     """0.000001 -> '0,000001', 1000 -> '1.000' (German)."""

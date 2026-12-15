@@ -8,6 +8,10 @@ from typing import Dict, List, Optional, Sequence
 import pandas as pd
 
 
+class ProviderMessage(ValueError):
+    """An error answer of the provider saved as a file (e.g. Eurostat's {"error": …}); its text is meant for people."""
+
+
 @dataclass
 class Dataset:
     """A provider file: one row per observation in `observations`.

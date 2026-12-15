@@ -36,13 +36,14 @@ ANNUAL = re.compile(r"^\d{4}$")
 def unpack(content: bytes) -> bytes:
     """Compressed downloads: gzip (Eurostat's …tsv.gz) or a ZIP (the World Bank's data file with two metadata files).
 
-    From a ZIP the data file is taken: not one named Metadata…, preferably one named API_…, else the largest.
+    From a ZIP the data file is taken: not a metadata file (the World Bank's Metadata_…csv, DataBank's
+    '…_Series - Metadata.csv'), preferably one named API_…, else the largest.
     """
     if content[:2] == b"\x1f\x8b":
         return gzip.decompress(content)
     if content[:4] == b"PK\x03\x04":
         with zipfile.ZipFile(io.BytesIO(content)) as archive:
-            names = [n for n in archive.namelist() if not n.endswith("/") and not n.split("/")[-1].startswith("Metadata")]
+            names = [n for n in archive.namelist() if not n.endswith("/") and "metadata" not in n.split("/")[-1].lower()]
             if not names:
                 return content
             names.sort(key=lambda n: (not n.split("/")[-1].startswith("API_"), -archive.getinfo(n).file_size))
@@ -248,6 +249,24 @@ def to_long(dataset: Dataset, choices: Dict[str, str], breakdown: Optional[str] 
         }
     )
     return long.reset_index(drop=True)
+
+
+def countries_in(dataset: Dataset) -> List[Tuple[str, Optional[str]]]:
+    """Every reporting country with a value, whatever series is chosen: (its text in the import rows, the code to look
+    it up by). Aggregates have None as code."""
+    df = dataset.observations
+    if not dataset.geo:
+        return []
+    codes = sorted(df.loc[df["value"].notna(), dataset.geo].astype(str).unique())
+    return [(_with_label(dataset, dataset.geo, c), dataset.module.country_code(c)) for c in codes]
+
+
+def breakdown_values_in(dataset: Dataset, dimension: str) -> List[str]:
+    """The breakdown values of a dimension as the import rows carry them (a partner's ISO code, else the code);
+    aggregates (rest of the world) are left out, they are skipped anyway."""
+    df = dataset.observations
+    codes = sorted(df.loc[df["value"].notna(), dimension].astype(str).unique())
+    return sorted({key for key in (dataset.module.country_code(c) for c in codes) if key})
 
 
 def _with_label(dataset: Dataset, dimension: Optional[str], code: str) -> str:

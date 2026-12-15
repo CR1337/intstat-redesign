@@ -730,3 +730,95 @@ h4 .help-btn, h6 .help-btn, .card-header .help-btn { font-size: 0.72rem; }
   width: 100%;
   margin-bottom: 0;
 }
+
+/* the import wizard: numbered steps above, back and next below */
+.import-steps {
+  display: flex;
+  gap: 0.5rem;
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1rem 0;
+  counter-reset: none;
+}
+.import-step {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.import-step > a {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  height: 100%;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 3px solid var(--cd-gray-light);
+  color: var(--cd-muted);
+  text-decoration: none;
+}
+.import-step > a:hover {
+  background: var(--cd-blue-pale);
+}
+.import-step-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 50%;
+  background: var(--cd-gray-light);
+  color: var(--cd-black);
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+/* title with its badge below, so every step keeps one height */
+.import-step-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  line-height: 1.25;
+}
+.import-step-title {
+  font-weight: 600;
+}
+.import-step-badge {
+  margin-top: 0.2rem;
+  font-size: 0.75rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 0.25rem;
+  background: var(--cd-gray-pale);
+}
+.import-step.done .import-step-number,
+.import-step.recognised .import-step-number {
+  background: var(--cd-blue-light);
+  color: var(--cd-blue-dark);
+}
+.import-step.recognised .import-step-badge {
+  background: var(--cd-blue-pale);
+  color: var(--cd-blue-dark);
+}
+.import-step.needed .import-step-badge,
+.import-step.open .import-step-badge {
+  background: var(--cd-red-light);
+  color: var(--cd-red-dark);
+}
+.import-step.active > a {
+  border-bottom-color: var(--cd-blue);
+  color: var(--cd-blue-dark);
+}
+.import-step.active .import-step-number {
+  background: var(--cd-blue);
+  color: var(--cd-white);
+}
+.import-step.disabled > a {
+  cursor: default;
+  opacity: 0.55;
+}
+.import-step.disabled > a:hover {
+  background: none;
+}
+.import-nav {
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--cd-gray-light);
+}

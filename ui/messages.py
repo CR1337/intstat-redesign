@@ -6,6 +6,7 @@ from typing import Optional
 
 from db import error_message
 from i18n import field_title, t, table_title
+from providers.base import ProviderMessage
 
 DUPLICATE = re.compile(r"Einfuegen \(INSERT\) von Duplikaten \((?P<columns>.*)\) in (?P<table>\w+) ist nicht erlaubt!")
 MISSING_ROW = re.compile(r"Eintrag existiert nicht \(mehr\) in (?P<table>\w+)!")
@@ -45,3 +46,25 @@ def friendly(error: Exception | str, lang: str, context: Optional[str] = None) -
         return t("msg_required", lang, field_title(name, lang))
 
     return t("error", lang, raw)
+
+
+# pandas: 'Error tokenizing data. C error: Expected 9 fields in line 11, saw 16'
+FIELD_COUNT = re.compile(r"Expected (?P<expected>\d+) fields in line (?P<line>\d+), saw (?P<saw>\d+)")
+
+
+def unreadable_file(error: Exception, lang: str) -> str:
+    """A plain-language message for a file that cannot be read.
+
+    Messages a provider put into the file itself (an error answer saved as a file) are passed on; technical
+    errors of the parsers become a sentence about the file.
+    """
+    raw = str(error)
+    match = FIELD_COUNT.search(raw)
+    if match:
+        return t("import_unreadable_fields", lang, match["line"], match["saw"], match["expected"])
+    if isinstance(error, UnicodeError):
+        return t("import_unreadable_encoding", lang)
+    if isinstance(error, ProviderMessage):
+        return t("import_unreadable", lang, raw)
+    return t("import_unreadable_format", lang)
+
