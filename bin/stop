@@ -1,3 +1,8 @@
 #!/bin/bash
+# Stops the whole system: the UI started by bin/start, then the database container. The data stay; bin/start
+# continues where it stopped.
+source "$(dirname "$0")/lib/common.sh"
 
-docker compose stop
+stop_ui
+stop_database
+info "Stopped."

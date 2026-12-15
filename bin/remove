@@ -1,3 +1,31 @@
 #!/bin/bash
+# Removes everything bin/make (and running the system) made:
+#   - the UI process and the database container with all its data and its network,
+#   - the MySQL image,
+#   - the generated files (container/init.sql, ui/models.py, doc/documentation.md, docker-compose.yml),
+#   - logs, Python caches and test output (ui_tests/screenshots, tests/tmp/created_ids.json).
+# Left alone: the sources, .env and the Python environment .venv. bin/make makes it all again.
+#
+#   bin/remove --yes   without asking
+source "$(dirname "$0")/lib/common.sh"
 
-docker compose down
+for arg in "$@"; do
+    [[ "$arg" == "-y" || "$arg" == "--yes" ]] || fail "unknown option $arg (known: --yes)"
+done
+confirm "Remove the database with all its data, the generated files, logs and test output?" "$@"
+
+stop_ui
+if [[ -f docker-compose.yml ]]; then
+    info "Removing the database container, its data, network and image …"
+    docker compose down -v --rmi all --remove-orphans
+elif container_exists; then
+    info "Removing the database container and its data …"
+    docker rm -f -v "$CONTAINER" > /dev/null
+fi
+
+info "Removing generated files, logs, caches and test output …"
+rm -f "${GENERATED_FILES[@]}"
+rm -rf logs/* .pytest_cache ui_tests/screenshots tests/tmp/created_ids.json
+find . -path ./.venv -prune -o -type d -name __pycache__ -print0 | xargs -0 rm -rf
+
+info "Removed. Make it again with bin/make."

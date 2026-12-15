@@ -4,7 +4,7 @@ They click through every page, check in the page (and where it matters in the da
 what it should, and keep a screenshot of every step in ui_tests/screenshots/ (overview: index.html).
 
 They take several minutes and change data (test entries that are removed again, but stay in the history), so
-they don't run with the other tests: start them with bin/test-ui. Without INTSTAT_UI_TESTS=1 they are skipped.
+they don't run with the other tests: start them with bin/test. Without INTSTAT_UI_TESTS=1 they are skipped.
 They need the running database with the test data from `python3 fill_db.py --dummy`; never run them against a
 database with real data.
 """
@@ -50,13 +50,13 @@ def root_password() -> str:
     raise RuntimeError("MYSQL_ROOT_PASSWORD missing in .env")
 
 
-# --- only with bin/test-ui -------------------------------------------------------------------------
+# --- only with bin/test -----------------------------------------------------------------------------
 
 
 def pytest_collection_modifyitems(config, items):
     if ENABLED:
         return
-    skip = pytest.mark.skip(reason="UI tests only run with bin/test-ui (INTSTAT_UI_TESTS=1)")
+    skip = pytest.mark.skip(reason="UI tests only run with bin/test (INTSTAT_UI_TESTS=1)")
     for item in items:
         if HERE in Path(str(item.path)).resolve().parents:
             item.add_marker(skip)

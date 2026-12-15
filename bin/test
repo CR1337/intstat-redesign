@@ -1,3 +1,59 @@
 #!/bin/bash
+# Tests the whole system:
+#   1. tests/: the database (procedures, triggers, history) and the helpers of the UI, about half a minute,
+#   2. ui_tests/: the UI in a browser, page by page, about 15 minutes. They need the invented test data
+#      (bin/make loads it) and Playwright; their screenshots: ui_tests/screenshots/index.html
+# Starts the database if it is stopped. Writing tests remove what they create, but the deletions stay in the history:
+# never run this against real data.
+#
+#   bin/test                 everything
+#   bin/test --no-ui         without the browser tests
+#   bin/test -k explorer     further arguments go to pytest, for both parts
+source "$(dirname "$0")/lib/common.sh"
 
-python3 -m pytest -v tests/
+UI=1
+PYTEST_ARGS=()
+for arg in "$@"; do
+    case "$arg" in
+        --no-ui) UI=0 ;;
+        *) PYTEST_ARGS+=("$arg") ;;
+    esac
+done
+
+container_exists || fail "nothing made yet: run bin/make first"
+if ! container_running; then
+    info "Starting the database …"
+    docker start "$CONTAINER" > /dev/null
+fi
+wait_for_database
+use_venv
+
+run_pytest() {
+    # 5 means no test matched the given filter (-k …) in this part: nothing failed
+    local status=0
+    "$@" || status=$?
+    [[ "$status" == 0 || "$status" == 5 ]]
+}
+
+FAILED=()
+info "Database and helper tests (tests/) …"
+run_pytest python3 -m pytest -v tests/ "${PYTEST_ARGS[@]}" || FAILED+=("tests/")
+
+if [[ "$UI" == 1 ]]; then
+    if ! has_test_data; then
+        echo "Skipping the browser tests: they need the invented test data (bin/make loads it)." >&2
+        FAILED+=("ui_tests/ (no test data)")
+    elif ! python3 -c "import playwright" 2> /dev/null; then
+        echo "Skipping the browser tests: Playwright is missing (pip install -r requirements-ui-tests.txt;" \
+             "python3 -m playwright install chromium)." >&2
+        FAILED+=("ui_tests/ (no Playwright)")
+    else
+        info "Browser tests of the UI (ui_tests/, about 15 minutes) …"
+        INTSTAT_UI_TESTS=1 run_pytest python3 -m pytest -v ui_tests/ "${PYTEST_ARGS[@]}" || FAILED+=("ui_tests/")
+    fi
+fi
+
+if [[ ${#FAILED[@]} -gt 0 ]]; then
+    fail "not passed: ${FAILED[*]}"
+fi
+info "All tests passed."

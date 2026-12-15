@@ -1,9 +1,0 @@
-#!/bin/bash
-
-TIMESTAMP=$(date +"%Y-%m-%d_%H-%M-%S")  # Format: YYYY-MM-DD_HH-MM-SS
-LOG_FILE="logs/mysql-container_${TIMESTAMP}.log"
-
-mkdir -p logs
-docker compose up -d
-
-docker compose logs -f >> "$LOG_FILE" 2>&1 &

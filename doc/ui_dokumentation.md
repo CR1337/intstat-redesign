@@ -406,21 +406,19 @@ Aus der *Prüfliste* („Wert korrigieren“) und der *Aktualität* („Werte f�
 
 Die Seite übernimmt Werte aus einer **CSV- oder Excel-Datei** (.csv, .txt, .xlsx, .xls) und aus **Downloads von Eurostat, der OECD und der Weltbank** (siehe unten).
 
-**Ablauf:**
+**Ablauf:** Der Import ist ein Assistent in fünf Schritten. Er fragt nur, was die Daten nicht selbst sagen. Oben steht die Leiste der Schritte: Schritte, die die Daten vollständig beantworten, sind als **erkannt** markiert und werden übersprungen, Schritte mit einer offenen Frage als **Angabe fehlt**. Ein Klick auf einen Schritt öffnet ihn jederzeit, auch einen erkannten, um etwas zu ändern. Unten führen **Zurück** und **Weiter: …** durch die Schritte; „Weiter“ nennt den nächsten Schritt mit einer Frage und ist gesperrt, solange im aktuellen Schritt etwas fehlt (der Grund steht daneben). Nach dem Lesen der Daten springt der Assistent gleich zum ersten Schritt mit einer Frage, bei einem vollständig erkannten Download der Weltbank zum Beispiel direkt zur Vorschau.
 
-1. **Datei** wählen.
-2. **Indikator** wählen. Bei untergliederten Indikatoren erscheint ein weiteres Feld mit zwei Möglichkeiten:
+1. **Daten:** eine **Datei** wählen oder auf dem Reiter **Schnittstelle** Daten abrufen (siehe unten). Für eine Datei bestätigt ein grüner Kasten, was gelesen wurde, z. B. „Tabelle mit 4 Zeilen und 4 Spalten“ oder „Eurostat: Datensatz tps00001 (TSV), 581 Werte“.
+2. **Indikator:** Eine eigene Tabelle nennt ihren Indikator nie; er wird gewählt, vorausgewählt ist nichts. Dateien und Abrufe von Eurostat, OECD und Weltbank finden ihn über die *Kennung bei der Quelle* (siehe unten); gibt es keinen solchen Indikator, wird er gewählt oder mit **Neuen Indikator anlegen …** angelegt. Bei untergliederten Indikatoren erscheint ein weiteres Feld mit zwei Möglichkeiten:
     - **aus einer Spalte der Datei:** jede Zeile hat ihren eigenen Untergliederungswert, z. B. eine Spalte „Partnerland“,
     - **ein fester Wert** für die ganze Datei, z. B. „Frankreich“.
-3. **Quelle**, **Lizenz** und optional eine **Fußnote für alle importierten Werte** wählen. „wie im Vorjahr“ übernimmt die Angaben des Vorjahreswertes.
-4. **Zuordnung der Spalten** prüfen. Der Aufbau wird erkannt und die passenden Spalten werden vorgeschlagen:
+3. **Aufbau der Tabelle** (bei Anbieterdaten **Reihe**, siehe unten): Der Aufbau wird erkannt, die Spalten werden an ihren Namen erkannt (Land, Country, Jahr, Year, Wert, Value …). Gefragt wird nur, wenn eine Spalte nicht an ihrem Namen zu erkennen ist oder Länder bzw. Untergliederungswerte nicht erkannt werden.
     - **eine Spalte je Jahr** („breit“, wie bei Weltbank oder Eurostat): eine Länderspalte und Jahresspalten 2019, 2020, …
     - **Spalten Land, Jahr, Wert** („lang“): je Zeile ein Wert.
     - Bei untergliederten Indikatoren gibt es zusätzlich die **Spalte mit dem Untergliederungswert**.
-5. **Länder** werden über ISO-Codes (DE, DEU), deutsche und englische Namen erkannt, unabhängig von Groß-/Kleinschreibung, Umlauten und Sonderzeichen. „Österreich“, „Oesterreich“ und „AUT“ sind gleichwertig.
-    - Nicht erkannte Länder erscheinen unter „… Länder wurden nicht erkannt. Bitte zuordnen:“ und können von Hand zugeordnet oder übersprungen werden.
-    - Partnerländer werden genauso erkannt, z. B. „FRA“, „France“, „Frankreich“.
-6. **Vorschau prüfen.** Jede Zeile der Datei erhält einen Status:
+    - **Länder** werden über ISO-Codes (DE, DEU), deutsche und englische Namen erkannt, unabhängig von Groß-/Kleinschreibung, Umlauten und Sonderzeichen. „Österreich“, „Oesterreich“ und „AUT“ sind gleichwertig. Nicht erkannte Länder erscheinen unter „… Länder wurden nicht erkannt. Bitte zuordnen:“ und können von Hand zugeordnet oder übersprungen werden. Partnerländer werden genauso erkannt, z. B. „FRA“, „France“, „Frankreich“. Unbekannte Untergliederungswerte (z. B. ein Partnerland, das es nicht gibt) lassen sich darunter ebenso zuordnen; ohne Zuordnung werden ihre Zeilen nicht übernommen.
+4. **Angaben:** **Quelle**, **Lizenz** und optional eine **Fußnote für alle importierten Werte**. Eine eigene Tabelle nennt Quelle und Lizenz nicht; „wie im Vorjahr“ übernimmt die Angaben des Vorjahreswertes. Bei Anbieterdaten sind Quelle und Lizenz vorgewählt; dazu kommen die Kennzeichen der Werte als Fußnoten und der Umrechnungsfaktor. Der Schritt fragt bei Anbieterdaten nur, wenn ein Kennzeichen keine passende Fußnote in der Datenbank hat (z. B. Eurostats „d – Definition weicht ab“); sonst ginge seine Bedeutung verloren.
+5. **Prüfen und übernehmen:** Oben steht, als was die Werte übernommen werden („Indikator: … · Quelle: … · Lizenz: …“). Jede Zeile der Datei erhält einen Status:
 
     | Status | Bedeutung |
     |---|---|
@@ -431,9 +429,12 @@ Die Seite übernimmt Werte aus einer **CSV- oder Excel-Datei** (.csv, .txt, .xls
     | Fehler | unbekanntes Land, unbekannter Untergliederungswert, unbekanntes Jahr, keine Zahl |
 
     Große Sprünge zum Vorjahr werden als **Hinweis** (⚠) markiert, aber nicht abgelehnt. Fehler und Änderungen stehen oben. Über der Tabelle steht die Zählung je Status.
-7. **„… Werte übernehmen“** speichert alle neuen und geänderten Werte, mit Fortschrittsanzeige.
+
+    **„… Werte übernehmen“** speichert alle neuen und geänderten Werte, mit Fortschrittsanzeige.
     - Neue Werte erhalten Quelle und Lizenz wie gewählt.
     - Geänderte Werte behalten ihre bisherigen Angaben und bekommen die gewählte Quelle und Lizenz zusätzlich.
+
+    **Weitere Daten importieren** führt zurück zum ersten Schritt.
 
 Dezimalkomma oder Dezimalpunkt erkennt der Import selbst.
 
@@ -450,10 +451,10 @@ Deutschland;China;2023;183086,1
 
 Daten dieser drei Anbieter kommen auf zwei Wegen, umgeschaltet mit den Reitern unter **Herkunft der Daten**:
 
-- **Datei:** eine beim Anbieter heruntergeladene Datei, die der Import selbst erkennt. Indikator, Quelle, Lizenz und Fußnote werden wie bei jeder Datei in der Seitenleiste gewählt.
-- **Schnittstelle:** direkt beim Anbieter abgerufen, ohne Datei. Dafür braucht der Server einen Internetzugang; die Oberfläche selbst bleibt offline nutzbar. Die Felder Indikator, Quelle, Lizenz und Fußnote gibt es hier nicht, diese Angaben kommen mit den Daten (siehe unten).
+- **Datei:** eine beim Anbieter heruntergeladene Datei, die der Import selbst erkennt. Der Indikator wird über seine *Kennung bei der Quelle* gefunden, sonst gewählt; Quelle und Lizenz des Anbieters sind vorgewählt und lassen sich im Schritt **Angaben** ändern.
+- **Schnittstelle:** direkt beim Anbieter abgerufen, ohne Datei. Dafür braucht der Server einen Internetzugang; die Oberfläche selbst bleibt offline nutzbar. Quelle, Lizenz und Fußnoten kommen hier mit den Daten, der Indikator über seine Kennung bei der Quelle (siehe unten).
 
-Beide Wege werden zuerst in dieselbe Zwischenform gebracht: die Werte mit ihren Dimensionen, Bezeichnungen und Kennzeichen. Danach geht es für beide gleich weiter. Statt der Spaltenzuordnung erscheint eine Karte „Eurostat: Datensatz …“ (oder „OECD: …“, „Weltbank: …“).
+Beide Wege werden zuerst in dieselbe Zwischenform gebracht: die Werte mit ihren Dimensionen, Bezeichnungen und Kennzeichen. Danach geht es für beide gleich weiter. Statt der Spaltenzuordnung zeigt der Schritt **Reihe** eine Karte „Eurostat: Datensatz …“ (oder „OECD: …“, „Weltbank: …“). Hat eine Dimension mehrere Werte, wird einer gewählt; gefragt wird nur, wenn weder der Indikator (über seine Kennung) noch die übliche Wahl des Anbieters (Jahreswerte, Summen) entscheidet. Außerdem fragt der Schritt immer, wenn die Daten **Länder enthalten, die es in der Datenbank nicht gibt**: Sie werden aufgelistet (bei der Weltbank leicht über hundert) und lassen sich einem Land zuordnen, sonst werden ihre Werte nicht übernommen. Ländergruppen und Regionen (EU, Welt, OECD …) stehen nicht in der Liste: Die Datenbank führt Werte nur für Länder, sie werden immer übersprungen.
 
 **Welche Dateien gehen?** Solange keine Datei gewählt ist, zeigt die Seite eine Übersicht: eigene Tabellen (CSV, Excel), Eurostat (TSV, SDMX-CSV, JSON-stat), OECD (SDMX-CSV) und Weltbank (CSV/ZIP, DataBank, JSON), jeweils mit dem Weg, wie man die Datei beim Anbieter bekommt.
 
@@ -494,10 +495,10 @@ Ablauf im Einzelnen:
 4. **Ab Jahr** begrenzt den Zeitraum.
 5. **Daten abrufen.** Die Daten kommen im Format einer heruntergeladenen Datei: JSON-stat von Eurostat, SDMX-CSV von der OECD, JSON von der Weltbank (in Seiten, die zusammengefügt werden). Während des Abrufs zeigt die Seite eine Fortschrittsmeldung; große Auswahlen können eine Minute dauern.
 
-**Indikator, Quelle, Lizenz und Fußnoten** kommen bei der Schnittstelle mit den Daten und stehen in der Karte des Datensatzes:
+**Indikator, Quelle, Lizenz und Fußnoten** kommen bei der Schnittstelle mit den Daten; der Indikator steht im Schritt **Indikator**, Quelle, Lizenz und Fußnoten im Schritt **Angaben**:
 
 - **Indikator:** der, dessen *Kennung bei der Quelle* den Datensatz und die gewählte Reihe nennt, z. B. `nama_10_gdp?unit=CP_MEUR&na_item=B1GQ` (Eurostat), `OECD.ELS.SAE,DSD_POPULATION@DF_POP_HIST?sex=_T` (OECD) oder `SP.POP.TOTL` (Weltbank). Viele Indikatoren tragen schon den Code der Weltbank und werden dort ohne Verknüpfen erkannt. Wechselt man die Reihe, wechselt der Indikator mit.
-- **Indikator verknüpfen:** Verweist noch kein Indikator auf die Reihe, erscheint ein gelber Kasten. Dort den Indikator wählen und **„Indikator verknüpfen“** klicken: Seine Kennung bei der Quelle wird auf die Reihe gesetzt (eine bisherige Kennung, etwa der Weltbank, wird ersetzt und darunter angezeigt). Ab dann wird er bei jedem Abruf erkannt.
+- **Indikator verknüpfen:** Verweist noch kein Indikator auf die Reihe, fragt der Schritt **Indikator** in einem gelben Kasten danach. Dort den Indikator wählen und **„Indikator verknüpfen“** klicken: Seine Kennung bei der Quelle wird auf die Reihe gesetzt (eine bisherige Kennung, etwa der Weltbank, wird ersetzt und darunter angezeigt). Ab dann wird er bei jedem Abruf erkannt.
 - **Neuen Indikator anlegen:** Gibt es den Indikator noch nicht, startet **„Neuen Indikator anlegen …“** im gelben Kasten einen Assistenten (bei Eurostat-Dateien steht die Schaltfläche in der Karte). Er fragt in vier Schritten alles ab, was die Datenbank für einen Indikator braucht; Pflichtangaben tragen ein \*, freiwillige Felder „(optional)“. Jeder Schritt wird geprüft, bevor es weitergeht; „Zurück“ behält alle Eingaben.
 
     | Schritt | Angaben | Vorschlag |
@@ -796,10 +797,10 @@ Das eigene Konto kann hier weder gesperrt noch herabgestuft werden.
 ### 10.2 Außenhandelsdaten nach Partnerland importieren
 
 1. **Erfassen › Importieren**, Datei wählen.
-2. Indikator **Warenexporte** wählen. Bei „Untergliederung: Partnerland“ **aus einer Spalte der Datei** wählen.
-3. Spalten prüfen: Land, **Spalte mit dem Untergliederungswert**, Jahr, Wert.
-4. Unbekannte Länder oder Partner zuordnen; Zeilen mit Fehlern prüfen.
-5. **Werte übernehmen**.
+2. Schritt **Indikator:** **Warenexporte** wählen. Bei „Untergliederung: Partnerland“ **aus einer Spalte der Datei** lassen.
+3. Schritt **Aufbau der Tabelle:** Land, **Spalte mit dem Untergliederungswert**, Jahr und Wert werden an ihren Namen erkannt; der Schritt fragt nur, wenn das nicht gelingt oder Länder unbekannt sind. Zum Prüfen trotzdem in der Leiste anklicken.
+4. Schritt **Angaben:** Quelle und Lizenz wählen.
+5. Schritt **Prüfen und übernehmen:** Zeilen mit Fehlern prüfen (z. B. unbekannte Partner), dann **Werte übernehmen**.
 6. Kontrolle:
     - im **Daten-Explorer** mit Warenexporte und einem Partnerland,
     - in **Land im Überblick** unter „Untergliederte Indikatoren“.
@@ -837,14 +838,13 @@ Das eigene Konto kann hier weder gesperrt noch herabgestuft werden.
 
 ### 11.2 Starten
 
-Im Hauptverzeichnis des Projekts:
-
 ```bash
-source .venv/bin/activate
-bin/ui
+bin/start
 ```
 
-`bin/ui` startet `python3 -m shiny run --reload --launch-browser ui/app.py` und öffnet den Browser. Für den Betrieb auf einem Server, ohne automatisches Neuladen und erreichbar im Netz:
+`bin/start` startet die Datenbank und die Oberfläche (im Hintergrund auf Port 8000, Protokoll in `logs/ui.log`) und öffnet den Browser. Ist noch nichts eingerichtet, richtet es zuerst alles mit `bin/make` ein (siehe [11.6](#116-testdaten)). `bin/stop` beendet beides wieder; die Daten bleiben erhalten. Mit `bin/start --reload` lädt sich die Oberfläche bei Änderungen am Code selbst neu (für die Entwicklung).
+
+Für den Betrieb auf einem Server, erreichbar im Netz:
 
 ```bash
 python3 -m shiny run --host 0.0.0.0 --port 8000 ui/app.py
@@ -899,20 +899,20 @@ Grundsätze:
 
 ### 11.6 Testdaten
 
-`python3 fill_db.py --dummy` lädt einen großen, erfundenen Testdatenbestand (Dauer etwa 10–12 Minuten):
+`bin/make` richtet die Datenbank neu ein und lädt dabei einen großen, erfundenen Testdatenbestand (Dauer etwa 10–12 Minuten):
 
 - 79 Länder und 19 Indikatoren,
 - rund 90.000 Werte, davon etwa 58.000 Außenhandelswerte nach Partnerland (2020–2024),
 - Revisionen und eine gelöschte Ländergruppe, damit Verlauf und Historie etwas zeigen.
 
-`bin/clear-data --yes` leert alle Tabellen wieder. **Die Testdaten sind erfunden und dürfen nicht als Statistik verwendet werden.**
+`bin/make --no-dummy` richtet die Datenbank stattdessen nur mit den Seed-Daten ein, `bin/remove` entfernt alles wieder. **Die Testdaten sind erfunden und dürfen nicht als Statistik verwendet werden.**
 
 ---
 
 ## 12. Fehlerbehebung und häufige Fragen
 
 **Die Anmeldung schlägt mit „Anmeldung fehlgeschlagen: … Can't connect …“ fehl.**
-Die Datenbank läuft nicht oder ist nicht erreichbar. Prüfen Sie den Container (`bin/check-running`) und die Umgebungsvariablen aus [11.3](#113-verbindung-zur-datenbank).
+Die Datenbank läuft nicht oder ist nicht erreichbar. Starten Sie sie mit `bin/start` und prüfen Sie die Umgebungsvariablen aus [11.3](#113-verbindung-zur-datenbank).
 
 **Ich sehe das Menü „Erfassen“ nicht.**
 Ihr Konto hat nur Leserechte. Eine Administratorin oder ein Administrator kann unter *Administration › Benutzer* die Rolle ändern.

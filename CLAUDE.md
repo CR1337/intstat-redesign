@@ -8,24 +8,25 @@ Intstat2: a redesign of the Destatis international statistics database (MySQL 8.
 
 ## Commands
 
-Run everything from the repo root (all paths are relative). The Python venv is `.venv`, and dependencies are in `requirements.txt`.
+The Python venv is `.venv`, and dependencies are in `requirements.txt`.
 
-- `bin/make` (`python3 make.py`): regenerates `container/init.sql`, `ui/models.py` and `doc/documentation.md`.
-- `bin/pipeline`: full cycle. It picks the arch-specific compose file (`docker-compose.yml.amd64`/`.arm64` → `docker-compose.yml`), stops and removes the old container, builds, regenerates the SQL and runs `docker compose up`.
-- `bin/clear-data` (`--yes` skips the confirmation): empties every `tab_*` table completely, including history and tombstones, while the container runs. It uses `TRUNCATE` as root with foreign key checks off, because `TRUNCATE` doesn't fire the DELETE triggers. The schema, procedures and users are kept, so refill with `python3 fill_db.py [--dummy]`.
-- `bin/stop`, `bin/remove`, `bin/run-interactive`, `bin/check-running`: container helpers (the container is named `mysql-test-container`, on port 3306).
-- `bin/test` (`python3 -m pytest -v tests/`): needs the container running with a freshly loaded `init.sql`.
+Five scripts in `bin/` (shared helpers in `bin/lib/common.sh`, `--help` prints a script's header comment); they use `.venv` by themselves. The user-facing guide to them is `README.md`:
+
+- `bin/make [--no-dummy] [--yes]`: makes the whole system from scratch. Runs `make.py` (generates `container/init.sql`, `ui/models.py`, `doc/documentation.md`), copies the arch-specific compose file (`docker-compose.yml.amd64`/`.arm64` → `docker-compose.yml`), deletes an existing container with its data volume (asks first, `--yes` doesn't), creates the container (`mysql-test-container`, port 3306; MySQL runs `init.sql` on its first start), waits until it answers over TCP and loads the seed and invented test data (`fill_db.py --dummy`, about 12 minutes; `--no-dummy` only the seed data). The four generated files are not in git.
+- `bin/start [--reload] [--no-browser]`: starts the database (runs `bin/make` first if there is no container) and the UI in the background on port 8000 (`INTSTAT_UI_PORT`), log `logs/ui.log`, PID `logs/ui.pid` (its own process group), and opens the browser. `--reload` for development. Log in with a database user from `users.json`. The UI's connection target comes from `INTSTAT_DB_HOST`, `INTSTAT_DB_PORT` and `INTSTAT_DB_NAME`.
+- `bin/stop`: stops the UI and the database container; the data stay.
+- `bin/test [--no-ui] [pytest args]`: starts the database if needed, runs `tests/` (database and UI helpers, about half a minute), then the browser tests `ui_tests/` (about 15 minutes; they need the test data and Playwright: `pip install -r requirements-ui-tests.txt`, `python3 -m playwright install chromium`). Further arguments go to pytest for both, e.g. `bin/test -k explorer`. Screenshots of every browser step: `ui_tests/screenshots/index.html`.
+- `bin/remove [--yes]`: removes everything made: UI, container with data volume, network and MySQL image (`docker compose down -v --rmi all`), the generated files, logs, caches, `ui_tests/screenshots` and `tests/tmp/created_ids.json`. Keeps sources, `.env` and `.venv`.
+
+Single parts, with `.venv` active:
 - Single test file: `python3 -m pytest -v tests/test_procedure_insert.py`
 - Single table: `python3 -m pytest -v tests/ -k kontinente`. Tests are parametrized over every table definition, and the table name is part of the test id.
-- `python3 fill_db.py`: loads the seed data from `database_definition/initial_data/*.csv` into a fresh database.
-- `python3 fill_db.py --dummy`: also adds the large invented test data set from `dummy_data.py`, about 90,000 values (58,000 of them trade by partner country) in about 12 minutes. It loads the seed data first if the database is empty, and does nothing if the dummy data is already there. Reset with `bin/pipeline`.
-- `bin/ui` (`python3 -m shiny run --reload --launch-browser ui/app.py`): starts the GUI. Log in with a database user from `users.json`. The connection target comes from the env vars `INTSTAT_DB_HOST`, `INTSTAT_DB_PORT` and `INTSTAT_DB_NAME`.
-- `python3 -m pytest -v tests/test_ui_helpers.py`: UI helper tests; they need no database.
-- `bin/test-ui` (`INTSTAT_UI_TESTS=1 python3 -m pytest -v ui_tests/`): browser tests of the whole UI, about 10 minutes, so they are kept out of `bin/test`. Single page: `bin/test-ui -k explorer`. They need the running database with the dummy data and Playwright (`pip install -r requirements-ui-tests.txt`; Chromium via `python3 -m playwright install chromium`). Screenshots of every step: `ui_tests/screenshots/index.html`.
+- UI helper tests without a database: `python3 -m pytest -v tests/test_ui_helpers.py tests/test_providers.py`
+- Browser tests alone: `INTSTAT_UI_TESTS=1 python3 -m pytest -v ui_tests/ -k explorer`
+- `python3 fill_db.py`: loads the seed data from `database_definition/initial_data/*.csv` into an empty database; `--dummy` also adds the invented test data set from `dummy_data.py`, about 90,000 values (58,000 of them trade by partner country). It loads the seed data first if the database is empty, and does nothing if the dummy data is already there.
+- `python3 make.py`: only the generated files, without touching the database.
 
-The `bin/` scripts call the system `python3`, so activate `.venv` first.
-
-`init.sql` is only run by MySQL's entrypoint on first container creation. After changing the schema or templates, the container must be recreated (`bin/pipeline`), not just restarted.
+`init.sql` is only run by MySQL's entrypoint on first container creation. After changing the schema or templates, make the system anew (`bin/make`), not just restart it. To replace the test data with real data, `bin/make --no-dummy` gives a database with only the seed data.
 
 ## Architecture
 
@@ -67,7 +68,7 @@ The `bin/` scripts call the system `python3`, so activate `.venv` first.
 - Every row created through `procedure_insert` is recorded in `tests/tmp/created_ids.json`. At the end of the session only those rows are deleted, so seed data survives.
 
 ### UI tests (`ui_tests/`)
-- Playwright, run with `bin/test-ui` only: without `INTSTAT_UI_TESTS=1` every test in the folder is skipped, so a plain `pytest` doesn't start them.
+- Playwright, run by `bin/test` (or `INTSTAT_UI_TESTS=1 python3 -m pytest ui_tests/`): without `INTSTAT_UI_TESTS=1` every test in the folder is skipped, so a plain `pytest` doesn't start them.
 - `conftest.py` starts its own UI server on a free port (log in `ui_tests/screenshots/server.log`), blocks every request outside it (the UI must work offline), and fails a test on browser console errors or Shiny output errors.
 - Each test clicks through one page (`test_01_…` login and navigation up to `test_07_…` administration), checks the result in the page and, for writes, in the database (`db` fixture as `super`, `root_db` for user management), and saves a screenshot per step with `ui.step(...)`. `ui.assert_drawn(...)` also checks that charts, maps and diagrams are not empty. The report `index.html` shows every step of every test with its outcome.
 - The tests rely on names from the dummy data (Deutschland, Bevölkerung, Warenexporte …). Writing tests create their own entries (values for 2025, footnote `ui-tst`, user `ui-test-user`) and remove them in a `cleanup` fixture; the deletions stay in the history, so never run them against real data.
@@ -103,6 +104,7 @@ The `bin/` scripts call the system `python3`, so activate `.venv` first.
   - `charts.py`: all matplotlib figures, the world map from `ui/assets/countries.geojson` (Natural Earth 110m, public domain);
   - `formatting.py`: number and date formats per language;
   - `messages.py`: plain-language versions of procedure errors.
+- **Import wizard (`modules/importer.py`):** five steps in a `navset_hidden` (`STEPS`: data, indicator, layout, details, check) with a step bar (`stepper`) and Back/Next (`step_nav`). It asks only what the data don't say: `needs(step)` decides per step (an own table always needs indicator, source and licence; provider data need the indicator only without a matching source identifier, the series for a dimension neither the indicator nor `PREFERRED_CODES` decides, for more or less than one breakdown dimension and for countries or breakdown values the database lacks (`providers.countries_in`, `breakdown_values_in`; aggregates are always skipped), the details for flags without a footnote; an own table's layout only for columns not recognised by name, `importing.guess_columns(strict=True)`, or unknown countries and breakdown values). Nothing is skipped silently: whatever the import would drop for lack of a match must make its step ask. Unknown countries and breakdown values are assigned by hand in plain selects keyed by the name (`mapping_input`), without a cap. New data jump to the first step that needs something (`next_needed`); answered steps show "erkannt" and stay clickable. Every output holding inputs is `@output(suspend_when_hidden=False)`, so skipped steps still have their inputs and the calcs don't stall; keep that for new step content. The indicator is never preselected for an own table; for provider files `_preselect` sets indicator (or empties it), source and licence.
 - **Cross-page navigation:** `state.navigate(page, **params)` sets `state.goto`. A page reads its requests with `state.request_for(page)`. Outputs in tabs that haven't been opened aren't rendered yet, so pages also use pending request values when their controls first render.
 - **Browser helpers:** `ui/www/app.js` remembers settings per user in `localStorage` (`stored_settings` input / `store-settings` message), hides menu entries per role (`set-nav-hidden`) and copies text (`copy-text`).
 - **Startup:** `app.py` changes the working directory to the repo root and puts the root and `ui/` on `sys.path`. Its modules are imported as top-level names (`db`, `schema`, …), so `ui/` is not a package.
