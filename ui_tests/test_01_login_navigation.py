@@ -1,7 +1,9 @@
 """Login, roles, navigation bar, language switch and global search."""
+import sys
+
 from playwright.sync_api import expect
 
-from conftest import USERS
+from conftest import ROOT, USERS
 
 
 def test_login_errors_and_enter_key(ui):
@@ -101,3 +103,79 @@ def test_logout_and_start_page_after_login(ui):
     ui.idle()
     assert ui.active_page() == "start"
     ui.step("Nach erneuter Anmeldung wieder auf der Startseite")
+
+
+# the "?" buttons every page shows right away; more appear with a selection (history), a broken-down
+# indicator (breakdown), an uploaded file (import layout), the scatter tab or on the user page
+HELP_PER_PAGE = {
+    "indicator": {"indicator_year"},
+    "explorer": {"explorer_display", "explorer_views"},
+    "timelapse": {"timelapse"},
+    "navigator": {"navigator"},
+    "entry": {"entry_table", "entry_new_values"},
+    "import": {"import_file"},
+    "bulk": {"bulk_action"},
+    "checks": {"checks", "check_kinds", "jump", "outlier_z", "provisional", "own_thresholds"},
+    "coverage": {"coverage"},
+    "status": {"status"},
+    "feed": {"feed_level"},
+    "compare": {"compare"},
+    "export": {"export_layout"},
+    "tables": {"table_mode"},
+}
+
+
+def visible_help(ui):
+    return ui.page.evaluate(
+        "() => [...document.querySelectorAll('.help-btn')].filter(b => b.offsetParent !== null).map(b => b.dataset.help)"
+    )
+
+
+def test_help_buttons(ui):
+    sys.path.insert(0, str(ROOT / "ui"))
+    import i18n
+
+    ui.login("super")
+    for page, expected in HELP_PER_PAGE.items():
+        ui.go(page)
+        ui.idle(1500)
+        shown = visible_help(ui)
+        assert expected <= set(shown), f"{page}: missing {expected - set(shown)}"
+        for key in shown:
+            button = ui.page.locator(f".help-btn[data-help='{key}']:visible").first
+            button.click()
+            popover = ui.page.locator(".popover.help-popover")
+            expect(popover).to_be_visible()
+            title, _ = i18n.help_text(key, "de")
+            expect(popover.locator(".popover-header")).to_contain_text(title)
+            assert len(popover.locator(".popover-body").inner_text()) > 80, f"{key}: explanation too short"
+            if key in ("outlier_z", "explorer_display", "feed_level"):
+                # the popover fades in
+                ui.page.wait_for_timeout(400)
+                ui.step(f"Erklärung {title}")
+            ui.page.keyboard.press("Escape")
+            expect(popover).to_have_count(0)
+
+    # a broken-down indicator brings the explanation of breakdowns
+    ui.go("explorer")
+    ui.pick("explorer-indicator", ["Warenexporte"])
+    ui.idle(1500)
+    assert "breakdown" in visible_help(ui)
+
+    # in English, the explanations are English
+    ui.go("checks")
+    ui.set_lang("en")
+    ui.idle(1500)
+    ui.page.locator(".help-btn[data-help='outlier_z']:visible").first.click()
+    expect(ui.page.locator(".popover.help-popover .popover-header")).to_contain_text("z-score (outliers)")
+    ui.page.wait_for_timeout(400)
+    ui.step("Explanation in English")
+
+    # a click elsewhere closes it
+    ui.page.locator("#checks-summary h4").click()
+    expect(ui.page.locator(".popover.help-popover")).to_have_count(0)
+
+    # and so does its ✕
+    ui.page.locator(".help-btn[data-help='jump']:visible").first.click()
+    ui.page.locator(".popover.help-popover .help-close").click()
+    expect(ui.page.locator(".popover.help-popover")).to_have_count(0)

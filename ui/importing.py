@@ -82,24 +82,29 @@ def guess_breakdown_column(frame: pd.DataFrame, exclude: Sequence[str]) -> Optio
     return next((c for hint in BREAKDOWN_COLUMN_HINTS for c in candidates if hint in str(c).lower()), None)
 
 
-def _best_column(frame: pd.DataFrame, hints: Sequence[str], exclude: Sequence[str] = ()) -> Optional[str]:
+def _best_column(frame: pd.DataFrame, hints: Sequence[str], exclude: Sequence[str] = (), strict: bool = False) -> Optional[str]:
     candidates = [c for c in frame.columns if c not in exclude]
     for hint in hints:
         for column in candidates:
             if hint in str(column).lower():
                 return column
-    return candidates[0] if candidates else None
+    return None if strict else (candidates[0] if candidates else None)
 
 
-def guess_columns(frame: pd.DataFrame, layout: str) -> Dict[str, Optional[str]]:
+def guess_columns(frame: pd.DataFrame, layout: str, strict: bool = False) -> Dict[str, Optional[str]]:
+    """The country, year and value columns by their names.
+
+    strict: None for a column no name points to, instead of falling back to the first remaining column; the import
+    asks for those.
+    """
     years = year_columns(frame)
     # "Partnerland" contains "land", but is the breakdown, not the reporting country
     breakdown_like = [c for c in frame.columns if any(h in str(c).lower() for h in BREAKDOWN_COLUMN_HINTS)]
-    country = _best_column(frame, COUNTRY_COLUMN_HINTS, exclude=years + breakdown_like)
+    country = _best_column(frame, COUNTRY_COLUMN_HINTS, exclude=years + breakdown_like, strict=strict)
     if layout == "wide":
         return {"country": country, "year": None, "value": None}
-    year = _best_column(frame, YEAR_COLUMN_HINTS, exclude=[country])
-    value = _best_column(frame, VALUE_COLUMN_HINTS, exclude=[country, year])
+    year = _best_column(frame, YEAR_COLUMN_HINTS, exclude=[country], strict=strict)
+    value = _best_column(frame, VALUE_COLUMN_HINTS, exclude=[country, year], strict=strict)
     return {"country": country, "year": year, "value": value}
 
 

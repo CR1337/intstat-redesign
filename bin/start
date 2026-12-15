@@ -1,0 +1,59 @@
+#!/bin/bash
+# Starts the whole system: the database container, then the UI in the background, and opens the UI in the browser.
+# If nothing has been made yet, runs bin/make first.
+#
+#   bin/start               database and UI on http://127.0.0.1:8000/ (port: INTSTAT_UI_PORT)
+#   bin/start --reload      the UI reloads itself when its code changes (for development)
+#   bin/start --no-browser  without opening the browser
+#
+# The UI's output goes to logs/ui.log. Stop everything with bin/stop.
+source "$(dirname "$0")/lib/common.sh"
+
+RELOAD=()
+BROWSER=1
+for arg in "$@"; do
+    case "$arg" in
+        --reload) RELOAD=(--reload) ;;
+        --no-browser) BROWSER=0 ;;
+        *) fail "unknown option $arg (known: --reload, --no-browser)" ;;
+    esac
+done
+
+if ! container_exists; then
+    info "Nothing made yet: running bin/make first."
+    bin/make
+fi
+if ! container_running; then
+    info "Starting the database …"
+    docker start "$CONTAINER" > /dev/null
+fi
+wait_for_database
+
+if [[ -n "$(ui_pid)" ]]; then
+    info "The UI is already running: $UI_URL"
+else
+    if curl -s -o /dev/null "$UI_URL"; then
+        fail "port $UI_PORT is taken by another program; choose another one with INTSTAT_UI_PORT"
+    fi
+    use_venv
+    mkdir -p logs
+    info "Starting the UI …"
+    # its own process group, so bin/stop also ends the worker the reloader starts
+    setsid python3 -m shiny run "${RELOAD[@]}" --port "$UI_PORT" ui/app.py > "$UI_LOG" 2>&1 < /dev/null &
+    echo $! > "$UI_PID_FILE"
+    for _ in $(seq 1 60); do
+        curl -s -o /dev/null "$UI_URL" && break
+        [[ -n "$(ui_pid)" ]] || { tail -n 20 "$UI_LOG" >&2; fail "the UI did not start, see $UI_LOG"; }
+        sleep 1
+    done
+    curl -s -o /dev/null "$UI_URL" || fail "the UI does not answer, see $UI_LOG"
+fi
+
+if [[ "$BROWSER" == 1 ]]; then
+    if command -v xdg-open > /dev/null; then
+        xdg-open "$UI_URL" > /dev/null 2>&1 || true
+    elif command -v open > /dev/null; then
+        open "$UI_URL" || true
+    fi
+fi
+info "Running. UI: $UI_URL (log in with a user from database_definition/users/users.json). Stop with bin/stop."

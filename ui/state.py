@@ -9,6 +9,7 @@ from typing import Any, Callable, Dict, Optional
 from shiny import Inputs, reactive
 
 from db import Database
+from quality import Thresholds
 
 _requests = itertools.count(1)
 
@@ -27,6 +28,8 @@ class State:
     explorer_config: reactive.Value[Optional[Dict[str, Any]]] = field(default_factory=lambda: reactive.value(None))
     # saved explorer views of the logged-in user, name -> configuration; kept in the browser with the settings
     saved_views: reactive.Value[Dict[str, Dict[str, Any]]] = field(default_factory=lambda: reactive.value({}))
+    # from which deviation a value needs checking (check list, start page, entry, import); kept with the settings
+    thresholds: reactive.Value[Thresholds] = field(default_factory=lambda: reactive.value(Thresholds()))
 
     def changed(self) -> None:
         self.version.set(self.version.get() + 1)

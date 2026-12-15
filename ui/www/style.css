@@ -472,3 +472,353 @@ a:hover {
 .tl-legend-item.off { opacity: 0.35; text-decoration: line-through; }
 .tl-dot { width: 0.75rem; height: 0.75rem; border-radius: 50%; display: inline-block; }
 .tl-size-note { color: var(--cd-muted); margin-left: auto; }
+
+/* thresholds per indicator (check list dialog): one compact line per indicator */
+.own-thresholds td { vertical-align: middle; }
+.own-thresholds .form-group,
+.own-thresholds .shiny-input-container { margin-bottom: 0; }
+
+/* "?" buttons (help.py): a small blue circle after a label or heading; the explanation opens in a popover */
+/* inline, so that in a label over two lines the "?" follows the last word */
+.label-with-help { display: inline; }
+.help-btn {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 1.15rem; height: 1.15rem; padding: 0; margin-left: 0.35rem; vertical-align: -0.12em;
+  border: 1px solid var(--cd-blue); border-radius: 50%;
+  background: var(--cd-white); color: var(--cd-blue);
+  font-size: 0.72rem; font-weight: 700; line-height: 1; vertical-align: middle;
+  cursor: pointer;
+}
+.help-btn:hover, .help-btn:focus-visible, .help-btn[aria-describedby] {
+  background: var(--cd-blue); color: var(--cd-white); outline: none;
+}
+.help-btn::before { content: "?"; }
+h4 .help-btn, h6 .help-btn, .card-header .help-btn { font-size: 0.72rem; }
+.help-popover { --bs-popover-max-width: 380px; --bs-popover-header-color: var(--cd-blue-dark); --bs-popover-font-size: 0.85rem; }
+.help-popover .popover-header { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; font-weight: 600; }
+.help-popover .help-close { flex: none; font-size: 0.65rem; }
+.help-popover p, .help-popover ul { margin-bottom: 0.5rem; }
+.help-popover ul { padding-left: 1.1rem; }
+.help-popover li { margin-bottom: 0.25rem; }
+.help-popover .popover-body > :last-child,
+.help-popover .popover-body > div > :last-child { margin-bottom: 0; }
+
+/* import: the provider's catalogue (topics on the left) and the table of readable files */
+.topic-tree {
+  max-height: 65vh;
+  overflow-y: auto;
+  font-size: 0.85rem;
+  border-right: 1px solid var(--cd-gray-light);
+  padding-right: 0.5rem;
+}
+.topic-tree summary {
+  cursor: pointer;
+  list-style: none;
+  position: relative;
+}
+.topic-tree summary::-webkit-details-marker {
+  display: none;
+}
+.topic-tree summary::before {
+  content: "▸";
+  position: absolute;
+  left: 0;
+  top: 0.1rem;
+  color: var(--cd-muted);
+}
+.topic-tree details[open] > summary::before {
+  content: "▾";
+}
+.topic-tree summary,
+.topic-tree .topic-item {
+  padding-left: 0.9rem;
+}
+.topic-tree .topic-sub {
+  margin: 0 0 0.25rem 0.9rem;
+}
+.topic-tree .topic-link {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+  color: var(--cd-black);
+  text-decoration: none;
+  border-radius: 0.2rem;
+  padding: 0.05rem 0.3rem;
+}
+.topic-tree .topic-link .badge {
+  flex: none;
+}
+.topic-tree .topic-link:hover {
+  color: var(--cd-blue);
+  background: var(--cd-blue-pale);
+}
+.topic-tree .topic-link.active {
+  color: var(--cd-white);
+  background: var(--cd-blue);
+}
+.topic-tree .topic-link.active .badge {
+  background: var(--cd-white) !important;
+  color: var(--cd-blue);
+}
+.file-kinds th {
+  color: var(--cd-muted);
+  font-weight: 600;
+}
+.file-kinds td:first-child {
+  white-space: nowrap;
+}
+.catalogue-grid th,
+.catalogue-grid td {
+  font-size: 0.8rem;
+  padding-top: 0.2rem !important;
+  padding-bottom: 0.2rem !important;
+}
+
+/* layout: alignment and spacing shared by all pages */
+
+/* top bar: brand, menus, search, language and user on one centre line */
+.navbar > .container-fluid,
+.navbar .navbar-collapse,
+.navbar .navbar-nav {
+  align-items: center;
+}
+.navbar .navbar-nav .form-group,
+.navbar .navbar-nav .shiny-input-container {
+  margin-bottom: 0;
+}
+.navbar .navbar-nav .selectize-control {
+  margin: 0;
+}
+.navbar .navbar-nav {
+  flex-wrap: nowrap;
+}
+.navbar #lang .shiny-options-group {
+  margin: 0 0.5rem 0 1rem;
+  column-gap: 0.75rem;
+}
+
+/* an output that is still empty takes no gap of its own in sidebars and page columns */
+.bslib-gap-spacing > div.shiny-html-output:empty,
+.bslib-gap-spacing > div.shiny-html-output > div.shiny-html-output:empty {
+  margin-top: calc(-1 * var(--bslib-mb-spacer));
+}
+
+/* bslib drops the bottom margin of inputs one output deep; outputs inside outputs need the same */
+.bslib-gap-spacing > .shiny-html-output > .shiny-html-output > .form-group,
+.bslib-gap-spacing > .shiny-html-output > .shiny-html-output > p,
+.bslib-gap-spacing > .shiny-html-output > .shiny-html-output > .bslib-mb-spacing {
+  margin-bottom: 0;
+}
+
+/* radio buttons and check boxes: a long text wraps next to its box, not under it */
+.shiny-input-container .radio > label,
+.shiny-input-container .checkbox > label {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+.shiny-input-container .radio > label > input,
+.shiny-input-container .checkbox > label > input {
+  flex: none;
+  margin: 0.2em 0 0 0;
+}
+.shiny-input-radiogroup > .control-label,
+.shiny-input-checkboxgroup > .control-label {
+  margin-bottom: 0.4rem;
+}
+.shiny-input-radiogroup:not(.shiny-input-container-inline) label ~ .shiny-options-group,
+.shiny-input-checkboxgroup:not(.shiny-input-container-inline) label ~ .shiny-options-group {
+  margin-top: 0;
+}
+.shiny-input-radiogroup .radio,
+.shiny-input-checkboxgroup .checkbox {
+  margin-bottom: 0.2rem;
+}
+
+/* a long chosen entry wraps before the arrow instead of running under it */
+.selectize-control.single .selectize-input {
+  padding-right: 2.25rem !important;
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+}
+.selectize-control.single .selectize-input > .item {
+  min-width: 0;
+  white-space: normal;
+}
+
+/* rows of inputs and buttons: bottom edges on one line; a long label wraps upwards */
+.filter-row {
+  align-items: end;
+}
+.filter-row .form-group,
+.filter-row .shiny-input-container {
+  margin-bottom: 0;
+}
+.filter-row .shiny-input-container > .control-label .help-btn {
+  margin-right: 0.1rem;
+}
+
+/* sidebars: section headings stand out from input labels; rules without extra space */
+.sidebar h6 {
+  margin: 0;
+  color: var(--cd-blue-dark);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  font-size: 0.8rem;
+}
+.sidebar hr {
+  margin: 0.25rem 0;
+  border-color: var(--cd-gray);
+}
+
+/* key figures: values on one line in every box, with or without a note below */
+.bslib-value-box > .card-body {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+}
+.bslib-value-box .value-box-area {
+  justify-content: flex-start !important;
+}
+
+/* footer line of data grids */
+.shiny-data-grid-summary {
+  font-size: 0.8rem;
+  color: var(--cd-muted);
+  margin-top: 0.25rem;
+}
+
+/* import: origin tabs fill the sidebar, the "?" sits at the end of the tab bar */
+.origin-tabs {
+  position: relative;
+}
+.origin-tabs > .tabbable > .nav-tabs,
+.origin-tabs > .nav-tabs {
+  padding-right: 1.75rem;
+}
+.origin-tabs .nav-tabs .nav-item {
+  flex: 1 1 0;
+  text-align: center;
+}
+.origin-help {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.25rem;
+}
+
+/* file chooser: a compact button, so the file name has room */
+.shiny-input-container .input-group > .input-group-btn > .btn-file,
+.shiny-input-container .input-group > label.input-group-btn > .btn {
+  padding-left: 0.75rem;
+  padding-right: 0.75rem;
+}
+.shiny-input-container .input-group > .form-control[readonly] {
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+
+/* an input with its button right below */
+.stacked {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+.stacked > .form-group {
+  width: 100%;
+  margin-bottom: 0;
+}
+
+/* the import wizard: numbered steps above, back and next below */
+.import-steps {
+  display: flex;
+  gap: 0.5rem;
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1rem 0;
+  counter-reset: none;
+}
+.import-step {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.import-step > a {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  height: 100%;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 3px solid var(--cd-gray-light);
+  color: var(--cd-muted);
+  text-decoration: none;
+}
+.import-step > a:hover {
+  background: var(--cd-blue-pale);
+}
+.import-step-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 50%;
+  background: var(--cd-gray-light);
+  color: var(--cd-black);
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+/* title with its badge below, so every step keeps one height */
+.import-step-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  line-height: 1.25;
+}
+.import-step-title {
+  font-weight: 600;
+}
+.import-step-badge {
+  margin-top: 0.2rem;
+  font-size: 0.75rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 0.25rem;
+  background: var(--cd-gray-pale);
+}
+.import-step.done .import-step-number,
+.import-step.recognised .import-step-number {
+  background: var(--cd-blue-light);
+  color: var(--cd-blue-dark);
+}
+.import-step.recognised .import-step-badge {
+  background: var(--cd-blue-pale);
+  color: var(--cd-blue-dark);
+}
+.import-step.needed .import-step-badge,
+.import-step.open .import-step-badge {
+  background: var(--cd-red-light);
+  color: var(--cd-red-dark);
+}
+.import-step.active > a {
+  border-bottom-color: var(--cd-blue);
+  color: var(--cd-blue-dark);
+}
+.import-step.active .import-step-number {
+  background: var(--cd-blue);
+  color: var(--cd-white);
+}
+.import-step.disabled > a {
+  cursor: default;
+  opacity: 0.55;
+}
+.import-step.disabled > a:hover {
+  background: none;
+}
+.import-nav {
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--cd-gray-light);
+}

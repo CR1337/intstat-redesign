@@ -6,6 +6,7 @@ from shiny import module, reactive, render, req, ui
 
 import breakdowns
 import queries
+from help import labelled
 from i18n import field_title, t, table_title
 from messages import friendly
 from schema import Labels, attribute_lists
@@ -133,7 +134,7 @@ def bulk_server(input, output, session, state: State):
                 **{table_title(a.name, lang): df[a.name] for a in attribute_lists("daten")},
             }
         )
-        return render.DataGrid(frame, selection_mode="rows", width="100%", height="60vh", filters=True)
+        return render.DataGrid(frame, selection_mode="rows", width="100%", height="60vh", filters=True, summary=t("grid_summary", state.lang()))
 
     def selected_ids() -> List[int]:
         try:
@@ -148,14 +149,18 @@ def bulk_server(input, output, session, state: State):
         lists = {a.name: table_title(a.name, lang) for a in attribute_lists("daten")}
         return ui.card(
             ui.layout_columns(
-                ui.input_action_button("select_all", t("select_all", lang), class_="btn-sm btn-outline-secondary mt-4"),
-                ui.input_radio_buttons("action", t("action", lang), {"add": t("add_to_selected", lang), "remove": t("remove_from_selected", lang)}, selected=keep(input, "action", "add")),
-                ui.input_select("list", t("what", lang), lists, selected=keep(input, "list", "metadaten")),
+                ui.input_radio_buttons("action", labelled(t("action", lang), "bulk_action", lang), {"add": t("add_to_selected", lang), "remove": t("remove_from_selected", lang)}, selected=keep(input, "action", "add"), width="100%"),
+                ui.input_select("list", t("what", lang), lists, selected=keep(input, "list", "metadaten"), width="100%"),
                 ui.output_ui("target_select"),
-                ui.input_action_button("apply", t("apply", lang), class_="btn-primary mt-4"),
-                col_widths=[2, 3, 2, 3, 2],
+                ui.input_action_button("apply", t("apply", lang), class_="btn-primary w-100"),
+                col_widths=[4, 2, 4, 2],
+                class_="filter-row",
             ),
-            ui.output_text("selection_count"),
+            ui.div(
+                ui.input_action_button("select_all", t("select_all", lang), class_="btn-sm btn-outline-secondary"),
+                ui.output_text("selection_count", inline=True),
+                class_="d-flex align-items-center gap-3 mt-3",
+            ),
         )
 
     @render.ui

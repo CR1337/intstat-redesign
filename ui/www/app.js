@@ -85,4 +85,73 @@
       copyWithSelection(text);
     }
   });
+
+  // "?" buttons (help.py): the explanation is in the button's data attributes and opens in a Bootstrap popover.
+  // A second click, ✕, Escape or a click elsewhere closes it, and opening one closes the others.
+  const HELP_ALLOW = Object.assign({}, bootstrap.Popover.Default.allowList, {
+    button: ["type", "aria-label"],
+  });
+
+  function escapeHtml(text) {
+    const element = document.createElement("span");
+    element.textContent = text;
+    return element.innerHTML;
+  }
+
+  function helpPopover(button) {
+    return bootstrap.Popover.getOrCreateInstance(button, {
+      trigger: "manual",
+      html: true,
+      placement: "auto",
+      container: "body",
+      customClass: "help-popover",
+      allowList: HELP_ALLOW,
+      title: function () {
+        return escapeHtml(button.dataset.helpTitle) +
+          '<button type="button" class="btn-close help-close" aria-label="' + escapeHtml(button.dataset.helpClose) + '"></button>';
+      },
+      content: function () {
+        return button.dataset.helpContent;
+      },
+    });
+  }
+
+  function hideHelp(except) {
+    document.querySelectorAll(".help-btn[aria-describedby]").forEach(function (button) {
+      const popover = button === except ? null : bootstrap.Popover.getInstance(button);
+      if (popover) {
+        popover.hide();
+      }
+    });
+    // a popover whose button was re-rendered by Shiny has no button any more
+    document.querySelectorAll(".popover.help-popover").forEach(function (tip) {
+      if (!document.querySelector('.help-btn[aria-describedby="' + tip.id + '"]')) {
+        tip.remove();
+      }
+    });
+  }
+
+  document.addEventListener("click", function (event) {
+    if (event.target.closest(".help-close")) {
+      hideHelp(null);
+      return;
+    }
+    const button = event.target.closest(".help-btn");
+    if (button) {
+      // inside a label, the click must not also open or tick the input
+      event.preventDefault();
+      hideHelp(button);
+      helpPopover(button).toggle();
+      return;
+    }
+    if (!event.target.closest(".popover")) {
+      hideHelp(null);
+    }
+  });
+
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && document.querySelector(".popover.help-popover")) {
+      hideHelp(null);
+    }
+  });
 })();

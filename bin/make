@@ -1,3 +1,58 @@
 #!/bin/bash
+# Makes the whole system from scratch:
+#   1. generates container/init.sql, ui/models.py and doc/documentation.md from the JSON definitions (make.py)
+#      and the compose file for this machine (docker-compose.yml from .amd64/.arm64),
+#   2. creates the database container (MySQL runs init.sql on its first start),
+#   3. loads the seed data and the invented test data (about 12 minutes; the browser tests need it).
+#
+# An existing database is deleted and made anew, with all its data.
+#
+#   bin/make              everything
+#   bin/make --no-dummy   only the seed data, no invented test data
+#   bin/make --yes        no question before deleting an existing database
+source "$(dirname "$0")/lib/common.sh"
 
+DUMMY=1
+for arg in "$@"; do
+    case "$arg" in
+        --no-dummy) DUMMY=0 ;;
+        -y|--yes) ;;
+        *) fail "unknown option $arg (known: --no-dummy, --yes)" ;;
+    esac
+done
+
+root_password > /dev/null
+if container_exists; then
+    confirm "The database exists and will be deleted with all its data, then made anew. Continue?" "$@"
+fi
+use_venv
+
+info "Generating SQL, models and documentation …"
 python3 make.py
+
+case "$(uname -m)" in
+    x86_64) cp docker-compose.yml.amd64 docker-compose.yml ;;
+    aarch64|arm64) cp docker-compose.yml.arm64 docker-compose.yml ;;
+    *) fail "unsupported architecture $(uname -m)" ;;
+esac
+
+if container_exists; then
+    stop_ui
+    info "Deleting the old database …"
+    # -v: the data volume too, or the new container would find the old data and skip init.sql
+    docker compose down -v --remove-orphans
+fi
+
+info "Creating the database …"
+docker compose up -d
+wait_for_database
+
+if [[ "$DUMMY" == 1 ]]; then
+    info "Loading the seed data and the invented test data (about 12 minutes) …"
+    python3 fill_db.py --dummy
+else
+    info "Loading the seed data …"
+    python3 fill_db.py
+fi
+
+info "Made. Start the system with bin/start."

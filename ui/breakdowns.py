@@ -11,6 +11,7 @@ from shiny import Inputs, req, ui
 
 import queries
 from db import Database
+from help import labelled
 from i18n import t
 from schema import Labels
 
@@ -55,7 +56,8 @@ def selector(
     if multiple:
         selected = [s for s in (selected or []) if s in choices]
         return ui.input_selectize(
-            input_id, title(labels, ugl_id, lang), choices, selected=selected, multiple=True, width="100%",
+            input_id, labelled(title(labels, ugl_id, lang), "breakdown", lang), choices, selected=selected, multiple=True,
+            width="100%",
             options={"placeholder": t("all", lang), "plugins": ["remove_button"]},
         )
     if any_choice:
@@ -64,7 +66,9 @@ def selector(
         selected = str(selected)
     else:
         selected = next(iter(choices), None)
-    return ui.input_selectize(input_id, title(labels, ugl_id, lang), choices, selected=selected, width="100%")
+    return ui.input_selectize(
+        input_id, labelled(title(labels, ugl_id, lang), "breakdown", lang), choices, selected=selected, width="100%",
+    )
 
 
 def current(input: Inputs, input_id: str, row: Optional[pd.Series]) -> queries.Breakdown:

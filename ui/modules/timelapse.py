@@ -9,6 +9,7 @@ from shiny.module import resolve_id
 import breakdowns
 import bubbles
 import queries
+from help import help_button
 from i18n import t
 from schema import Labels
 from state import State, keep
@@ -62,7 +63,7 @@ def timelapse_server(input, output, session, state: State):
             "size": bubbles.default_indicator(df, bubbles.DEFAULT_SIZE, 2),
         }
         return ui.TagList(
-            ui.p(t("tl_hint", lang), class_="small text-muted"),
+            ui.p(t("tl_hint", lang), help_button("timelapse", lang), class_="small text-muted"),
             ui.input_selectize("x", t("tl_x", lang), choices, selected=keep(input, "x", str(defaults["x"])), width="100%"),
             ui.output_ui("x_breakdown_box"),
             ui.input_checkbox("log_x", t("tl_log", lang), value=keep(input, "log_x", True)),

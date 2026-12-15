@@ -2,7 +2,7 @@
 
 **Schema, Funktionsweise und Nutzung im Backend – für Entwicklung, Betrieb und technische Anwenderinnen und Anwender**
 
-Stand: Oktober 2026 · MySQL 8.0
+Stand: November 2026 · MySQL 8.0
 
 ---
 
@@ -67,7 +67,7 @@ Intstat2 ist die Neugestaltung der Datenbank für internationale Statistik. Sie 
 | `ui/models.py` | **generiert:** Pydantic-Modelle je Tabelle |
 | `fill_db.py`, `dummy_data.py` | Laden der Seed- und Testdaten |
 | `tests/` | Testsuite gegen die laufende Datenbank |
-| `bin/` | Hilfsskripte (Build, Start, Tests, Leeren) |
+| `bin/` | Skripte: make, start, stop, test, remove |
 
 ---
 
@@ -87,20 +87,21 @@ Die Datenbank läuft als Docker-Container auf Basis von `mysql:8.0`:
 | Konfiguration | `container/my.cnf` mit `log_bin_trust_function_creators = 1` (nötig für die generierte Funktion) |
 | Compose-Datei | `docker-compose.yml`, aus `docker-compose.yml.amd64`/`.arm64` passend zur Architektur ausgewählt |
 
-> **Wichtig:** `init.sql` wird nur **beim ersten Anlegen** des Containers ausgeführt. Nach Änderungen am Schema oder an den Vorlagen muss der Container neu erzeugt werden (`bin/pipeline`). Dabei gehen alle Daten verloren. Es gibt bisher **keine Migrationen**; siehe [3.6](#36-schemaänderungen-und-migration).
+> **Wichtig:** `init.sql` wird nur **beim ersten Anlegen** des Containers ausgeführt. Nach Änderungen am Schema oder an den Vorlagen muss das System neu gemacht werden (`bin/make`). Dabei gehen alle Daten verloren. Es gibt bisher **keine Migrationen**; siehe [3.6](#36-schemaänderungen-und-migration).
 
 ### 2.2 Hilfsskripte
 
-Alle Skripte werden im Hauptverzeichnis des Repositorys mit aktivierter virtueller Umgebung (`source .venv/bin/activate`) aufgerufen.
+Fünf Skripte, aus jedem Verzeichnis aufrufbar; sie nutzen die virtuelle Umgebung `.venv` selbst:
 
 | Skript | Wirkung |
 |---|---|
-| `bin/make` | erzeugt `container/init.sql`, `ui/models.py` und `doc/documentation.md` neu (`python3 make.py`) |
-| `bin/pipeline` | kompletter Neuaufbau: Compose-Datei wählen, Container stoppen und entfernen, bauen, `bin/make`, starten |
-| `bin/check-running`, `bin/stop`, `bin/remove`, `bin/run-interactive` | Container-Helfer |
-| `bin/clear-data [--yes]` | leert alle `tab_*`-Tabellen vollständig, inklusive Historie, als root per `TRUNCATE` mit abgeschalteten Fremdschlüsselprüfungen. Schema, Prozeduren und Benutzer bleiben erhalten. |
-| `bin/test` | Testsuite (`python3 -m pytest -v tests/`) |
-| `python3 fill_db.py [--dummy]` | Seed-Daten laden; mit `--dummy` zusätzlich die Testdaten (siehe [12](#12-tests-seed--und-testdaten)) |
+| `bin/make [--no-dummy] [--yes]` | macht das ganze System neu: erzeugt `container/init.sql`, `ui/models.py`, `doc/documentation.md` (`python3 make.py`) und die passende `docker-compose.yml`, löscht eine vorhandene Datenbank samt Daten (fragt vorher, außer mit `--yes`), legt den Container an und lädt Seed- und Testdaten (etwa 12 Minuten; mit `--no-dummy` nur die Seed-Daten). Die erzeugten Dateien stehen nicht in Git. |
+| `bin/start [--reload] [--no-browser]` | startet Datenbank und Oberfläche (im Hintergrund, Port 8000, Protokoll `logs/ui.log`) und öffnet den Browser; ohne Container ruft es zuerst `bin/make` auf |
+| `bin/stop` | beendet Oberfläche und Datenbank; die Daten bleiben erhalten |
+| `bin/test [--no-ui] [pytest-Argumente]` | testet alles: `tests/` (Datenbank und Hilfsfunktionen), danach die Browsertests `ui_tests/` (etwa 15 Minuten, brauchen die Testdaten) |
+| `bin/remove [--yes]` | entfernt alles Gemachte: Oberfläche, Container mit Daten, Netzwerk und MySQL-Image, die erzeugten Dateien, Protokolle, Caches und Testausgaben |
+
+`python3 fill_db.py [--dummy]` lädt Seed-Daten bzw. zusätzlich die Testdaten in eine leere Datenbank (siehe [12](#12-tests-seed--und-testdaten)).
 
 ### 2.3 Verbindung
 
@@ -252,8 +253,8 @@ Zusätzlich erzeugt `make.py`:
 
 1. JSON-Definition anlegen oder ändern; bei m:n-Beziehungen zusätzlich die `*_zo`-Tabelle mit `is_zo: true` und den Eintrag in `attribute_lists`.
 2. Neue Tabelle in `ORDERED_TABLE_NAMES` an passender Stelle eintragen.
-3. `bin/make`; `init.sql` prüfen.
-4. `bin/pipeline` (Datenbank neu erzeugen), danach `bin/test`.
+3. `python3 make.py`; `init.sql` prüfen.
+4. `bin/make` (Datenbank neu erzeugen), danach `bin/test`.
 5. Seed-Daten gegebenenfalls als `database_definition/initial_data/<tabelle>.csv` ergänzen (siehe [12.2](#122-seed-daten)).
 
 Die Oberfläche baut Tabellenansichten und Formulare zur Laufzeit aus denselben JSON-Dateien; neue Tabellen und Spalten erscheinen dort nach einem Neustart.
@@ -999,7 +1000,7 @@ WHERE z.quellen_zo_id IS NULL;
 | **Groß-/Kleinschreibung, Akzente** | `utf8mb4_0900_ai_ci`: „Ägypten“ = „agypten“ | bei Eindeutigkeit und Suche berücksichtigen |
 | **Zeitzone** | `gueltig_seit` in UTC | bei Stichtagsabfragen UTC verwenden |
 | **Gleicher Zeitstempel** | zwei Versionen einer ID in derselben Mikrosekunde würden den Primärschlüssel verletzen | in der Praxis unkritisch; Schleifen nicht künstlich parallelisieren |
-| **`TRUNCATE` und DDL** | lösen keine DELETE-Trigger aus und führen implizit `COMMIT` aus | nur administrativ (`bin/clear-data`); nie in Prozeduren |
+| **`TRUNCATE` und DDL** | lösen keine DELETE-Trigger aus und führen implizit `COMMIT` aus | nur administrativ; nie in Prozeduren |
 | **Jahreskonvention** | Jahreswerte auf dem 31.12. sind Konvention, keine Regel der Datenbank | in Ladeprogrammen einhalten |
 | **Untergliederung** | Passung von `ugl_werte_id` zum Indikator wird nicht erzwungen | in der Anwendung prüfen; Prüfabfrage in [10.6](#106-konsistenz-prüfen) |
 | **Wachsende Tabellen** | jede Änderung erzeugt eine Zeile | siehe [7.8](#78-leistung) |
@@ -1012,7 +1013,7 @@ WHERE z.quellen_zo_id IS NULL;
 
 ### 12.1 Testsuite
 
-`bin/test` bzw. `python3 -m pytest -v tests/` läuft gegen die **laufende** Datenbank (`127.0.0.1:3306`, Benutzer `super`).
+`bin/test` (erster Teil) bzw. `python3 -m pytest -v tests/` läuft gegen die **laufende** Datenbank (`127.0.0.1:3306`, Benutzer `super`).
 
 - Die Testdateien laufen in fester Reihenfolge (`pytest-order`); spätere Tests bauen auf früheren auf. Geprüft werden:
     - Einfügen, Benutzererfassung, Ändern aller Felder und einzelner Werte, Löschen,
@@ -1047,7 +1048,7 @@ Derzeit gibt es Seed-Daten für Einheiten, Kontinente und Themen.
 - Außenhandel nach Partnerland (Untergliederung „Partnerland“) für die letzten Jahre,
 - Revisionen durch `write-1`/`write-2` sowie eine gelöschte Ländergruppe, damit Historie vorhanden ist.
 
-**Diese Daten sind keine Statistik** und dürfen nicht weiterverwendet werden. Sie werden vor dem Echtbetrieb vollständig ersetzt: `bin/clear-data --yes` und anschließendes Laden der realen Daten, oder Neuaufbau mit `bin/pipeline`.
+**Diese Daten sind keine Statistik** und dürfen nicht weiterverwendet werden. Sie werden vor dem Echtbetrieb vollständig ersetzt: `bin/make --no-dummy` macht die Datenbank neu, nur mit den Seed-Daten; danach die realen Daten laden.
 
 ---
 

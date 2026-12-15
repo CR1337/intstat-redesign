@@ -319,3 +319,44 @@ def test_jumps_per_breakdown_value():
     })
     found = jumps(df, 25, 10, rates=[])
     assert list(found["daten_id"]) == [4]
+
+
+def test_help_texts_complete_and_used():
+    """Every "?" button names an explanation that exists, and every explanation has both languages."""
+    import glob
+    import re
+
+    from help import render_body
+    from i18n import HELP
+
+    ui_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "ui")
+    used = set()
+    for path in glob.glob(os.path.join(ui_dir, "**", "*.py"), recursive=True):
+        text = open(path, encoding="utf-8").read()
+        for call in re.finditer(r"\b(help_button|labelled)\(", text):
+            # the call up to its closing bracket; its last string literal is the key
+            depth, end = 1, call.end()
+            while depth:
+                depth += {"(": 1, ")": -1}.get(text[end], 0)
+                end += 1
+            literals = re.findall(r'"([a-z_]+)"', text[call.end():end])
+            if literals and not text[call.start() - 4:call.start()].startswith("def "):
+                used.add(literals[-1])
+    assert used, "no help buttons found"
+    assert used <= set(HELP), f"unknown help keys: {used - set(HELP)}"
+    assert set(HELP) - used == set(), f"explanations without a button: {set(HELP) - used}"
+    for key, (title, body) in HELP.items():
+        assert all(title) and all(len(b) > 80 for b in body), key
+        for text in body:
+            assert render_body(text), key
+
+
+def test_help_markup():
+    import re
+
+    from help import render_body
+
+    html = "".join(str(tag) for tag in render_body("Ein **fetter** Satz.\n\n- erster *Punkt*\n- zweiter"))
+    html = re.sub(r"\s*\n\s*", "", html)
+    assert "<p>Ein <strong>fetter</strong> Satz.</p>" in html
+    assert "<li>erster <em>Punkt</em></li>" in html and "<li>zweiter</li>" in html

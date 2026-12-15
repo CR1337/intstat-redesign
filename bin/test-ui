@@ -1,8 +1,0 @@
-#!/bin/bash
-# Browser tests for the UI (ui_tests/), separately from bin/test because they take several minutes.
-# Needs the running database with the test data (python3 fill_db.py --dummy) and Playwright
-# (pip install -r requirements-ui-tests.txt; python3 -m playwright install chromium).
-# Screenshots of every step: ui_tests/screenshots/index.html
-# Extra arguments go to pytest, e.g. bin/test-ui -k explorer
-
-INTSTAT_UI_TESTS=1 python3 -m pytest -v ui_tests/ "$@"

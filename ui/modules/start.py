@@ -76,7 +76,9 @@ def start_server(input, output, session, state: State):
             if events else ui.p(t("start_no_changes", lang), class_="text-muted")
         )
 
-        found = quality.summary(db)
+        # all values once, for the checks and the up-to-dateness
+        values = queries.values(db, breakdown=queries.ANY_BREAKDOWN)
+        found = quality.summary(db, state.thresholds(), values=values)
         checks = ui.tags.ul(
             *[
                 ui.tags.li(f"{t('check_' + kind, lang)}: {number(n, 0, lang)}", class_="mb-1")
@@ -84,7 +86,7 @@ def start_server(input, output, session, state: State):
             ]
         ) if any(found.values()) else ui.p("✓", class_="text-success")
 
-        status = quality.status(db)
+        status = quality.status(db, values=values)
         due = status[status["light"] != "green"]
         names = queries.indicators(db).set_index("indikatoren_id")[f"name_{lang}"]
         due_list = ui.tags.ul(

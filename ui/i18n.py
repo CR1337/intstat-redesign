@@ -243,9 +243,68 @@ TEXTS: Dict[str, Tuple[str, str]] = {
     "saving": ("Wird gespeichert …", "Saving …"),
     "entry_summary": ("{} neue und {} geänderte Werte gespeichert.", "{} new and {} changed values saved."),
     # import
-    "import_file": ("Datei (CSV oder Excel)", "File (CSV or Excel)"),
+    "import_file": ("Datei (CSV, Excel, Eurostat, OECD, Weltbank)", "File (CSV, Excel, Eurostat, OECD, World Bank)"),
     "footnote_for_all": ("Fußnote für alle importierten Werte", "Footnote for all imported values"),
     "import_unreadable": ("Die Datei kann nicht gelesen werden: {}", "The file cannot be read: {}"),
+    # the import wizard
+    "wiz_step_data": ("Daten", "Data"),
+    "wiz_step_indicator": ("Indikator", "Indicator"),
+    "wiz_step_layout": ("Aufbau der Tabelle", "Table layout"),
+    "wiz_step_series": ("Reihe", "Series"),
+    "wiz_step_details": ("Angaben", "Details"),
+    "wiz_step_check": ("Prüfen und übernehmen", "Check and save"),
+    "wiz_recognised": ("erkannt", "recognised"),
+    "wiz_needed": ("Angabe fehlt", "input needed"),
+    "wiz_back": ("Zurück", "Back"),
+    "wiz_next": ("Weiter: {}", "Next: {}"),
+    "wiz_restart": ("Weitere Daten importieren", "Import more data"),
+    "wiz_choose": ("— bitte wählen —", "— please choose —"),
+    "wiz_missing_data": ("Bitte eine Datei wählen oder Daten abrufen.", "Please choose a file or fetch data."),
+    "wiz_missing_indicator": ("Bitte den Indikator wählen.", "Please choose the indicator."),
+    "wiz_missing_layout": ("Bitte die Spalten zuordnen bzw. die Reihe wählen.", "Please assign the columns or choose the series."),
+    "wiz_missing_details": ("Bitte die Angaben vervollständigen.", "Please complete the details."),
+    "wiz_loaded_table": ("Tabelle mit {} Zeilen und {} Spalten", "Table with {} rows and {} columns"),
+    "wiz_indicator_own": (
+        "Eine eigene Tabelle nennt ihren Indikator nicht. Für welchen Indikator sind die Werte?",
+        "An own table does not name its indicator. Which indicator are the values for?",
+    ),
+    "wiz_indicator_found": (
+        "Aus den Daten erkannt: {} (Kennung bei der Quelle „{}“).",
+        "Recognised from the data: {} (code at the source “{}”).",
+    ),
+    "wiz_indicator_missing": (
+        "Kein Indikator nennt den Datensatz „{1}“ von {0} in seiner Kennung bei der Quelle. Bitte den Indikator wählen "
+        "oder neu anlegen.",
+        "No indicator names the dataset “{1}” of {0} in its code at the source. Please choose the indicator or create "
+        "a new one.",
+    ),
+    "wiz_details_own": (
+        "Quelle und Lizenz stehen nicht in der Datei. „wie im Vorjahr“ übernimmt die Angaben des Vorjahreswertes.",
+        "Source and licence are not in the file. “as previous year” takes those of the previous year's value.",
+    ),
+    "wiz_details_provider": (
+        "Quelle und Lizenz sind nach {} vorgewählt; die Kennzeichen der Werte werden zu Fußnoten.",
+        "Source and licence are preselected for {}; the values' flags become footnotes.",
+    ),
+    "wiz_check_hint": (
+        "Was aus den Daten erkannt wurde, lässt sich über die Schritte oben ändern.",
+        "Anything recognised from the data can be changed through the steps above.",
+    ),
+    "import_unreadable_fields": (
+        "Die Datei kann nicht gelesen werden: Zeile {} hat {} Felder, die Kopfzeile aber {}. Vermutlich stehen "
+        "mehrere Tabellen in der Datei, etwa Metadaten. Bitte die Datendatei wählen.",
+        "The file cannot be read: line {} has {} fields, but the header has {}. The file probably holds several "
+        "tables, such as metadata. Please choose the data file.",
+    ),
+    "import_unreadable_encoding": (
+        "Die Datei kann nicht gelesen werden: Die Zeichenkodierung wurde nicht erkannt. Bitte als CSV (UTF-8) oder "
+        "Excel speichern.",
+        "The file cannot be read: its character encoding was not recognised. Please save it as CSV (UTF-8) or Excel.",
+    ),
+    "import_unreadable_format": (
+        "Die Datei kann nicht gelesen werden: Ihr Aufbau passt zu keinem der lesbaren Formate.",
+        "The file cannot be read: its layout matches none of the readable formats.",
+    ),
     "layout": ("Aufbau", "Layout"),
     "layout_wide": ("eine Spalte je Jahr", "one column per year"),
     "layout_long": ("Spalten Land, Jahr, Wert", "columns country, year, value"),
@@ -257,10 +316,249 @@ TEXTS: Dict[str, Tuple[str, str]] = {
     "skip_rows": ("— Zeilen überspringen —", "— skip these rows —"),
     "unmatched_countries": ("{} Länder wurden nicht erkannt. Bitte zuordnen:", "{} countries were not recognised. Please assign them:"),
     "unknown_country": ("Land „{}“ unbekannt", "Unknown country “{}”"),
+    "unmatched_breakdown": (
+        "{} Werte der Untergliederung „{}“ gibt es nicht in der Datenbank; ihre Zeilen werden übersprungen. Bei Bedarf zuordnen:",
+        "{} values of the breakdown “{}” are not in the database; their rows are skipped. Assign them if needed:",
+    ),
     "unknown_breakdown_value": ("Untergliederungswert „{}“ unbekannt", "Unknown breakdown value “{}”"),
     "breakdown_from_column": ("aus einer Spalte der Datei", "from a column of the file"),
     "breakdown_column": ("Spalte mit dem Untergliederungswert", "Column with the breakdown value"),
     "unknown_year": ("Jahr „{}“ unbekannt", "Unknown year “{}”"),
+    "import_origin": ("Herkunft der Daten", "Source of the data"),
+    "origin_file": ("Datei", "File"),
+    "origin_api": ("Schnittstelle", "API"),
+    "api_provider": ("Anbieter", "Provider"),
+    "api_search": ("Datensatz suchen", "Search dataset"),
+    "api_search_placeholder": ("Stichwort oder Code, z. B. Bevölkerung", "Keyword or code, e.g. population"),
+    "api_no_hits": ("Kein Datensatz gefunden.", "No dataset found."),
+    "api_all": ("alle {}", "all {}"),
+    "api_catalogue_title": ("Katalog: {} ({} Einträge)", "Catalogue: {} ({} entries)"),
+    "api_topic": ("Thema", "Topic"),
+    "api_topic_all": ("Alle Themen", "All topics"),
+    "api_no_topic": ("Ohne Thema", "Without topic"),
+    "api_topics": ("Themen des Anbieters", "The provider's topics"),
+    "api_linked_filter": ("Indikator in der Datenbank", "Indicator in the database"),
+    "api_linked_all": ("egal", "any"),
+    "api_linked_yes": ("★ schon verknüpft", "★ already linked"),
+    "api_linked_no": ("noch nicht verknüpft", "not linked yet"),
+    "api_kind": ("Art", "Kind"),
+    "api_kind_all": ("alle", "all"),
+    "api_kind_dataset": ("Datensatz", "Dataset"),
+    "api_kind_table": ("Tabelle", "Table"),
+    "api_until": ("Daten bis mind.", "Data up to at least"),
+    "api_hits": ("{} Treffer.", "{} hits."),
+    "api_choose_hint": ("Zum Abrufen eine Zeile anklicken.", "Click a row to fetch it."),
+    "api_choose_in_catalogue": (
+        "Datensatz im Katalog rechts suchen und anklicken; hier lässt er sich dann eingrenzen und abrufen.",
+        "Search the catalogue on the right and click a dataset; it can then be narrowed down and fetched here.",
+    ),
+    "api_chosen": ("Gewählter Datensatz", "Chosen dataset"),
+    "api_col_code": ("Code", "Code"),
+    "api_col_title": ("Titel", "Title"),
+    "api_col_topic": ("Thema", "Topic"),
+    "api_col_indicator": ("Unser Indikator", "Our indicator"),
+    "api_col_period": ("Zeitraum", "Period"),
+    "api_col_values": ("Werte", "Values"),
+    "api_col_updated": ("Stand", "Updated"),
+    # the readable files, shown before a file is chosen
+    "fmt_title": ("Welche Dateien lassen sich importieren?", "Which files can be imported?"),
+    "fmt_intro": (
+        "Die Art der Datei wird beim Hochladen erkannt. Dateien der Anbieter bringen ihre Datenreihen mit Bezeichnungen und Kennzeichen mit.",
+        "The kind of file is recognised on upload. Files from the providers bring their series with labels and flags.",
+    ),
+    "fmt_source": ("Herkunft", "Source"),
+    "fmt_formats": ("Formate", "Formats"),
+    "fmt_where": ("So bekommen Sie die Datei", "How to get the file"),
+    "fmt_own": ("Eigene Tabellen", "Own tables"),
+    "fmt_own_formats": (
+        "CSV (Trennzeichen ; , oder Tab, .csv/.txt), Excel (.xlsx, .xls); eine Spalte je Jahr oder eine Zeile je Wert",
+        "CSV (separator ; , or tab, .csv/.txt), Excel (.xlsx, .xls); one column per year or one row per value",
+    ),
+    "fmt_own_where": (
+        "Eine Länderspalte (ISO-Code oder Name) und Jahre mit Werten; Indikator, Quelle und Lizenz wählen Sie links.",
+        "A country column (ISO code or name) and years with values; choose indicator, source and licence on the left.",
+    ),
+    "fmt_eurostat_formats": ("TSV (auch .tsv.gz), SDMX-CSV 1.0 und 2.0, JSON-stat", "TSV (also .tsv.gz), SDMX-CSV 1.0 and 2.0, JSON-stat"),
+    "fmt_eurostat_where": ("Data Browser (ec.europa.eu/eurostat/databrowser): Download", "Data Browser (ec.europa.eu/eurostat/databrowser): Download"),
+    "fmt_oecd_formats": ("SDMX-CSV, mit oder ohne Bezeichnungen", "SDMX-CSV, with or without labels"),
+    "fmt_oecd_where": (
+        "Data Explorer (data-explorer.oecd.org): Download → Table in CSV oder Full data in CSV",
+        "Data Explorer (data-explorer.oecd.org): Download → Table in CSV or Full data in CSV",
+    ),
+    "fmt_worldbank": ("Weltbank", "World Bank"),
+    "fmt_worldbank_formats": ("CSV oder ZIP einer Indikatorseite, DataBank-CSV, JSON der Schnittstelle", "CSV or ZIP of an indicator page, DataBank CSV, API JSON"),
+    "fmt_worldbank_where": (
+        "data.worldbank.org: Indikatorseite → Download → CSV; databank.worldbank.org: Download options → CSV",
+        "data.worldbank.org: indicator page → Download → CSV; databank.worldbank.org: Download options → CSV",
+    ),
+    "fmt_after": (
+        "Ohne Datei geht es auch: Im Reiter „Schnittstelle“ werden die Daten direkt bei Eurostat, der OECD oder der Weltbank abgerufen.",
+        "It also works without a file: the “API” tab fetches the data directly from Eurostat, the OECD or the World Bank.",
+    ),
+    "api_since": ("Ab Jahr (leer = alle)", "From year (empty = all)"),
+    "api_estimate": ("Höchstens etwa {} Werte.", "At most about {} values."),
+    "api_estimate_series": ("{} Zeitreihen, also höchstens so viele Werte je Jahr.", "{} series, so at most that many values per year."),
+    "api_estimate_large": (
+        "Höchstens etwa {} Werte – so große Abfragen beantworten die Anbieter oft nicht direkt. Bitte weiter eingrenzen.",
+        "At most about {} values – providers often don't answer such large requests directly. Please narrow it down.",
+    ),
+    "api_fetch": ("Daten abrufen", "Fetch data"),
+    "api_fetching": ("Rufe {} von {} ab …", "Fetching {} from {} …"),
+    "api_error": ("{} hat die Anfrage nicht beantwortet: {}", "{} did not answer the request: {}"),
+    "api_format_changed": (
+        "Die Antwort von {} lässt sich nicht lesen – vermutlich hat der Anbieter seine Schnittstelle geändert. "
+        "Diese Daten kann der Import erst nach einer Anpassung wieder übernehmen; alles andere funktioniert weiter. ({})",
+        "The answer from {} can't be read – the provider has probably changed its API. The import can only take these "
+        "data again after an adjustment; everything else keeps working. ({})",
+    ),
+    "api_missing_refs": (
+        "{} Indikatoren verweisen auf Datensätze, die es im Katalog von {} nicht (mehr) gibt",
+        "{} indicators refer to datasets that are not (or no longer) in the catalogue of {}",
+    ),
+    "api_missing_refs_hint": (
+        "Der Anbieter hat sie umbenannt oder eingestellt. Suchen Sie den Nachfolger im Katalog und verknüpfen Sie den Indikator nach dem Abruf neu.",
+        "The provider has renamed or withdrawn them. Look for the successor in the catalogue and link the indicator again after fetching.",
+    ),
+    "drift_title": ("Der Anbieter hat den Datensatz geändert:", "The provider has changed the dataset:"),
+    "drift_renamed_dimension": (
+        "{0}: Die Dimension „{1}“ heißt jetzt „{3}“ – beim Import angepasst.",
+        "{0}: the dimension “{1}” is now called “{3}” – adjusted in the import.",
+    ),
+    "drift_renamed_code": (
+        "{0}: Der Code „{2}“ in „{1}“ heißt jetzt „{3}“ – beim Import angepasst.",
+        "{0}: the code “{2}” in “{1}” is now “{3}” – adjusted in the import.",
+    ),
+    "drift_gone_dimension": (
+        "{0}: Die Dimension „{1}“ gibt es nicht mehr; „{1}={2}“ bleibt beim Import unberücksichtigt.",
+        "{0}: the dimension “{1}” no longer exists; “{1}={2}” is left out in the import.",
+    ),
+    "drift_gone_code": (
+        "{0}: Den Code „{2}“ in „{1}“ gibt es nicht mehr – die Reihe des Indikators wird nicht gefunden.",
+        "{0}: the code “{2}” in “{1}” no longer exists – the indicator's series is not found.",
+    ),
+    "drift_adjusted_hint": (
+        "Die Kennung bei der Quelle in der Datenbank bleibt, wie sie ist; der Import übersetzt sie.",
+        "The code at the source in the database stays as it is; the import translates it.",
+    ),
+    "drift_broken_hint": (
+        "Bitte die passende Reihe wählen und den Indikator nach dem Abruf neu verknüpfen.",
+        "Please choose the matching series and link the indicator again after fetching.",
+    ),
+    "provider_structure_changed_note": (
+        "Die Daten haben andere Dimensionen als die Beschreibung des Datensatzes – der Anbieter ändert ihn vermutlich gerade. Auswahl und Vorschau bitte besonders prüfen.",
+        "The data have other dimensions than the dataset's description – the provider is probably changing it. Please check the selection and preview carefully.",
+    ),
+    "api_too_large": (
+        "Die Auswahl ist zu groß für {}. Bitte weitere Dimensionen oder die Jahre eingrenzen. ({})",
+        "The selection is too large for {}. Please narrow down more dimensions or the years. ({})",
+    ),
+    "api_no_indicator": (
+        "Kein Indikator verweist auf diese Reihe. Wählen Sie den Indikator, für den {1} sie liefert: "
+        "Seine Kennung bei der Quelle wird auf „{0}“ gesetzt, danach wird er bei jedem Abruf erkannt. "
+        "Oder legen Sie einen neuen Indikator an.",
+        "No indicator refers to this series. Choose the indicator {1} delivers it for: "
+        "its code at the source is set to “{0}”, so it is recognised in every later fetch. "
+        "Or create a new indicator.",
+    ),
+    "api_link": ("Indikator verknüpfen", "Link indicator"),
+    "wizard_offer": ("Gibt es den Indikator noch nicht?", "The indicator doesn't exist yet?"),
+    "wizard_offer_file": ("Kein passender Indikator für diese Reihe?", "No indicator fits this series?"),
+    "wizard_open": ("Neuen Indikator anlegen …", "Create new indicator …"),
+    "wizard_title": ("Neuen Indikator anlegen", "Create new indicator"),
+    "wizard_step_names": ("Bezeichnung", "Names"),
+    "wizard_step_placement": ("Thema und Untergliederung", "Topic and breakdown"),
+    "wizard_step_unit": ("Einheit und Darstellung", "Unit and display"),
+    "wizard_step_reference": ("Kennung und Überblick", "Code and overview"),
+    "wizard_optional": ("(optional)", "(optional)"),
+    "wizard_legend": (
+        "* Pflichtangabe. Felder mit „(optional)“ dürfen leer bleiben. Vorschläge stammen aus den Daten von {}.",
+        "* Required. Fields marked “(optional)” may stay empty. Suggestions come from the data of {}.",
+    ),
+    "wizard_name_de": ("Name (Deutsch)", "Name (German)"),
+    "wizard_name_en": ("Name (Englisch)", "Name (English)"),
+    "wizard_beschreibung_de": ("Beschreibung (Deutsch)", "Description (German)"),
+    "wizard_beschreibung_en": ("Beschreibung (Englisch)", "Description (English)"),
+    "wizard_theme": ("Thema", "Topic"),
+    "wizard_new_theme": ("＋ Neues Thema …", "＋ New topic …"),
+    "wizard_theme_de": ("Name des neuen Themas (Deutsch)", "Name of the new topic (German)"),
+    "wizard_theme_en": ("Name des neuen Themas (Englisch)", "Name of the new topic (English)"),
+    "wizard_theme_colour": ("Farbe des Themas", "Colour of the topic"),
+    "wizard_colour_hint": ("Als #rrggbb, z. B. #3366cc; leer = grau.", "As #rrggbb, e.g. #3366cc; empty = grey."),
+    "wizard_breakdown": ("Untergliederung", "Breakdown"),
+    "wizard_no_breakdown": ("keine", "none"),
+    "wizard_breakdown_hint": (
+        "{} liefert die Werte je „{}“: Mit einer Untergliederung wird jeder davon ein eigener Wert, z. B. je Partnerland.",
+        "{} delivers the values per “{}”: with a breakdown each of them becomes a value of its own, e.g. per partner country.",
+    ),
+    "wizard_unit": ("Einheit", "Unit"),
+    "wizard_new_unit": ("＋ Neue Einheit …", "＋ New unit …"),
+    "wizard_unit_hint": ("Einheit bei {}: {}", "Unit at {}: {}"),
+    "wizard_unit_de": ("Symbol der neuen Einheit (Deutsch)", "Symbol of the new unit (German)"),
+    "wizard_unit_en": ("Symbol der neuen Einheit (Englisch)", "Symbol of the new unit (English)"),
+    "wizard_unit_factor": ("Faktor zur Basiseinheit", "Factor to the base unit"),
+    "wizard_unit_factor_hint": ("z. B. 1000000 für Mio. Personen zu Personen; leer = 1.", "e.g. 1000000 for million persons to persons; empty = 1."),
+    "wizard_unit_base": ("Basiseinheit", "Base unit"),
+    "wizard_no_base": ("keine", "none"),
+    "wizard_decimals": ("Nachkommastellen", "Decimal places"),
+    "wizard_decimals_hint": ("Vorschlag nach den Werten der Reihe.", "Suggested from the series' values."),
+    "wizard_factor": ("Faktor des Indikators", "Factor of the indicator"),
+    "wizard_factor_hint": (
+        "Damit wird jeder gespeicherte Wert multipliziert, meist 1. Nicht zu verwechseln mit dem Umrechnungsfaktor des Imports.",
+        "Every stored value is multiplied by it, usually 1. Not the same as the import's conversion factor.",
+    ),
+    "wizard_reference": ("Kennung bei der Quelle", "Code at the source"),
+    "wizard_reference_hint": (
+        "Daran wird der Indikator bei jedem Abruf von {} erkannt. Leer lassen nur, wenn er nicht automatisch gefunden werden soll.",
+        "The indicator is recognised by it in every fetch from {}. Leave empty only if it should not be found automatically.",
+    ),
+    "wizard_summary": ("Überblick", "Overview"),
+    "wizard_new_marker": ("neu", "new"),
+    "wizard_back": ("Zurück", "Back"),
+    "wizard_next": ("Weiter", "Next"),
+    "wizard_create": ("Indikator anlegen", "Create indicator"),
+    "wizard_created": ("Indikator „{}“ angelegt.", "Indicator “{}” created."),
+    "wizard_required": ("Pflichtangabe, bitte ausfüllen.", "Required, please fill in."),
+    "wizard_taken": ("Diesen Namen gibt es schon.", "This name exists already."),
+    "wizard_bad_colour": ("Farbe als #rrggbb angeben, z. B. #3366cc.", "Give the colour as #rrggbb, e.g. #3366cc."),
+    "wizard_bad_number": ("Bitte eine Zahl eingeben.", "Please enter a number."),
+    "wizard_bad_decimals": ("Eine ganze Zahl von 0 bis 255.", "A whole number from 0 to 255."),
+    "wizard_too_long": ("Höchstens 128 Zeichen.", "At most 128 characters."),
+    "api_link_replaces": ("Ersetzt die bisherige Kennung „{}“.", "Replaces the previous code “{}”."),
+    "api_linked": ("„{}“ ist jetzt mit {} verknüpft.", "“{}” is now linked to {}."),
+    "api_footnotes_from_flags": ("Fußnoten aus den Kennzeichen", "footnotes from the flags"),
+    "api_empty": ("Für diese Auswahl hat {} keine Werte.", "{} has no values for this selection."),
+    "provider_fetched": ("abgerufen über die Schnittstelle", "fetched through the API"),
+    "provider_file": ("{0}: Datensatz {1} ({2}), {3} Werte", "{0}: dataset {1} ({2}), {3} values"),
+    "provider_updated": ("Stand der Daten: {}", "Last data update: {}"),
+    "provider_fixed": ("Nur ein Wert in der Datei: {}", "Only one value in the file: {}"),
+    "provider_not_annual_note": (
+        "Die Datei enthält auch unterjährige Werte; übernommen werden nur Jahreswerte.",
+        "The file also holds sub-annual values; only annual values are taken over.",
+    ),
+    "provider_breakdown_dimension": ("Dimension für die Untergliederung", "Dimension for the breakdown"),
+    "provider_factor": ("Umrechnungsfaktor", "Conversion factor"),
+    "provider_flags": ("Kennzeichen als Fußnote", "Flags as footnotes"),
+    "provider_no_footnote": ("keine Fußnote", "no footnote"),
+    "provider_flag": ("Kennzeichen", "Flag"),
+    "provider_aggregate": ("Ländergruppe oder Region, nicht übernommen", "country group or region, not taken over"),
+    "provider_unknown_country": ("Land nicht in der Datenbank, nicht übernommen", "country not in the database, not taken over"),
+    "provider_unmatched": (
+        "{} Länder der Datei gibt es nicht in der Datenbank; sie werden übersprungen. Bei Bedarf zuordnen:",
+        "{} countries of the file are not in the database; they are skipped. Assign them if needed:",
+    ),
+    "provider_unknown_breakdown": (
+        "„{}“ ist kein Wert der Untergliederung, nicht übernommen", "“{}” is not a value of the breakdown, not taken over",
+    ),
+    "provider_not_annual": ("kein Jahreswert, nicht übernommen", "not an annual value, not taken over"),
+    "provider_reference": (
+        "Tipp: Mit „{}“ als Kennung bei der Quelle des Indikators ist diese Auswahl beim nächsten Import voreingestellt.",
+        "Tip: with “{}” as the indicator's code at the source, this choice is preset in the next import.",
+    ),
+    "provider_factor_hint": (
+        "Die Werte in der Datenbank sind etwa das {}-Fache der Werte in der Datei – wohl eine andere Einheit.",
+        "The values in the database are about {} times those in the file – probably a different unit.",
+    ),
+    "provider_factor_apply": ("Faktor {} übernehmen", "Use factor {}"),
     "import_jump": ("⚠ großer Sprung zum Vorjahr ({})", "⚠ large jump on previous year ({})"),
     "status_new": ("neu", "new"),
     "status_unchanged": ("unverändert", "unchanged"),
@@ -278,6 +576,9 @@ TEXTS: Dict[str, Tuple[str, str]] = {
     "to_year": ("Bis Jahr", "To year"),
     "only_without_source": ("Nur Werte ohne Quelle", "Only values without source"),
     "select_all": ("Alle auswählen", "Select all"),
+    "grid_summary": ("Zeilen {start} bis {end} von {total}", "Rows {start} to {end} of {total}"),
+    "file_browse": ("Datei wählen …", "Choose file …"),
+    "file_none": ("Keine Datei", "No file"),
     "action": ("Aktion", "Action"),
     "add_to_selected": ("zu den ausgewählten Werten hinzufügen", "add to the selected values"),
     "remove_from_selected": ("bei den ausgewählten Werten entfernen", "remove from the selected values"),
@@ -297,6 +598,21 @@ TEXTS: Dict[str, Tuple[str, str]] = {
     "th_jump_points": ("Bei Quoten: Sprung ab … Prozentpunkten", "For rates: jump from … percentage points"),
     "th_outlier_z": ("Ausreißer ab z-Wert", "Outlier from z-score"),
     "th_provisional": ("Vorläufig seit mehr als … Monaten", "Provisional for more than … months"),
+    "th_own_none": ("Alle Indikatoren nutzen diese Schwellen.", "All indicators use these thresholds."),
+    "th_own_edit": ("Schwellen je Indikator …", "Thresholds per indicator …"),
+    "th_own_title": ("Schwellen je Indikator", "Thresholds per indicator"),
+    "th_own_hint": (
+        "Ab welcher Abweichung zum Vorjahr ein Wert geprüft werden muss. Leere Felder nutzen die allgemeine Schwelle. "
+        "Gilt für Prüfliste, Startseite, Werte erfassen und Import und wird in diesem Browser für Ihr Konto gespeichert.",
+        "From which deviation on the previous year a value needs checking. Empty fields use the general threshold. "
+        "Applies to the check list, start page, value entry and import and is remembered in this browser for your account.",
+    ),
+    "th_measured": ("Abweichung in", "Deviation in"),
+    "th_unit_percent": ("%", "%"),
+    "th_unit_points": ("Prozentpunkten", "percentage points"),
+    "th_general": ("Allgemein", "General"),
+    "th_own": ("Eigene Schwelle", "Own threshold"),
+    "th_own_reset": ("Alle zurücksetzen", "Reset all"),
     "days_provisional": ("seit {} Tagen vorläufig", "provisional for {} days"),
     "allowed_decimals": ("erlaubt: {} Nachkommastellen", "allowed: {} decimal places"),
     "check": ("Prüfung", "Check"),
@@ -310,6 +626,7 @@ TEXTS: Dict[str, Tuple[str, str]] = {
     "coverage_summary": ("Fehlend: {} · vollständig: {} von {} Ländern", "Missing: {} · complete: {} of {} countries"),
     "available": ("vorhanden", "available"),
     "missing": ("fehlt", "missing"),
+    "reported_share": ("Anteil\ngemeldet", "share\nreported"),
     "status_hint": (
         "Vollständig: mindestens {} % der Länder haben das Jahr {} gemeldet. Teilweise: einige fehlen noch. Im Rückstand: deutlich zu wenige.",
         "Complete: at least {} % of countries have reported the year {}. Partly: some are still missing. Behind: far too few.",
@@ -330,6 +647,29 @@ TEXTS: Dict[str, Tuple[str, str]] = {
     "person": ("Person", "Person"),
     "everyone": ("alle", "everyone"),
     "areas": ("Bereiche", "Areas"),
+    "help_open": ("Erklärung: {}", "Explanation: {}"),
+    "help_close": ("Schließen", "Close"),
+    "feed_level": ("Ebene", "Level"),
+    "level_all": ("Alle Änderungen", "All changes"),
+    "level_values": ("Einzelne Werte", "Single values"),
+    "level_indicators": ("Je Indikator zusammengefasst", "Summarised per indicator"),
+    "level_master": ("Stammdaten (Länder, Indikatoren, Quellen …)", "Master data (countries, indicators, sources …)"),
+    "level_values_hint": (
+        "Jede Änderung an einem Wert und an seinen Quellen, Lizenzen und Fußnoten einzeln.",
+        "Every change of a value and of its sources, licences and footnotes on its own.",
+    ),
+    "level_indicators_hint": (
+        "Änderungen an Werten je Person, Tag und Indikator in einer Zeile, dazu Änderungen an den Indikatoren selbst.",
+        "Changes of values per person, day and indicator in one line, plus changes of the indicators themselves.",
+    ),
+    "ev_grouped_values": ("{0} hat {1} Werte von „{2}“ {3}{4}.", "{0} {3} {1} values of “{2}”{4}."),
+    "ev_grouped_links": ("{0} hat {1} Verknüpfungen „{2}“ bei „{3}“ {4}.", "{0} {4} {1} links “{2}” for “{3}”."),
+    "grouped_extent": (" ({} Länder, {})", " ({} countries, {})"),
+    "grouped_extent_one": (" (1 Land, {})", " (1 country, {})"),
+    "grouped_created": ("angelegt", "created"),
+    "grouped_changed": ("geändert", "changed"),
+    "grouped_deleted": ("gelöscht", "deleted"),
+    "grouped_restored": ("wiederhergestellt", "restored"),
     "feed_count": ("{} Änderungen vom {} bis {}.", "{} changes from {} to {}."),
     "state_1": ("Stand 1", "State 1"),
     "state_2": ("Stand 2", "State 2"),
@@ -537,6 +877,581 @@ TABLE_NAMES: Dict[str, Tuple[str, str]] = {
     "metadaten_zo": ("Daten ↔ Metadaten", "Data ↔ metadata"),
     "downloadquellen": ("Downloadquellen", "Download sources"),
 }
+
+
+# explanations behind the "?" buttons: title and body per language. The body is plain text with a few rules:
+# a blank line starts a new paragraph, lines starting with "- " form a list, **…** is bold, *…* italic (see help.py).
+HELP: Dict[str, Tuple[Tuple[str, str], Tuple[str, str]]] = {
+    "checks": (
+        ("Prüfliste", "Check list"),
+        (
+            """Die Prüfliste sucht auffällige Werte in allen gespeicherten Daten. Oben steht die Anzahl der Befunde je Prüfung, darunter eine Zeile je Befund.
+
+- Ein Befund ist ein **Hinweis, kein Fehler**: Bitte den Wert mit der Quelle vergleichen.
+- **Zeile anklicken:** „Im Daten-Explorer ansehen“ zeigt die Zeitreihe, „Wert korrigieren“ öffnet die Erfassung.
+- Die Felder unter den Spaltenüberschriften filtern die Liste, z. B. nach einem Land.
+- Höhere Schwellen in der Seitenleiste ergeben weniger Befunde.""",
+            """The check list looks for conspicuous values in all stored data. At the top is the number of findings per check, below one row per finding.
+
+- A finding is a **hint, not an error**: please compare the value with its source.
+- **Click a row:** “Show in data explorer” shows the time series, “Correct value” opens the value entry.
+- The fields below the column headers filter the list, e.g. by country.
+- Higher thresholds in the sidebar give fewer findings.""",
+        ),
+    ),
+    "check_kinds": (
+        ("Die Prüfungen", "The checks"),
+        (
+            """- **Sprung zum Vorjahr:** Veränderung zum direkt vorangehenden Jahr derselben Reihe über der Schwelle.
+- **Sprung zum Vorjahr (Prozentpunkte):** dasselbe für Quoten (Einheit beginnt mit „%“), gemessen in Prozentpunkten.
+- **Ausreißer im Ländervergleich:** Wert weit entfernt von den anderen Ländern im selben Jahr (z-Wert).
+- **Ohne Quelle / Ohne Lizenz:** die Angabe fehlt; nachtragen z. B. mit der Massenbearbeitung.
+- **Lange vorläufig:** Fußnote „v“ länger als eingestellt.
+- **Zu viele Nachkommastellen:** mehr Nachkommastellen, als der Indikator vorsieht.
+
+Abgewählte Prüfungen erscheinen weder in der Liste noch in der Zählung.""",
+            """- **Jump on previous year:** change on the directly preceding year of the same series above the threshold.
+- **Jump on previous year (percentage points):** the same for rates (unit starting with “%”), measured in percentage points.
+- **Outlier among countries:** value far away from the other countries in the same year (z-score).
+- **No source / No licence:** the information is missing; add it e.g. with bulk editing.
+- **Provisional for long:** footnote “v” older than set.
+- **Too many decimals:** more decimal places than the indicator allows.
+
+Unticked checks appear neither in the list nor in the counts.""",
+        ),
+    ),
+    "jump": (
+        ("Sprung zum Vorjahr", "Jump on previous year"),
+        (
+            """Ab welcher Veränderung zum Vorjahr ein Wert geprüft werden soll. Verglichen werden nur direkt aufeinanderfolgende Jahre derselben Reihe: gleiches Land, gleicher Indikator, gleicher Untergliederungswert.
+
+- **Normale Indikatoren:** Veränderung in %, z. B. 100 → 130 = 30 %.
+- **Quoten** (Einheit „%“, „% des BIP“ …): Differenz in **Prozentpunkten**, z. B. 5,0 % → 8,0 % = 3 Punkte. Prozent wären hier irreführend: 1 % → 2 % wäre ein Sprung um 100 %.
+- Die Schwellen gelten auch für die Startseite, die ⚠-Markierung in *Werte erfassen* und die Hinweise beim *Import*.
+- Für einzelne Indikatoren gibt es unter „Schwellen je Indikator …“ eigene Schwellen.""",
+            """From which change on the previous year a value should be checked. Only directly following years of the same series are compared: same country, same indicator, same breakdown value.
+
+- **Ordinary indicators:** change in %, e.g. 100 → 130 = 30 %.
+- **Rates** (unit “%”, “% of GDP” …): difference in **percentage points**, e.g. 5.0 % → 8.0 % = 3 points. Percent would mislead here: 1 % → 2 % would be a jump of 100 %.
+- The thresholds also apply to the start page, the ⚠ marks in *Enter values* and the hints in *Import*.
+- Single indicators can have their own thresholds under “Thresholds per indicator …”.""",
+        ),
+    ),
+    "outlier_z": (
+        ("z-Wert (Ausreißer)", "z-score (outliers)"),
+        (
+            """Der z-Wert misst, wie weit ein Wert von den Werten der **anderen Länder im selben Jahr** entfernt ist, in Vielfachen der üblichen Streuung. Verglichen wird innerhalb desselben Indikators und Untergliederungswerts.
+
+Gerechnet wird auf **logarithmischer Skala**: z = (ln(Wert) − Mittelwert) / Standardabweichung. So zählen Verhältnisse statt Differenzen; doppelt so groß ist bei 1 Mio. und bei 1 Mrd. gleich weit entfernt.
+
+- **Beispiel:** Streuen die Werte mit 0,5 auf der Log-Skala, bedeutet z = 3 etwa das 4,5-Fache des typischen Wertes (z = −3: ein Viertel bis ein Fünftel).
+- **z = 3** (Standard): nur etwa 0,3 % normal verteilter Werte liegen so weit draußen.
+- **Kleiner** (z. B. 2): mehr Befunde, auch unauffällige. **Größer** (z. B. 4): nur grobe Fehler wie Tausend statt Millionen.
+- Negativer z-Wert: auffällig klein; positiver: auffällig groß. Er steht in der Spalte „Befund“.
+- Geprüft werden nur positive Werte und nur, wenn mindestens 8 Länder einen Wert haben.
+- Echte Extremwerte (sehr kleine oder sehr reiche Länder) sind möglich: ein Befund ist kein Fehler.""",
+            """The z-score measures how far a value is from the values of the **other countries in the same year**, in multiples of the usual spread. Values are compared within the same indicator and breakdown value.
+
+It is computed on a **logarithmic scale**: z = (ln(value) − mean) / standard deviation. Ratios count instead of differences; twice as large is equally far at 1 million and at 1 billion.
+
+- **Example:** if the values spread by 0.5 on the log scale, z = 3 means about 4.5 times the typical value (z = −3: a quarter to a fifth).
+- **z = 3** (default): only about 0.3 % of normally distributed values lie that far out.
+- **Smaller** (e.g. 2): more findings, also unremarkable ones. **Larger** (e.g. 4): only gross errors like thousands instead of millions.
+- A negative z-score means conspicuously small, a positive one conspicuously large. It is shown in the “Finding” column.
+- Only positive values are checked, and only when at least 8 countries have a value.
+- Real extremes (very small or very rich countries) are possible: a finding is not an error.""",
+        ),
+    ),
+    "provisional": (
+        ("Lange vorläufig", "Provisional for long"),
+        (
+            """Werte mit der Fußnote **„v“ (vorläufig)** werden gemeldet, wenn die Fußnote länger als die eingestellte Zahl an Monaten besteht. Gezählt wird ab dem Tag, an dem die Fußnote gesetzt wurde.
+
+- Liegt der endgültige Wert vor: Wert in *Werte erfassen* aktualisieren und die Fußnote entfernen.
+- Viele Fußnoten auf einmal entfernt die *Massenbearbeitung*.""",
+            """Values with the footnote **“v” (provisional)** are reported when the footnote has been set for longer than the given number of months. Counting starts on the day the footnote was set.
+
+- Once the final value is available: update it in *Enter values* and remove the footnote.
+- *Bulk editing* removes many footnotes at once.""",
+        ),
+    ),
+    "own_thresholds": (
+        ("Schwellen je Indikator", "Thresholds per indicator"),
+        (
+            """Was als großer Sprung gilt, hängt vom Indikator ab: Beim Bruttoinlandsprodukt sind 10 % schon auffällig, bei Warenexporten in kleine Partnerländer sind 30 % normal.
+
+- **Eigene Schwelle** in % oder, bei Quoten, in Prozentpunkten. Leeres Feld: die allgemeine Schwelle.
+- Gilt in der Prüfliste, auf der Startseite, in *Werte erfassen* und beim *Import*.
+- Wird **in diesem Browser für Ihr Konto** gespeichert; andere Personen haben ihre eigenen Schwellen.
+- „Alle zurücksetzen“ entfernt alle eigenen Schwellen.""",
+            """What counts as a large jump depends on the indicator: for gross domestic product 10 % is already conspicuous, for exports of goods to small partner countries 30 % are normal.
+
+- **Own threshold** in % or, for rates, in percentage points. Empty field: the general threshold.
+- Applies to the check list, the start page, *Enter values* and *Import*.
+- Remembered **in this browser for your account**; other people have their own thresholds.
+- “Reset all” removes all own thresholds.""",
+        ),
+    ),
+    "coverage": (
+        ("Abdeckung lesen", "Reading the coverage"),
+        (
+            """Die Matrix zeigt je Land (Zeile) und Jahr (Spalte), ob ein Wert vorhanden ist: **hellblau** vorhanden, **rot** fehlt.
+
+- **Balken oben:** Anteil der Länder, die das Jahr gemeldet haben.
+- **Zahl rechts:** fehlende Jahre des Landes im gewählten Zeitraum.
+- Sortierung **„nach Lücken“** bringt die Länder mit den meisten Lücken nach oben.
+- Bei untergliederten Indikatoren zählt **„alle Werte zusammen“** ein Land als vorhanden, sobald es für irgendeinen Untergliederungswert gemeldet hat.
+- Das jüngste Jahr ist oft noch lückenhaft, weil internationale Zahlen verzögert kommen (siehe *Aktualität*).""",
+            """The matrix shows per country (row) and year (column) whether a value exists: **light blue** available, **red** missing.
+
+- **Bars on top:** share of countries that have reported the year.
+- **Number on the right:** the country's missing years in the chosen period.
+- Sorting **“by gaps”** puts the countries with the most gaps on top.
+- For indicators with a breakdown, **“all values together”** counts a country as available once it has reported for any breakdown value.
+- The latest year is often still patchy, as international figures arrive late (see *Up-to-dateness*).""",
+        ),
+    ),
+    "status": (
+        ("Aktualität", "Up-to-dateness"),
+        (
+            """Zeigt je Indikator, wie aktuell die Daten sind. **Erwartet** wird das Jahr „aktuelles Jahr minus 2“, weil internationale Zahlen verzögert kommen.
+
+- ● **vollständig** (grün): mindestens 90 % der Länder haben das erwartete Jahr gemeldet.
+- ● **teilweise** (grau): mindestens 60 %, oder das neueste Jahr ist höchstens ein Jahr älter als erwartet.
+- ● **im Rückstand** (rot): deutlich zu wenige.
+- Bei untergliederten Indikatoren gilt ein Land als gemeldet, sobald es für irgendeinen Untergliederungswert einen Wert hat.
+- Zeile auswählen, dann öffnet „Werte für … erfassen“ die Erfassung für das erwartete Jahr.""",
+            """Shows per indicator how up to date the data are. **Expected** is the year “current year minus 2”, as international figures arrive late.
+
+- ● **complete** (green): at least 90 % of the countries have reported the expected year.
+- ● **partly** (gray): at least 60 %, or the latest year is at most one year older than expected.
+- ● **behind** (red): clearly too few.
+- For indicators with a breakdown, a country counts as reported once it has a value for any breakdown value.
+- Select a row, then “Enter values for …” opens the value entry for the expected year.""",
+        ),
+    ),
+    "feed_level": (
+        ("Ebene", "Level"),
+        (
+            """Wie fein die Änderungen gezeigt werden:
+
+- **Alle Änderungen:** alle Tabellen; mehr als 20 neue Einträge derselben Person in derselben Tabelle am selben Tag (etwa ein Import) werden zu einer Zeile.
+- **Einzelne Werte:** jede Änderung an einem Wert und an seinen Quellen, Lizenzen und Fußnoten in einer eigenen Zeile.
+- **Je Indikator zusammengefasst:** eine Zeile je Person, Tag, Indikator und Art, z. B. „… hat 28 Werte von „Warenexporte“ geändert (5 Länder, 2020–2023)“; dazu Änderungen an den Indikatoren selbst.
+- **Stammdaten:** Länder, Indikatoren, Quellen, Lizenzen, Fußnoten … ohne Werte.
+
+Gezeigt werden höchstens 300 Zeilen. Für ältere Änderungen den Zeitraum, die Person oder den Indikator eingrenzen.""",
+            """How finely the changes are shown:
+
+- **All changes:** all tables; more than 20 new entries by the same person in the same table on the same day (an import, say) become one line.
+- **Single values:** every change of a value and of its sources, licences and footnotes in a line of its own.
+- **Summarised per indicator:** one line per person, day, indicator and kind, e.g. “… changed 28 values of “Exports of goods” (5 countries, 2020–2023)”; plus changes of the indicators themselves.
+- **Master data:** countries, indicators, sources, licences, footnotes … without values.
+
+At most 300 lines are shown. For older changes, narrow down the period, person or indicator.""",
+        ),
+    ),
+    "compare": (
+        ("Stände vergleichen", "Compare states"),
+        (
+            """Vergleicht alle Werte an zwei Tagen, jeweils zum **Ende des Tages**.
+
+- **neu:** nur in Stand 2 vorhanden; **entfernt:** nur in Stand 1; **geändert:** anderer Wert.
+- Typisch: Stand 1 = Tag der letzten Veröffentlichung, Stand 2 = heute. „Als Excel herunterladen“ dokumentiert die Revision.
+- Die Zeiten werden in UTC gespeichert: Eine Änderung kurz nach Mitternacht kann noch zum Vortag zählen.""",
+            """Compares all values on two days, each at the **end of the day**.
+
+- **new:** only in state 2; **removed:** only in state 1; **changed:** different value.
+- Typical: state 1 = day of the last publication, state 2 = today. “Download as Excel” documents the revision.
+- Times are stored in UTC: a change shortly after midnight may still count for the previous day.""",
+        ),
+    ),
+    "explorer_display": (
+        ("Darstellung", "Display"),
+        (
+            """- **Werte:** wie gespeichert, mit Einheit.
+- **Index:** jedes Land hat im **Basisjahr** den Wert 100. So lassen sich Entwicklungen unabhängig von der Größe vergleichen, etwa Deutschland mit Malta. Hat ein Land im Basisjahr keinen Wert, fehlt seine Linie.
+- **Veränderung zum Vorjahr** in %; nur zwischen direkt aufeinanderfolgenden Jahren.
+- **Durchschnitt von Ländergruppen:** gestrichelte Linie mit dem **ungewichteten** Mittel der Mitglieder: Malta zählt so viel wie Deutschland.""",
+            """- **Values:** as stored, with unit.
+- **Index:** every country is 100 in the **base year**. This compares developments independently of size, e.g. Germany with Malta. A country without a value in the base year has no line.
+- **Change on previous year** in %; only between directly following years.
+- **Country group averages:** dashed line with the **unweighted** mean of the members: Malta counts as much as Germany.""",
+        ),
+    ),
+    "explorer_views": (
+        ("Gespeicherte Ansichten", "Saved views"),
+        (
+            """- **Speichern** merkt sich die komplette Einstellung: Indikator, Untergliederung, Länder, Zeitraum, Darstellung und Reiter.
+- Ansichten liegen **nur in diesem Browser** und nur für Ihr Konto.
+- **Link kopieren** erzeugt einen Link mit der kompletten Einstellung. Wer ihn öffnet und sich anmeldet, sieht dieselbe Ansicht; so lassen sich Ansichten weitergeben.""",
+            """- **Save** remembers the whole setting: indicator, breakdown, countries, period, display and tab.
+- Views live **only in this browser** and only for your account.
+- **Copy link** creates a link carrying the whole setting. Whoever opens it and logs in sees the same view; that is how views are shared.""",
+        ),
+    ),
+    "explorer_scatter": (
+        ("Zusammenhang", "Relationship"),
+        (
+            """Ein Punkt je Land im gewählten Jahr: **x-Achse** dieser Indikator, **y-Achse** der Indikator aus der Seitenleiste.
+
+- Ohne gewählte Länder werden alle Länder gezeigt.
+- Nur Länder mit einem Wert für beide Indikatoren erscheinen.
+- Bei vielen Punkten werden nur die äußersten beschriftet; die Wertetabelle nennt alle.
+- Ein Zusammenhang ist noch keine Ursache.""",
+            """One point per country in the chosen year: **x axis** this indicator, **y axis** the indicator from the sidebar.
+
+- Without chosen countries all countries are shown.
+- Only countries with a value for both indicators appear.
+- With many points only the outermost are labelled; the value table lists all.
+- A relationship is not yet a cause.""",
+        ),
+    ),
+    "breakdown": (
+        ("Untergliederung", "Breakdown"),
+        (
+            """Dieser Indikator hat **mehrere Werte je Land und Jahr**, z. B. einen je Partnerland. Hier wählen Sie, welcher gezeigt oder bearbeitet wird.
+
+- Ein Land ist nie sein eigenes Partnerland.
+- **„alle Werte zusammen“** (wo angeboten): Ein Land zählt als gemeldet, sobald es für irgendeinen Untergliederungswert einen Wert hat.
+- Bei einer Mehrfachauswahl bedeutet ein leeres Feld: alle.""",
+            """This indicator has **several values per country and year**, e.g. one per partner country. Here you choose which one is shown or edited.
+
+- A country is never its own partner country.
+- **“all values together”** (where offered): a country counts as reported once it has a value for any breakdown value.
+- In a multiple choice, an empty field means: all.""",
+        ),
+    ),
+    "timelapse": (
+        ("Zeitraffer", "Time lapse"),
+        (
+            """Jede Blase ist ein Land: **waagerecht** und **senkrecht** je ein Indikator, die **Größe** ein dritter, die **Farbe** der Kontinent.
+
+- **▶ Abspielen** lässt die Jahre ablaufen; der Schieberegler springt zu einem Jahr.
+- Zwischen zwei gemeldeten Jahren wird **geschätzt** (gleichmäßig verteilt), nie vor dem ersten oder nach dem letzten Jahr.
+- **Logarithmische Achse:** sinnvoll bei Werten über viele Größenordnungen wie BIP je Einwohner; gleiche Abstände bedeuten gleiche Verhältnisse.
+- **Klick auf eine Blase** markiert das Land mit seiner Spur; Klick auf einen Kontinent in der Legende blendet ihn aus.""",
+            """Every bubble is a country: **horizontal** and **vertical** one indicator each, the **size** a third one, the **colour** the continent.
+
+- **▶ Play** runs through the years; the slider jumps to a year.
+- Between two reported years values are **estimated** (evenly spread), never before the first or after the last year.
+- **Logarithmic axis:** useful for values over many orders of magnitude such as GDP per capita; equal distances mean equal ratios.
+- **Click a bubble** to mark the country with its trail; click a continent in the legend to hide it.""",
+        ),
+    ),
+    "navigator": (
+        ("Datennavigator", "Data navigator"),
+        (
+            """Das Datenmodell als Diagramm, gefüllt mit den aktuellen Daten. Jeder **Kasten** ist eine Tabelle, die **Linien** zeigen, wie sie zusammenhängen (gestrichelt: Zuordnungen m:n).
+
+- **Klick auf die Kopfzeile** eines Kastens wählt die Tabelle; links lassen sich dann Einträge als Filter wählen.
+- **Filter wirken über die Linien auf alle anderen Tabellen.** Gefilterte Tabellen haben eine rote Kopfzeile.
+- **Mehrere Filter** werden kombiniert: „Europa“ und „Weltbank“ ergeben die Werte europäischer Länder aus der Weltbank.
+- **Klick auf einen Eintrag** öffnet die Einzelansicht; von dort lässt sich zu verknüpften Einträgen weiterwandern.
+- Ziehen verschiebt, das Mausrad zoomt, „Ansicht einpassen“ zeigt wieder alles.""",
+            """The data model as a diagram, filled with the current data. Every **box** is a table, the **lines** show how they are related (dashed: m:n links).
+
+- **Click the header** of a box to select the table; on the left you can then pick entries as a filter.
+- **Filters spread along the lines to all other tables.** Filtered tables have a red header.
+- **Several filters** are combined: “Europe” and “World Bank” give the values of European countries from the World Bank.
+- **Click an entry** to open its record view; from there you can walk on to linked entries.
+- Drag to move, use the mouse wheel to zoom, “Fit view” shows everything again.""",
+        ),
+    ),
+    "indicator_year": (
+        ("Jahr und Gruppendurchschnitt", "Year and group average"),
+        (
+            """- Voreingestellt ist das **neueste Jahr, für das fast alle Länder gemeldet haben** (mindestens 90 % des besten Jahres).
+- Neuere Jahre lassen sich wählen, sind aber oft lückenhaft: Karte, Rangliste und Durchschnitte beruhen dann auf weniger Ländern („Gemeldet“).
+- Der **Durchschnitt der Ländergruppen** ist ungewichtet: Jedes Mitglied zählt gleich, Malta so viel wie Deutschland.""",
+            """- The default is the **latest year almost all countries have reported** (at least 90 % of the best year).
+- Newer years can be chosen but are often patchy: map, ranking and averages then rest on fewer countries (“Reported”).
+- The **country group average** is unweighted: every member counts the same, Malta as much as Germany.""",
+        ),
+    ),
+    "entry_table": (
+        ("Werte eintragen", "Entering values"),
+        (
+            """- **Doppelklick** auf eine Zelle der Spalte mit dem Jahr oder der Fußnoten, Wert eintippen, **Eingabetaste**.
+- Zahlen im Format der eingestellten Sprache, z. B. 1.234,5 im Deutschen.
+- **⚠ rot hinterlegt:** großer Sprung zum Vorjahr nach den Schwellen der Prüfliste. Nur ein Hinweis, gespeichert wird trotzdem.
+- **Fußnoten:** Kürzel, mehrere mit Leerzeichen getrennt; die gültigen Kürzel stehen links.
+- **Speichern** übernimmt alle neuen und geänderten Werte auf einmal. Jede Änderung bleibt in der Historie.
+- Eine geleerte Zelle löscht keinen Wert; Werte löschen Sie unter *Administration › Tabellen*.""",
+            """- **Double-click** a cell in the year or footnotes column, type the value, press **Enter**.
+- Numbers in the format of the chosen language, e.g. 1,234.5 in English.
+- **⚠ with red background:** large jump on the previous year by the check list's thresholds. Only a hint; the value is saved anyway.
+- **Footnotes:** codes, several separated by spaces; the valid codes are listed on the left.
+- **Save** stores all new and changed values at once. Every change stays in the history.
+- Emptying a cell does not delete a value; delete values under *Administration › Tables*.""",
+        ),
+    ),
+    "entry_new_values": (
+        ("Für neue Werte", "For new values"),
+        (
+            """Quelle und Lizenz, die **neue** Werte beim Speichern bekommen.
+
+- **„wie im Vorjahr“:** Der neue Wert übernimmt Quellen und Lizenzen vom Vorjahreswert desselben Landes; fehlt dieser, die häufigsten Angaben des Indikators.
+- Geänderte Werte behalten ihre bisherigen Angaben.
+- Später ändern lassen sich die Angaben einzeln unter *Administration › Tabellen* oder für viele Werte in der *Massenbearbeitung*.""",
+            """Source and licence that **new** values get when saved.
+
+- **“as in previous year”:** the new value takes the sources and licences of the same country's previous-year value; without one, the indicator's most frequent ones.
+- Changed values keep their information.
+- Change them later one by one under *Administration › Tables* or for many values in *Bulk editing*.""",
+        ),
+    ),
+    "import_file": (
+        ("Import", "Import"),
+        (
+            """Übernimmt Werte aus **CSV** (Trennzeichen ; , oder Tab) oder **Excel** (.xlsx, .xls).
+
+- **Aufbau** und Spalten werden erkannt und vorgeschlagen; bitte prüfen.
+- **Länder** werden über ISO-Codes (DE, DEU) und deutsche oder englische Namen erkannt; „Österreich“, „Oesterreich“ und „AUT“ sind gleich. Nicht erkannte Länder ordnen Sie von Hand zu.
+- Leere Zellen und Kennzeichen wie „..“, „-“, „n/a“ werden übersprungen.
+- Dezimalkomma oder -punkt wird erkannt.
+- **Dateien von Eurostat, OECD und Weltbank** werden erkannt; dann wählen Sie statt Spalten die Datenreihe aus.
+- Gespeichert wird erst mit **„… Werte übernehmen“**, nach der Vorschau.""",
+            """Takes over values from **CSV** (separator ; , or tab) or **Excel** (.xlsx, .xls).
+
+- **Layout** and columns are detected and suggested; please check them.
+- **Countries** are recognised by ISO codes (DE, DEU) and German or English names; “Österreich”, “Oesterreich” and “AUT” are the same. Map unrecognised countries by hand.
+- Empty cells and markers like “..”, “-”, “n/a” are skipped.
+- Decimal comma or point is detected.
+- **Files from Eurostat, the OECD and the World Bank** are recognised; you then choose the series instead of columns.
+- Nothing is saved before **“Take over … values”**, after the preview.""",
+        ),
+    ),
+    "provider_import": (
+        ("Dateien von Datenanbietern", "Files from data providers"),
+        (
+            """Eine Datei von Eurostat oder der OECD enthält meist viele Datenreihen je Land, z. B. das BIP in mehreren Einheiten. Wählen Sie je **Dimension** (Einheit, Merkmal, Geschlecht …) einen Wert; übernommen wird die so bestimmte Reihe.
+
+- **Eurostat:** TSV (auch .tsv.gz), SDMX-CSV 1.0 und 2.0 (mit Codes oder Bezeichnungen) und JSON-stat, aus dem Data Browser unter *Download*. Länder werden über den Eurostat-Code erkannt (EL = Griechenland, UK = Vereinigtes Königreich).
+- **OECD:** SDMX-CSV aus dem Data Explorer (*Download* → *Table in CSV* oder *Full data in CSV*). Länder sind ISO-Codes (DEU, FRA).
+- **Weltbank:** die CSV- oder ZIP-Datei einer Indikatorseite (*Download* → *CSV*), ein CSV-Export aus DataBank oder JSON der Schnittstelle. Länder sind ISO-Codes.
+- **Ländergruppen** (EU27_2020, OECD, WLD, Einkommensgruppen …) und Regionen werden übersprungen. **Nur Jahreswerte** werden übernommen.
+- **Indikator:** Steht der Datensatzcode bei einem Indikator unter *Kennung bei der Quelle*, wird er ausgewählt; mit z. B. „nama_10_gdp?unit=CP_MEUR&na_item=B1GQ“ auch die Werte der Dimensionen. Bei der Weltbank ist der Code der Indikator selbst, z. B. „SP.POP.TOTL“.
+- Als **Quelle** wird der Anbieter vorgeschlagen, falls vorhanden.""",
+            """A file from Eurostat or the OECD usually holds many series per country, e.g. GDP in several units. Choose one value per **dimension** (unit, item, sex …); the series so defined is taken over.
+
+- **Eurostat:** TSV (also .tsv.gz), SDMX-CSV 1.0 and 2.0 (with codes or labels) and JSON-stat, from the Data Browser under *Download*. Countries are recognised by their Eurostat code (EL = Greece, UK = United Kingdom).
+- **OECD:** SDMX-CSV from the Data Explorer (*Download* → *Table in CSV* or *Full data in CSV*). Countries are ISO codes (DEU, FRA).
+- **World Bank:** the CSV or ZIP file of an indicator page (*Download* → *CSV*), a CSV export from DataBank or JSON from the API. Countries are ISO codes.
+- **Country groups** (EU27_2020, OECD, WLD, income groups …) and regions are skipped. **Only annual values** are taken over.
+- **Indicator:** if an indicator has the dataset code as its *code at the source*, it is selected; with e.g. “nama_10_gdp?unit=CP_MEUR&na_item=B1GQ” the dimension values as well. At the World Bank the code is the indicator itself, e.g. “SP.POP.TOTL”.
+- The **provider** is suggested as source, if it exists.""",
+        ),
+    ),
+    "indicator_wizard": (
+        ("Neuer Indikator", "New indicator"),
+        (
+            """Der Assistent legt einen Indikator für die gewählte Reihe an, in vier Schritten. Jeder Schritt wird geprüft, bevor es weitergeht; mit „Zurück“ bleibt alles Eingegebene erhalten.
+
+1. **Bezeichnung:** Name und Beschreibung auf Deutsch und Englisch. Vorgeschlagen ist der Titel des Datensatzes mit den gewählten Merkmalen; Eurostat liefert ihn in beiden Sprachen, OECD und Weltbank nur auf Englisch. Die Namen müssen eindeutig sein.
+2. **Thema und Untergliederung:** ein bestehendes Thema oder ein neues (Name in beiden Sprachen, Farbe optional). Liefert der Anbieter die Werte je Partnerland, ist die Untergliederung vorgeschlagen.
+3. **Einheit und Darstellung:** eine bestehende Einheit oder eine neue (Symbol in beiden Sprachen; Faktor und Basiseinheit optional), dazu Nachkommastellen und der Faktor des Indikators (meist 1).
+4. **Kennung und Überblick:** Die *Kennung bei der Quelle* verbindet den Indikator mit der Reihe beim Anbieter. Darunter steht alles noch einmal.
+
+Pflichtangaben tragen ein **Sternchen**, Felder mit *(optional)* dürfen leer bleiben. Erst „Indikator anlegen“ schreibt in die Datenbank: das neue Thema und die neue Einheit, falls gewählt, dann den Indikator.""",
+            """The wizard creates an indicator for the chosen series, in four steps. Each step is checked before going on; “Back” keeps everything entered.
+
+1. **Names:** name and description in German and English. Suggested is the dataset's title with the chosen characteristics; Eurostat delivers it in both languages, the OECD and the World Bank only in English. The names must be unique.
+2. **Topic and breakdown:** an existing topic or a new one (name in both languages, colour optional). If the provider delivers the values per partner country, the breakdown is suggested.
+3. **Unit and display:** an existing unit or a new one (symbol in both languages; factor and base unit optional), plus decimal places and the indicator's factor (usually 1).
+4. **Code and overview:** the *code at the source* connects the indicator with the series at the provider. Below, everything is listed once more.
+
+Required fields carry an **asterisk**, fields marked *(optional)* may stay empty. Only “Create indicator” writes to the database: the new topic and unit, if chosen, then the indicator.""",
+        ),
+    ),
+    "import_steps": (
+        ("Import in Schritten", "Import in steps"),
+        (
+            """Der Import fragt nur, was die Daten nicht selbst sagen:
+
+1. **Daten:** Datei wählen oder bei einem Anbieter abrufen.
+2. **Indikator:** Dateien und Abrufe von Eurostat, OECD und Weltbank finden ihn über die *Kennung bei der Quelle*. Eine eigene Tabelle nennt ihn nie; dann wird er gewählt.
+3. **Aufbau der Tabelle** bzw. **Reihe:** die Spalten Land, Jahr und Wert oder die Reihe eines Datensatzes, dazu nicht erkannte Länder.
+4. **Angaben:** Quelle, Lizenz und Fußnoten; bei Anbietern auch Kennzeichen und Umrechnungsfaktor.
+5. **Prüfen und übernehmen:** die Vorschau, dann speichern.
+
+Schritte, die die Daten vollständig beantworten, sind als *erkannt* markiert und werden übersprungen. Ein Klick auf einen Schritt öffnet ihn trotzdem, um etwas zu ändern.""",
+            """The import only asks what the data do not say themselves:
+
+1. **Data:** choose a file or fetch from a provider.
+2. **Indicator:** files and fetches from Eurostat, the OECD and the World Bank find it through the *code at the source*. An own table never names it; then it is chosen.
+3. **Table layout** or **Series:** the country, year and value columns or the series of a dataset, plus countries not recognised.
+4. **Details:** source, licence and footnotes; for providers also flags and conversion factor.
+5. **Check and save:** the preview, then saving.
+
+Steps the data answer completely are marked *recognised* and skipped. A click on a step still opens it, to change something.""",
+        ),
+    ),
+    "import_origin": (
+        ("Herkunft der Daten", "Source of the data"),
+        (
+            """- **Datei:** eine CSV- oder Excel-Datei, oder eine bei Eurostat, der OECD oder der Weltbank heruntergeladene Datei.
+- **Schnittstelle:** die Daten werden direkt bei **Eurostat**, der **OECD** oder der **Weltbank** abgerufen, ohne Umweg über eine Datei. Dafür braucht der Server einen Internetzugang. Indikator, Quelle, Lizenz und Fußnoten kommen hier mit den Daten: Der Indikator ist der, dessen *Kennung bei der Quelle* die abgerufene Reihe nennt, Quelle ist der Anbieter, Lizenz CC BY 4.0, und die Kennzeichen der Werte werden zu Fußnoten.
+
+Beide Wege führen zur selben Vorschau: Daten aus der Schnittstelle werden genauso aufbereitet wie eine heruntergeladene Datei.""",
+            """- **File:** a CSV or Excel file, or a file downloaded from Eurostat, the OECD or the World Bank.
+- **API:** the data are fetched directly from **Eurostat**, the **OECD** or the **World Bank**, without a file. The server needs internet access for this. Indicator, source, licence and footnotes come with the data here: the indicator is the one whose *code at the source* names the fetched series, the source is the provider, the licence CC BY 4.0, and the values' flags become footnotes.
+
+Both lead to the same preview: data from the API are prepared exactly like a downloaded file.""",
+        ),
+    ),
+    "api_search": (
+        ("Abruf über die Schnittstelle", "Fetching through the API"),
+        (
+            """1. **Anbieter wählen:** Eurostat, OECD oder Weltbank.
+2. **Datensatz suchen:** Rechts steht der ganze Katalog des Anbieters, nach seinen Themen gruppiert. Eingrenzen lässt er sich mit Stichwörtern oder Code (z. B. „Bevölkerung Januar“ oder „nama_10_gdp“ bei Eurostat, „population“ bei der OECD, „SP.POP.TOTL“ bei der Weltbank), nach Thema (auch per Klick links in der Themenliste), danach, ob schon ein Indikator verknüpft ist (★), bei Eurostat auch nach Art und Aktualität der Daten. Eine Zeile anklicken wählt den Datensatz. OECD und Weltbank führen ihre Kataloge nur auf Englisch.
+3. **Eingrenzen:** Je Dimension die gewünschten Werte wählen; leer heißt alle. Vorgeschlagen sind Jahreswerte und Summen. Länder und Partnerländer bleiben meist leer. Ein Indikator der Weltbank hat keine Dimensionen, es kommen immer alle Länder.
+4. **Ab Jahr** begrenzt den Zeitraum.
+5. **Daten abrufen.** Danach geht es weiter wie bei einer Datei.
+
+Zu große Auswahlen beantworten die Anbieter nicht oder nur zeitversetzt; dann bitte weiter eingrenzen.
+
+Mit ★ markiert sind die Datensätze, die ein Indikator in seiner *Kennung bei der Quelle* nennt; die Spalte „Indikator in der Datenbank“ nennt ihn, z. B. „nama_10_gdp?unit=CP_MEUR&na_item=B1GQ“; die genannten Werte sind dann schon ausgewählt. Nach dem Abruf wird der Indikator über diese Kennung gefunden. Verweist noch keiner auf die Reihe, lässt er sich dort einmal verknüpfen.""",
+            """1. **Choose the provider:** Eurostat, OECD or World Bank.
+2. **Search dataset:** on the right is the provider's whole catalogue, grouped by its topics. Narrow it down by keywords or code (e.g. “population January” or “nama_10_gdp” at Eurostat, “population” at the OECD, “SP.POP.TOTL” at the World Bank), by topic (also by a click in the topic list on the left), by whether an indicator is linked already (★), and at Eurostat also by kind and how recent the data are. Clicking a row chooses the dataset. The OECD and the World Bank keep their catalogues in English only.
+3. **Narrow down:** choose the wanted values per dimension; empty means all. Annual data and totals are suggested. Countries and partner countries usually stay empty. A World Bank indicator has no dimensions; all countries always come.
+4. **From year** limits the period.
+5. **Fetch data.** From then on it works like a file.
+
+Providers don't answer too large selections, or only later; then please narrow them down.
+
+Marked with ★ are the datasets an indicator names in its *code at the source*; the column “Indicator in the database” names it, e.g. “nama_10_gdp?unit=CP_MEUR&na_item=B1GQ”; the values named there are already chosen. After fetching, the indicator is found through this code. If none refers to the series yet, it can be linked there once.""",
+        ),
+    ),
+    "provider_factor": (
+        ("Umrechnungsfaktor", "Conversion factor"),
+        (
+            """Jeder Wert der Datei wird damit multipliziert, bevor er mit der Datenbank verglichen und gespeichert wird.
+
+- Beispiel: Eurostat meldet die Bevölkerung in Personen, der Indikator führt *Mio. Personen*: Faktor 0,000001.
+- Liegen die Werte der Datei um eine Zehnerpotenz neben den gespeicherten, schlägt die Vorschau den passenden Faktor vor.""",
+            """Every value of the file is multiplied by it before it is compared with the database and saved.
+
+- Example: Eurostat reports the population in persons, the indicator keeps *million persons*: factor 0.000001.
+- If the file's values are a power of ten away from the stored ones, the preview suggests the matching factor.""",
+        ),
+    ),
+    "provider_flags": (
+        ("Kennzeichen als Fußnote", "Flags as footnotes"),
+        (
+            """Eurostat kennzeichnet Werte mit Buchstaben, auch kombiniert („ep“ = geschätzt und vorläufig), die OECD mit einem Buchstaben je Wert („E“ = geschätzt). Hier legen Sie fest, welche Fußnote ein Wert mit dem Kennzeichen bekommt.
+
+- Vorgeschlagen: p → v (vorläufig), e → s (geschätzt), b → b (Zeitreihenbruch), f → p (Prognose), u → u (geringe Zuverlässigkeit).
+- Fußnoten werden nur hinzugefügt, nie entfernt: ein früher vorläufiger Wert behält sein „v“, bis Sie es in der *Massenbearbeitung* entfernen.
+- Vorläufige Werte erscheinen nach einiger Zeit in der *Prüfliste*.""",
+            """Eurostat marks values with letters, also combined (“ep” = estimated and provisional), the OECD with one letter per value (“E” = estimated). Here you set which footnote a value with that flag gets.
+
+- Suggested: p → v (provisional), e → s (estimated), b → b (break in series), f → p (forecast), u → u (low reliability).
+- Footnotes are only added, never removed: a formerly provisional value keeps its “v” until you remove it in *Bulk editing*.
+- Provisional values show up on the *Check list* after a while.""",
+        ),
+    ),
+    "import_layout": (
+        ("Aufbau der Datei", "File layout"),
+        (
+            """- **Eine Spalte je Jahr** („breit“, wie bei Weltbank oder Eurostat): eine Länderspalte, dann Spalten 2019, 2020, …
+- **Spalten Land, Jahr, Wert** („lang“): ein Wert je Zeile.
+- Bei untergliederten Indikatoren kommt eine Spalte mit dem Untergliederungswert hinzu, z. B. „Partnerland“, oder ein fester Wert für die ganze Datei.
+
+Wechselt der Aufbau, ändern sich die Spalten, die zugeordnet werden müssen.""",
+            """- **One column per year** (“wide”, as at the World Bank or Eurostat): a country column, then columns 2019, 2020, …
+- **Columns country, year, value** (“long”): one value per row.
+- For indicators with a breakdown there is also a column with the breakdown value, e.g. “partner country”, or one fixed value for the whole file.
+
+Changing the layout changes the columns to be mapped.""",
+        ),
+    ),
+    "bulk_action": (
+        ("Massenbearbeitung", "Bulk editing"),
+        (
+            """Gibt vielen Werten auf einmal eine Quelle, Lizenz, Downloadquelle oder Fußnote, oder nimmt sie ihnen.
+
+- Zuerst die Werte eingrenzen, dann Zeilen auswählen: Klick, Strg-Klick, Umschalt-Klick oder „Alle auswählen“. Höchstens 5.000 Werte werden gelistet.
+- **Hinzufügen:** Werte, die den Eintrag schon haben, werden übersprungen.
+- **Entfernen:** nur bei Werten, die ihn haben.
+- Vor dem Ausführen kommt eine Sicherheitsabfrage. Jede Änderung erscheint im *Verlauf*.""",
+            """Gives many values a source, licence, download source or footnote at once, or takes it away.
+
+- First narrow down the values, then select rows: click, Ctrl-click, Shift-click or “Select all”. At most 5,000 values are listed.
+- **Add:** values that already have the entry are skipped.
+- **Remove:** only for values that have it.
+- A confirmation comes before anything is done. Every change appears in the *Activity*.""",
+        ),
+    ),
+    "export_layout": (
+        ("Export", "Export"),
+        (
+            """Erzeugt Veröffentlichungstabellen als Excel-Datei.
+
+- **Jeder Indikator** wird ein eigenes Tabellenblatt.
+- **Aufbau:** Länder in Zeilen und Jahre in Spalten, oder umgekehrt.
+- Zahlen sind echte Zahlen mit der richtigen Anzahl Nachkommastellen; Excel zeigt sie im Format des Lesers.
+- **Fußnoten** stehen als Zellkommentare und als Liste unter der Tabelle, darunter die **Quellenangabe**.
+- Die Vorschau zeigt das erste Tabellenblatt.""",
+            """Creates publication tables as an Excel file.
+
+- **Every indicator** becomes a sheet of its own.
+- **Layout:** countries in rows and years in columns, or the other way round.
+- Numbers are real numbers with the right decimal places; Excel shows them in the reader's format.
+- **Footnotes** appear as cell comments and as a list below the table, followed by the **citation**.
+- The preview shows the first sheet.""",
+        ),
+    ),
+    "table_mode": (
+        ("Ansicht und Versionen", "View and versions"),
+        (
+            """Nichts wird überschrieben: Jede Änderung legt eine **neue Version** an, Löschen setzt nur eine Löschmarke.
+
+- **Aktuell:** der heutige Stand.
+- **Stand zum:** die Tabelle, wie sie am Ende des gewählten Tages aussah.
+- **Gelöscht:** gelöschte Einträge mit ihrem letzten Inhalt. „Wiederherstellen“ legt sie **unter neuer Nummer** neu an.
+- Ein Eintrag, der noch verwendet wird, lässt sich nicht löschen; die Meldung nennt, wo er verwendet wird.
+- Die **Historie** unter der Tabelle zeigt alle Versionen des ausgewählten Eintrags.""",
+            """Nothing is overwritten: every change creates a **new version**, deleting only sets a deletion mark.
+
+- **Current:** today's state.
+- **As of:** the table as it looked at the end of the chosen day.
+- **Deleted:** deleted entries with their last content. “Restore” creates them again **under a new number**.
+- An entry that is still in use cannot be deleted; the message names where it is used.
+- The **history** below the table shows all versions of the selected entry.""",
+        ),
+    ),
+    "history": (
+        ("Historie", "History"),
+        (
+            """Alle Versionen des ausgewählten Eintrags, die neueste zuerst, mit Zeitpunkt, Person und den geänderten Feldern (hervorgehoben).
+
+- **Diese Version wiederherstellen** speichert den Inhalt der gewählten Version als **neueste** Version. Die Versionen dazwischen bleiben erhalten; nichts geht verloren.""",
+            """All versions of the selected entry, newest first, with time, person and the changed fields (highlighted).
+
+- **Restore this version** stores the content of the chosen version as the **newest** version. The versions in between remain; nothing is lost.""",
+        ),
+    ),
+    "user_role": (
+        ("Rollen", "Roles"),
+        (
+            """- **nur lesen:** alles ansehen, auswerten und exportieren; das Menü *Erfassen* ist ausgeblendet.
+- **schreiben:** zusätzlich Werte und Stammdaten anlegen, ändern und löschen.
+- **Vollzugriff:** alle Rechte auf die Datenbank, auch am Schema vorbei. Nur für Betrieb und Entwicklung.
+- Ein gesperrtes Konto kann sich nicht mehr anmelden; seine Änderungen bleiben erhalten.""",
+            """- **read only:** look at, analyse and export everything; the *Enter* menu is hidden.
+- **write:** also create, change and delete values and master data.
+- **full access:** all rights on the database, also around the schema. Only for operations and development.
+- A locked account can no longer log in; its changes remain.""",
+        ),
+    ),
+}
+
+
+def help_text(key: str, lang: str) -> Tuple[str, str]:
+    """Title and body of the explanation behind a "?" button."""
+    title, body = HELP[key]
+    return title[_index(lang)], body[_index(lang)]
 
 
 def _index(lang: str) -> int:

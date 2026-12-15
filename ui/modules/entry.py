@@ -8,9 +8,10 @@ import colours
 import breakdowns
 import queries
 from formatting import missing, number, parse_number, percent
+from help import labelled
 from i18n import t
 from messages import friendly
-from quality import DEFAULT_JUMP_PERCENT, DEFAULT_JUMP_POINTS, rate_indicators
+from quality import rate_indicators
 from schema import Labels
 from state import State, keep
 
@@ -84,7 +85,7 @@ def entry_server(input, output, session, state: State):
                 selected=keep(input, "group", ""), width="100%",
             ),
             ui.hr(),
-            ui.h6(t("for_new_values", lang)),
+            ui.h6(labelled(t("for_new_values", lang), "entry_new_values", lang)),
             ui.input_selectize("source", t("source", lang), {**as_before, **lbl.choices("quellen")}, selected=keep(input, "source", ""), width="100%"),
             ui.input_selectize("licence", t("licence", lang), {**as_before, **lbl.choices("lizenzen")}, selected=keep(input, "licence", ""), width="100%"),
             ui.p(t("footnote_codes_hint", lang, ", ".join(sorted(footnote_codes()))), class_="small text-muted"),
@@ -156,16 +157,17 @@ def entry_server(input, output, session, state: State):
         if missing(previous) or missing(value):
             return ""
         lang = state.lang()
+        limit = state.thresholds().jump_limit(int(indicator()["indikatoren_id"]), is_rate())
         if is_rate():
             points = value - previous
             text = f"{'+' if points > 0 else ''}{number(points, 1, lang)} {t('points', lang)}"
-            jump = abs(points) > DEFAULT_JUMP_POINTS
+            jump = abs(points) > limit
         else:
             if previous == 0:
                 return ""
             change = (value - previous) / abs(previous) * 100
             text = percent(change, lang)
-            jump = abs(change) > DEFAULT_JUMP_PERCENT
+            jump = abs(change) > limit
         return f"⚠ {text}" if jump else text
 
     def titles() -> List[str]:
@@ -185,7 +187,10 @@ def entry_server(input, output, session, state: State):
         lang = state.lang()
         row = indicator()
         return ui.div(
-            ui.h4(f"{breakdowns.series_name(row[f'name_{lang}'], breakdown(), labels())} {input.year()}", class_="mb-1"),
+            ui.h4(
+                labelled(f"{breakdowns.series_name(row[f'name_{lang}'], breakdown(), labels())} {input.year()}", "entry_table", lang),
+                class_="mb-1",
+            ),
             ui.p(t("entry_hint", lang), class_="text-muted small"),
         )
 
@@ -205,7 +210,7 @@ def entry_server(input, output, session, state: State):
         )
         jumps = [i for i, text in enumerate(frame[titles()[3]]) if text.startswith("⚠")]
         styles = [{"rows": jumps, "cols": [3], "style": JUMP_STYLE}] if jumps else None
-        return render.DataGrid(frame, editable=True, width="100%", height="60vh", styles=styles)
+        return render.DataGrid(frame, editable=True, width="100%", height="60vh", styles=styles, summary=t("grid_summary", state.lang()))
 
     @grid.set_patches_fn
     def _patches(*, patches):

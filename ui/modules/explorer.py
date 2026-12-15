@@ -10,6 +10,7 @@ from shiny import module, reactive, render, req, ui
 import breakdowns
 import charts
 import queries
+from help import labelled
 from i18n import t, table_title
 from schema import Labels, attribute_lists
 from state import State, encode_view, keep
@@ -110,11 +111,12 @@ def explorer_server(input, output, session, state: State):
             ui.input_selectize("countries", t("countries", lang), lbl.choices("laender"), selected=value("countries", []), multiple=True, width="100%"),
             ui.div(
                 ui.input_selectize("group", t("country_group", lang), lbl.choices("laendergruppen"), width="100%"),
-                ui.input_action_button("add_group", t("add_group", lang), class_="btn-sm btn-outline-secondary mb-3"),
+                ui.input_action_button("add_group", t("add_group", lang), class_="btn-sm btn-outline-secondary"),
+                class_="stacked",
             ),
             ui.input_date_range("period", t("date_range", lang), start=period[0], end=period[1], separator=t("date_separator", lang), width="100%"),
             ui.output_ui("breakdown_box"),
-            ui.input_radio_buttons("mode", t("display", lang), modes, selected=value("mode", "absolute")),
+            ui.input_radio_buttons("mode", labelled(t("display", lang), "explorer_display", lang), modes, selected=value("mode", "absolute")),
             ui.input_numeric("base_year", t("base_year", lang), value=value("base_year", DEFAULT_BASE_YEAR), min=1900, max=2100, step=1, width="100%"),
             ui.input_selectize(
                 "averages", t("group_lines", lang), lbl.choices("laendergruppen"),
@@ -288,7 +290,7 @@ def explorer_server(input, output, session, state: State):
         year_default = keep(input, "scatter_year", None) or config.get("scatter_year")
         years = [str(y) for y in range(date.today().year - 1, 1999, -1)]
         return ui.layout_columns(
-            ui.input_selectize("x_indicator", t("x_indicator", lang), indicator_choices(lang), selected=x_default, width="100%"),
+            ui.input_selectize("x_indicator", labelled(t("x_indicator", lang), "explorer_scatter", lang), indicator_choices(lang), selected=x_default, width="100%"),
             ui.output_ui("x_breakdown_box"),
             ui.input_select("scatter_year", t("year", lang), years, selected=year_default or str(date.today().year - 3), width="100%"),
         )
@@ -387,7 +389,7 @@ def explorer_server(input, output, session, state: State):
 
     @render.data_frame
     def values_grid():
-        return render.DataGrid(table_frame(), selection_mode="row", width="100%", height="300px", filters=True)
+        return render.DataGrid(table_frame(), selection_mode="row", width="100%", height="300px", filters=True, summary=t("grid_summary", state.lang()))
 
     @render.ui
     def download_button():
@@ -424,16 +426,16 @@ def explorer_server(input, output, session, state: State):
         choices = {"": "—", **{name: name for name in sorted(state.saved_views(), key=str.lower)}}
         return ui.TagList(
             ui.hr(),
-            ui.h6(t("saved_views", lang)),
+            ui.h6(labelled(t("saved_views", lang), "explorer_views", lang)),
             ui.input_selectize("view", None, choices, width="100%"),
             ui.div(
                 ui.input_action_button("copy_link", t("copy_link", lang), class_="btn-sm btn-outline-secondary"),
                 ui.input_action_button("delete_view", t("delete", lang), class_="btn-sm btn-outline-danger"),
-                class_="d-flex gap-2 mb-3",
+                class_="d-flex gap-2",
             ),
             ui.input_text("view_name", t("view_name", lang), width="100%"),
             ui.input_action_button("save_view", t("save_view", lang), class_="btn-sm btn-primary"),
-            ui.p(t("views_local_hint", lang), class_="small text-muted mt-2"),
+            ui.p(t("views_local_hint", lang), class_="small text-muted"),
         )
 
     def selected_view() -> Optional[Dict[str, Any]]:

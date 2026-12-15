@@ -9,6 +9,7 @@ from shiny import module, reactive, render, req, ui
 import activity
 import queries
 from formatting import day, number
+from help import labelled
 from i18n import field_title, t, table_title
 from make import ORDERED_TABLE_NAMES
 from schema import Labels
@@ -55,22 +56,37 @@ def feed_server(input, output, session, state: State):
         lang = state.lang()
         people = state.db().fetch_df("SELECT nutzer_id, name FROM view_nutzer_aktuell ORDER BY name;")
         person_default = str(my_id()) if mine_requested.get() and my_id() is not None else ""
-        tables = {name: table_title(name, lang) for name in ORDERED_TABLE_NAMES}
+        levels = {level: t(f"level_{level}", lang) for level in activity.LEVELS}
         return ui.TagList(
+            ui.input_radio_buttons("level", labelled(t("feed_level", lang), "feed_level", lang), levels, selected=keep(input, "level", "all")),
             ui.input_date("since", t("from_date", lang), value=keep(input, "since", date.today() - timedelta(days=FEED_DAYS)), width="100%"),
             ui.input_date("until", t("to_date", lang), value=keep(input, "until", date.today()), width="100%"),
             ui.input_selectize(
                 "person", t("person", lang), {"": t("everyone", lang), **{str(i): n for i, n in zip(people["nutzer_id"], people["name"])}},
                 selected=keep(input, "person", person_default), width="100%",
             ),
-            ui.input_selectize(
-                "tables", t("areas", lang), tables, selected=keep(input, "tables", []), multiple=True, width="100%",
-                options={"placeholder": t("all", lang)},
-            ),
+            ui.output_ui("areas_box"),
             ui.input_selectize(
                 "indicator", t("indicator", lang), {"": t("all", lang), **labels().choices("indikatoren")},
                 selected=keep(input, "indicator", ""), width="100%",
             ),
+        )
+
+    def level() -> str:
+        return input.level() if "level" in input and input.level() else "all"
+
+    @render.ui
+    def areas_box():
+        """The areas to choose from depend on the level; single values and indicators need no choice."""
+        lang = state.lang()
+        allowed = activity.level_tables(level())
+        if level() in ("values", "indicators"):
+            return ui.p(t(f"level_{level()}_hint", lang), class_="small text-muted")
+        tables = {name: table_title(name, lang) for name in ORDERED_TABLE_NAMES if name in allowed}
+        selected = [name for name in keep(input, "tables", []) if name in allowed]
+        return ui.input_selectize(
+            "tables", t("areas", lang), tables, selected=selected, multiple=True, width="100%",
+            options={"placeholder": t("all", lang)},
         )
 
     @reactive.calc
@@ -80,8 +96,9 @@ def feed_server(input, output, session, state: State):
         return activity.events(
             state.db(), labels(), state.lang(), input.since(), input.until(),
             user_id=int(input.person()) if input.person() else None,
-            tables=list(input.tables()) or None,
+            tables=(list(input.tables()) or None) if level() in ("all", "master") and "tables" in input else None,
             indicator_id=int(input.indicator()) if input.indicator() else None,
+            level=level(),
         )
 
     @render.ui
@@ -94,7 +111,7 @@ def feed_server(input, output, session, state: State):
 
     @render.data_frame
     def grid():
-        return render.DataGrid(activity.frame(events(), state.lang(), labels()), width="100%", height="65vh", filters=True)
+        return render.DataGrid(activity.frame(events(), state.lang(), labels()), width="100%", height="65vh", filters=True, summary=t("grid_summary", state.lang()))
 
 
 @module.ui
@@ -176,7 +193,7 @@ def compare_server(input, output, session, state: State):
         lang = state.lang()
         counts = differences()["status"].value_counts()
         return ui.div(
-            ui.h4(t("nav_compare", lang)),
+            ui.h4(labelled(t("nav_compare", lang), "compare", lang)),
             ui.p(
                 t("compare_summary", lang, day(input.first(), lang), day(input.second(), lang),
                   number(counts.get("new", 0), 0, lang), number(counts.get("changed", 0), 0, lang), number(counts.get("removed", 0), 0, lang)),
@@ -186,7 +203,7 @@ def compare_server(input, output, session, state: State):
 
     @render.data_frame
     def grid():
-        return render.DataGrid(frame(), width="100%", height="60vh", filters=True)
+        return render.DataGrid(frame(), width="100%", height="60vh", filters=True, summary=t("grid_summary", state.lang()))
 
     @render.ui
     def download_bar():
