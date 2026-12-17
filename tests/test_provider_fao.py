@@ -290,7 +290,9 @@ def test_api_errors(fake, monkeypatch):
 
 
 def test_api_too_large_before_downloading(monkeypatch):
-    server = FakeFao({"TM": trade_matrix(size_kb=410792)}).start()
+    # the trade matrix itself (410792 KB) is downloaded to disk now (test_provider_bulk.py); only more than
+    # api.MAX_DISK_BYTES is refused
+    server = FakeFao({"TM": trade_matrix(size_kb=api.MAX_DISK_BYTES // 1024 + 1)}).start()
     monkeypatch.setenv("INTSTAT_FAO_API", server.url)
     api._catalogues.clear()
     fao_api._files.clear()

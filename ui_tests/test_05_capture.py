@@ -899,3 +899,51 @@ def test_import_new_provider(ui, db, fake_new, key, name, sample, file_code, sea
         expect(ui.page.locator("#import-details_step")).to_contain_text(f"Die Datenbank kennt die Lizenz „{licence}“ nicht.")
         expect(ui.page.locator("#import-licence")).to_be_attached()
     ui.step(f"{name}: abgerufen, Indikator und Angaben gefragt")
+
+
+def test_import_bulk_archive(ui, db, tmp_path):
+    """A bulk archive too large to read whole (a cut-down WDI_CSV.zip; the test server opens files from 10 KB lazily):
+    only its code lists are read, the chosen indicator and countries are read from it, and the wizard goes on as for
+    any World Bank file. Nothing is saved."""
+    sys.path.insert(0, str(ROOT / "tests"))
+    from bulk_archives import wdi_zip
+
+    path = wdi_zip(tmp_path)
+    ui.login("write-1")
+    ui.go("import")
+    ui.page.set_input_files("#import-file", str(path))
+    ui.idle(2500)
+    box = ui.page.locator("#import-bulk_filters")
+    expect(box).to_contain_text("Große Datei: Auswahl")
+    expect(box).to_contain_text("World Development Indicators")
+    expect(ui.page.locator("#import-overview .loaded-file")).to_contain_text(
+        "Weltbank: Massendownload WDI (WDI bulk ZIP) mit 5 × Indicator, 6 × Country")
+    # nothing read yet: the wizard waits on the first step
+    assert current_step(ui) == "data"
+    expect(ui.page.locator("#import-stepper li[data-step=indicator]")).to_have_class(re.compile("disabled"))
+    expect(ui.page.locator("#import-bulk_estimate")).to_contain_text("Bitte zuerst wählen: Indicator.")
+    expect(ui.page.locator("#import-step_nav")).to_contain_text("was aus der Datei gelesen werden soll")
+    # the indicators linked to one of the database come first, marked
+    options = ui.options("import-bulk_dim_indicator")
+    linked = [o for o in options if o.startswith("★")]
+    assert "★ AG.LND.FRST.ZS – Forest area (% of land area)" in linked and "★ SP.POP.TOTL – Population, total" in linked
+    assert any(o.startswith("EG.CFT.ACCS.ZS – Access to clean fuels") for o in options), "not linked: not marked"
+    ui.step("Große Datei: nur die Codelisten gelesen")
+
+    ui.pick_value("import-bulk_dim_indicator", "AG.LND.FRST.ZS")
+    ui.pick_value("import-bulk_dim_country", ["DEU", "FRA"])
+    ui.set_number("import-bulk_since", 2015)
+    expect(ui.page.locator("#import-bulk_estimate")).to_contain_text("Höchstens etwa 22 Werte.")
+    ui.step("Indikator und Länder gewählt")
+    ui.click("import-bulk_read")
+    ui.idle(3000)
+    header = ui.page.locator("#import-mapping .card-header")
+    expect(header).to_contain_text("Weltbank: Datensatz AG.LND.FRST.ZS (WDI bulk ZIP)", timeout=30000)
+    # the indicator is found by its World Bank code, source and licence are the World Bank's: straight to the check
+    assert current_step(ui) == "check"
+    expect(ui.page.locator("#import-recognised")).to_contain_text("Indikator: Waldfläche · Quelle: Weltbank · Lizenz: CC BY 4.0")
+    read = int(re.search(r"(\d+) Werte", header.inner_text()).group(1))
+    statuses = sum(summary_count(ui, s) for s in ("neu", "geändert", "unverändert", "übersprungen", "Fehler"))
+    assert read == statuses and 10 <= read <= 22, (read, statuses)
+    assert set(ui.column("import-preview", 1)) == {"DEU – Germany", "FRA – France"}
+    ui.step("Gelesen: nur die gewählte Reihe, Indikator über die Weltbank-Kennung gefunden")

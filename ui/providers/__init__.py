@@ -27,7 +27,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 import numpy as np
 import pandas as pd
 
-from providers import eurostat, fao, ilo, imf, oecd, who, worldbank
+from providers import eurostat, excel, fao, ilo, imf, oecd, who, worldbank
 from providers.base import Dataset
 
 PROVIDERS: Dict[str, ModuleType] = {
@@ -59,11 +59,36 @@ def unpack(content: bytes) -> bytes:
 def read(content: bytes, filename: str) -> Optional[Dataset]:
     """The file as a Dataset, or None if no provider recognises it (then it is an ordinary import file)."""
     content = unpack(content)
+    if excel.is_workbook(content):
+        # a provider's Excel download (Eurostat, OECD, World Bank …); see providers.excel
+        dataset = excel.read(content, filename)
+        if dataset is not None:
+            dataset.origin = filename
+        return dataset
     for module in PROVIDERS.values():
         if module.detect(content, filename):
             dataset = module.read(content, filename)
             dataset.origin = filename
             return dataset
+    return None
+
+
+def open_bulk(path: str, filename: str, min_bytes: Optional[int] = None):
+    """A file too large to read whole that a provider knows as a bulk archive (the World Bank's WDI_CSV.zip, FAOSTAT's
+    trade matrices) as a providers.bulk.Bulk, opened lazily: only its code lists are read. None for every other file,
+    and for files under `min_bytes` (default bulk.threshold()), which `read` reads whole as before.
+    """
+    import os
+
+    from providers import bulk
+
+    if os.path.getsize(path) < (bulk.threshold() if min_bytes is None else min_bytes):
+        return None
+    for module in PROVIDERS.values():
+        opener = getattr(module, "open_bulk", None)
+        opened = opener(path, filename) if opener else None
+        if opened is not None:
+            return opened
     return None
 
 

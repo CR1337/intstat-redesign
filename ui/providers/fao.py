@@ -369,3 +369,13 @@ def _code_and_title(frame: pd.DataFrame, found: Layout, filename: str) -> Tuple[
     if found.domain and len(frame):
         return PREFIX + str(frame["Domain Code"].iloc[0]).strip().upper(), str(frame["Domain"].iloc[0]).strip()
     return PREFIX + domain_of(filename), ""
+
+
+def open_bulk(path: str, filename: str):
+    """A bulk ZIP too large to read whole (the trade matrices TCL, TM) as a providers.bulk.Bulk; None for other files.
+
+    Its dimensions and codes come from the code lists in the ZIP, the data are filtered on demand (fao_api).
+    """
+    from providers import fao_api
+
+    return fao_api.open_bulk_file(path, filename)

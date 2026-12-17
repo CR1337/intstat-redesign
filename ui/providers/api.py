@@ -17,8 +17,12 @@ Answers that can't be read any more (the provider changed its API) raise FormatC
 """
 from __future__ import annotations
 
+import contextlib
+import contextvars
 import math
+import os
 import re
+import tempfile
 import time
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
@@ -34,6 +38,9 @@ SEARCH_LIMIT: int = 100
 LARGE_SELECTION: int = 200_000
 # a download that grows beyond this is stopped: the OECD streams even a gigabyte without complaint
 MAX_DOWNLOAD_BYTES: int = 200 * 1024 * 1024
+# bulk files over MAX_DOWNLOAD_BYTES (FAOSTAT's trade matrices, 400 MB) are written to a temporary file instead of
+# memory, up to this size
+MAX_DISK_BYTES: int = 2 * 1024 * 1024 * 1024
 USER_AGENT: str = "intstat2-import"
 
 NS = {
@@ -106,6 +113,63 @@ def get(url: str, headers: Optional[Dict[str, str]] = None, max_bytes: int = MAX
         return response
     except requests.RequestException as e:
         raise ApiError(str(e)) from e
+
+
+def download(url: str, max_bytes: int = MAX_DISK_BYTES) -> str:
+    """A large file streamed to a temporary file (its path; the caller removes it), reporting the progress.
+
+    Too large (TooLarge) or interrupted downloads leave no file behind; connection problems become ApiError.
+    """
+    handle, path = tempfile.mkstemp(prefix="intstat-download-", suffix=".zip")
+    try:
+        with os.fdopen(handle, "wb") as out:
+            response = requests.get(url, timeout=TIMEOUT_S, headers={"User-Agent": USER_AGENT}, stream=True)
+            if response.status_code != 200:
+                raise ApiError(plain_error(response))
+            total = int(response.headers.get("Content-Length") or 0)
+            size = 0
+            for chunk in response.iter_content(chunk_size=1 << 20):
+                out.write(chunk)
+                size += len(chunk)
+                if size > max_bytes:
+                    response.close()
+                    raise TooLarge(f"> {max_bytes // (1024 * 1024)} MB")
+                report("download", size / total if total else None, size)
+        return path
+    except requests.RequestException as e:
+        os.unlink(path)
+        raise ApiError(str(e)) from e
+    except BaseException:
+        os.unlink(path)
+        raise
+
+
+# progress of long downloads and reads, for the page that waits for them: the page sets a hook with `reporting`
+# around the call (also in a thread started inside it: asyncio.to_thread copies the context)
+
+ProgressHook = Callable[[str, Optional[float], int], None]
+_progress: contextvars.ContextVar[Optional[ProgressHook]] = contextvars.ContextVar("intstat_progress", default=None)
+
+
+def report(stage: str, share: Optional[float], done: int = 0) -> None:
+    """stage: 'download' or 'read'; share: 0…1 or None when the total is unknown; done: bytes so far."""
+    hook = _progress.get()
+    if hook is not None:
+        hook(stage, share, done)
+
+
+def progress_hook() -> Optional[ProgressHook]:
+    """The hook set now; for code that reads in threads of its own (pyarrow), which don't see the context."""
+    return _progress.get()
+
+
+@contextlib.contextmanager
+def reporting(hook: ProgressHook):
+    token = _progress.set(hook)
+    try:
+        yield
+    finally:
+        _progress.reset(token)
 
 
 def plain_error(response: requests.Response) -> str:

@@ -1,0 +1,9 @@
+﻿CountryCode,SeriesCode,DESCRIPTION
+"BRA","SP.POP.TOTL","Data source: United Nations World Population Prospects"
+"BRA","SP.DYN.LE00.IN","Data source: United Nations World Population Prospects"
+"DEU","SP.POP.TOTL","Data source: Eurostat, Federal Statistical Office"
+"DEU","SP.DYN.LE00.IN","Derived using male and female life expectancy"
+"FRA","SP.DYN.LE00.IN","Derived using male and female life expectancy"
+"FRA","SP.POP.TOTL","Data source: Eurostat, United Nations World Population Prospects. Including the French overseas departments of French Guiana, Guadeloupe, Martinique, Mayotte, and Réunion."
+"IND","SP.POP.TOTL","Data source: United Nations World Population Prospects"
+"IND","SP.DYN.LE00.IN","Data source: United Nations World Population Prospects"

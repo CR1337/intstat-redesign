@@ -20,6 +20,7 @@ from i18n import field_title, t
 from messages import friendly, unreadable_file
 from modules.indicator_wizard import indicator_wizard_server
 from providers import api as provider_api
+from providers import bulk as provider_bulk
 from providers.apis import API_PROVIDERS
 from providers.base import Dataset
 from quality import rate_indicators
@@ -95,9 +96,11 @@ def importer_server(input, output, session, state: State):
         file_tab = ui.div(
             ui.input_file(
                 "file", labelled(t("import_file", lang), "import_file", lang),
-                accept=[".csv", ".xlsx", ".xls", ".txt", ".tsv", ".gz", ".zip", ".json"], width="100%",
+                accept=[".csv", ".xlsx", ".xls", ".txt", ".tsv", ".gz", ".zip", ".json", ".xml"], width="100%",
                 button_label=t("file_browse", lang), placeholder=t("file_none", lang),
             ),
+            # a bulk archive too large to read whole: what to read from it
+            ui.output_ui("bulk_filters"),
             class_="pt-3",
         )
         api_tab = ui.div(
@@ -359,6 +362,11 @@ def importer_server(input, output, session, state: State):
             fetched = api_data()
             req(fetched is not None)
             return fetched
+        if bulk_or_none() is not None:
+            # a bulk archive: only the rows read from it, once they are chosen and read
+            read = bulk_data()
+            req(read is not None and read[0] == input.file()[0]["datapath"])
+            return read[1]
         content, name = upload()
         try:
             return providers.read(content, name)
@@ -367,6 +375,8 @@ def importer_server(input, output, session, state: State):
 
     @reactive.calc
     def frame() -> pd.DataFrame:
+        # a bulk archive is never read whole
+        req(bulk_or_none() is None)
         content, name = upload()
         try:
             return importing.read_file(content, name)
@@ -628,6 +638,16 @@ def importer_server(input, output, session, state: State):
         if not input.file():
             return file_kinds(lang)
         ds = dataset_or_none()
+        opened = bulk_or_none()
+        if opened is not None and ds is None:
+            struct = opened.structure
+            sizes = ", ".join(f"{number(len(struct.codes[d]), 0, lang)} × {title}" for d, title in struct.dimensions.items())
+            text = t("bulk_file", lang, providers.display_name(providers.PROVIDERS[opened.provider], lang), struct.code,
+                     opened.file_format, sizes)
+            return ui.TagList(
+                ui.div(ui.strong(input.file()[0]["name"]), ": ", text, class_="alert alert-info py-2 loaded-file"),
+                file_kinds(lang),
+            )
         if ds is not None:
             text = t("provider_file", lang, providers.display_name(ds.module, lang), ds.code, ds.file_format,
                      number(int(ds.observations["value"].notna().sum()), 0, lang))
@@ -846,18 +866,12 @@ def importer_server(input, output, session, state: State):
         except provider_api.ApiError as e:
             api_failed(e)
 
-    def filter_input(dimension: str) -> str:
-        return "api_dim_" + re.sub(r"\W", "_", dimension)
+    def filter_input(dimension: str, prefix: str = "api") -> str:
+        return f"{prefix}_dim_" + re.sub(r"\W", "_", dimension)
 
-    @output(suspend_when_hidden=False)
-    @render.ui
-    def api_filters():
-        lang = state.lang()
-        if not chosen_code():
-            return ui.div(t("api_choose_in_catalogue", lang), class_="alert alert-info small py-2")
-        struct = api_structure()
-        # the codes of every indicator linked to this dataset, so one request brings all their series; fitted to the
-        # dimensions the provider has now, in case it renamed some
+    def reference_presets(struct: provider_api.Structure) -> Dict[str, List[str]]:
+        """The codes of every indicator linked to this dataset, so one request brings all their series; fitted to the
+        dimensions the provider has now, in case it renamed some."""
         presets: Dict[str, List[str]] = {}
         for text in references().values():
             code, named = providers.parse_reference(text)
@@ -866,23 +880,69 @@ def importer_server(input, output, session, state: State):
             for dimension, value in providers.resolve(struct.codes, named)[0].items():
                 if value not in presets.setdefault(dimension, []):
                     presets[dimension].append(value)
+        return presets
+
+    def dimension_inputs(struct: provider_api.Structure, prefix: str, lang: str, single: Tuple[str, ...] = (),
+                         groups: Optional[Dict[str, Dict[str, str]]] = None) -> list:
+        """A choice of codes per dimension (empty = all); for `single` dimensions exactly one code, grouped by
+        `groups` (e.g. the WDI's topics) and with linked datasets marked ★."""
+        presets = reference_presets(struct)
         inputs = []
         for dimension, title in struct.dimensions.items():
             codes = struct.codes[dimension]
             if len(codes) <= 1:
                 continue
-            kept = [c for c in (keep(input, filter_input(dimension)) or []) if c in codes]
+            kept = keep(input, filter_input(dimension, prefix))
+            kept = [kept] if isinstance(kept, str) else list(kept or [])
+            kept = [c for c in kept if c in codes]
             preset = [c for c in presets.get(dimension, []) if c in codes]
+            if dimension in single:
+                # the codes linked to an indicator first, then by group (topic)
+                linked, marked = linked_datasets(), t("api_linked_yes", lang)
+                by_group: Dict[str, Dict[str, str]] = {}
+                for c, label in sorted(codes.items()):
+                    group = marked if c.lower() in linked else (groups or {}).get(dimension, {}).get(c) or "—"
+                    by_group.setdefault(group, {})[c] = ("★ " if group == marked else "") + code_text(c, label)
+                ordered = sorted(by_group.items(), key=lambda item: (item[0] != marked, item[0].casefold()))
+                choices = {"": t("bulk_choose", lang, title)}
+                choices.update(dict(ordered) if len(by_group) > 1 else next(iter(by_group.values()), {}))
+                inputs.append(ui.input_selectize(
+                    filter_input(dimension, prefix), labelled(title, "import_bulk_single", lang), choices,
+                    selected=(kept or preset or [""])[0], width="100%",
+                ))
+                continue
             selected = preset or kept or struct.default_codes(dimension)
             inputs.append(ui.input_selectize(
-                filter_input(dimension), title, {c: code_text(c, l) for c, l in codes.items()}, selected=selected,
+                filter_input(dimension, prefix), title, {c: code_text(c, l) for c, l in codes.items()}, selected=selected,
                 multiple=True, width="100%", options={"placeholder": t("api_all", lang, len(codes)), "plugins": ["remove_button"]},
             ))
+        return inputs
+
+    def chosen_filters(struct: provider_api.Structure, prefix: str) -> Dict[str, List[str]]:
+        """Chosen codes per dimension; a dimension without choice comes complete."""
+        result = {}
+        for dimension, codes in struct.codes.items():
+            if len(codes) <= 1:
+                continue
+            # waits until the input exists
+            value = input[filter_input(dimension, prefix)]()
+            chosen = [c for c in ([value] if isinstance(value, str) else list(value or [])) if c in codes]
+            if chosen:
+                result[dimension] = chosen
+        return result
+
+    @output(suspend_when_hidden=False)
+    @render.ui
+    def api_filters():
+        lang = state.lang()
+        if not chosen_code():
+            return ui.div(t("api_choose_in_catalogue", lang), class_="alert alert-info small py-2")
+        struct = api_structure()
         return ui.div(
             ui.div(t("api_chosen", lang), class_="small text-muted"),
             ui.p(ui.code(struct.code), " ", struct.title, class_="small fw-semibold mb-2"),
             drift_box(lang, struct.codes, struct.code),
-            *inputs,
+            *dimension_inputs(struct, "api", lang),
         )
 
     def drift_box(lang: str, codes: Dict[str, Dict[str, str]], dataset_code: str):
@@ -905,16 +965,7 @@ def importer_server(input, output, session, state: State):
         )
 
     def api_choices() -> Dict[str, List[str]]:
-        """Chosen codes per dimension; a dimension without choice comes complete."""
-        struct = api_structure()
-        result = {}
-        for dimension, codes in struct.codes.items():
-            if len(codes) <= 1:
-                continue
-            chosen = [c for c in (input[filter_input(dimension)]() or []) if c in codes]
-            if chosen:
-                result[dimension] = chosen
-        return result
+        return chosen_filters(api_structure(), "api")
 
     @render.ui
     def api_estimate():
@@ -943,9 +994,8 @@ def importer_server(input, output, session, state: State):
         # a large selection may take a minute: the download runs in a thread, so the progress shows at once and the
         # server keeps answering other sessions meanwhile
         try:
-            with ui.Progress() as progress:
-                progress.set(message=t("api_fetching", lang, struct.code, providers.display_name(module, lang)))
-                fetched = await asyncio.to_thread(module.fetch, struct.code, choices, since, lang)
+            fetched = await with_progress(t("api_fetching", lang, struct.code, providers.display_name(module, lang)),
+                                          module.fetch, struct.code, choices, since, lang)
         except provider_api.NoData:
             ui.notification_show(t("api_empty", lang, providers.display_name(module, lang)), type="warning", duration=8)
             return
@@ -955,6 +1005,127 @@ def importer_server(input, output, session, state: State):
             ui.notification_show(t("api_empty", lang, providers.display_name(module, lang)), type="warning", duration=8)
             return
         api_data.set(fetched)
+
+    async def with_progress(message: str, function, *args):
+        """`function(*args)` in a thread, with a progress bar fed by what it reports (providers.api.reporting): the
+        megabytes of a large download, the share of a bulk file read."""
+        lang = state.lang()
+        seen: Dict[str, object] = {"stage": "", "share": None, "done": 0}
+
+        def hook(stage: str, share: Optional[float], done: int) -> None:
+            seen.update(stage=stage, share=share, done=done)
+
+        with ui.Progress(min=0, max=1) as progress:
+            progress.set(message=message)
+            # the task copies the context, so the thread sees the hook
+            with provider_api.reporting(hook):
+                task = asyncio.ensure_future(asyncio.to_thread(function, *args))
+            while not task.done():
+                await asyncio.wait({task}, timeout=0.5)
+                if seen["stage"]:
+                    share = seen["share"]
+                    detail = t(f"progress_{seen['stage']}", lang, number(int(seen["done"]) / 1024 ** 2, 0, lang),
+                               number(100 * share, 0, lang) if share is not None else "…")
+                    progress.set(value=share if share is not None else 0, message=message, detail=detail)
+            return task.result()
+
+    # a bulk archive too large to read whole (the World Bank's WDI, FAOSTAT's trade matrices): its code lists say
+    # what can be chosen, and only the chosen rows are read
+
+    bulk_data: reactive.Value[Optional[Tuple[str, Dataset]]] = reactive.value(None)  # (file path, rows read)
+
+    @reactive.calc
+    def bulk() -> Optional[provider_bulk.Bulk]:
+        file = input.file()
+        req(file)
+        try:
+            return providers.open_bulk(file[0]["datapath"], file[0]["name"])
+        except Exception as e:
+            unreadable(e)
+
+    def bulk_or_none() -> Optional[provider_bulk.Bulk]:
+        """The opened bulk archive of the chosen file; None for every other file, or before there is one."""
+        try:
+            return bulk()
+        except SilentException:
+            return None
+
+    def bulk_choices() -> Dict[str, List[str]]:
+        return chosen_filters(bulk().structure, "bulk")
+
+    def megabytes(size: int, lang: str) -> str:
+        return number(size / 1024 ** 2, 0 if size >= 10 * 1024 ** 2 else 1, lang)
+
+    @output(suspend_when_hidden=False)
+    @render.ui
+    def bulk_filters():
+        lang = state.lang()
+        opened = bulk_or_none()
+        if opened is None:
+            return None
+        struct = opened.structure
+        module = providers.PROVIDERS[opened.provider]
+        seconds = max(1, round(opened.data_bytes / provider_bulk.BYTES_PER_SECOND))
+        return ui.div(
+            ui.hr(),
+            ui.h6(labelled(t("bulk_title", lang), "import_bulk", lang)),
+            ui.p(t("bulk_intro", lang, providers.display_name(module, lang), megabytes(opened.data_bytes, lang),
+                   number(seconds, 0, lang)), class_="small"),
+            ui.p(ui.code(struct.code), " ", struct.title, class_="small fw-semibold mb-2"),
+            drift_box(lang, struct.codes, struct.code),
+            *dimension_inputs(struct, "bulk", lang, single=opened.single, groups=opened.groups),
+            ui.input_numeric("bulk_since", t("api_since", lang), value=keep(input, "bulk_since", None), min=1900,
+                             max=2100, width="100%"),
+            ui.output_ui("bulk_estimate"),
+            ui.input_action_button("bulk_read", t("bulk_read", lang), class_="btn-primary w-100"),
+            class_="bulk-box",
+        )
+
+    @render.ui
+    def bulk_estimate():
+        lang = state.lang()
+        opened = bulk()
+        req(opened is not None)
+        choices = bulk_choices()
+        missing = opened.missing(choices)
+        if missing:
+            names = ", ".join(opened.structure.dimensions[d] for d in missing)
+            return ui.p(t("bulk_choose_first", lang, names), class_="small text-muted")
+        count = opened.estimate(choices, input.bulk_since())
+        if count is None:
+            return None
+        large = count > provider_bulk.MAX_VALUES
+        return ui.p(
+            t("bulk_estimate_large" if large else "bulk_estimate", lang, number(count, 0, lang),
+              number(provider_bulk.MAX_VALUES, 0, lang)),
+            class_="small " + ("text-danger" if large else "text-muted"),
+        )
+
+    @reactive.effect
+    @reactive.event(input.bulk_read)
+    async def _bulk_read():
+        lang = state.lang()
+        opened = bulk()
+        req(opened is not None)
+        choices, since = bulk_choices(), input.bulk_since()
+        missing = opened.missing(choices)
+        if missing:
+            names = ", ".join(opened.structure.dimensions[d] for d in missing)
+            ui.notification_show(t("bulk_choose_first", lang, names), type="warning", duration=8)
+            return
+        file = input.file()[0]
+        try:
+            data = await with_progress(t("bulk_reading", lang, file["name"]), opened.read, choices, since)
+        except provider_api.NoData:
+            ui.notification_show(t("bulk_empty", lang), type="warning", duration=8)
+            return
+        except provider_api.TooLarge:
+            ui.notification_show(t("bulk_too_large", lang, number(provider_bulk.MAX_VALUES, 0, lang)), type="error",
+                                 duration=12)
+            return
+        except Exception as e:
+            unreadable(e)
+        bulk_data.set((file["datapath"], data))
 
     # a new indicator for the series: the wizard asks for everything the database needs
 
@@ -1633,7 +1804,7 @@ def importer_server(input, output, session, state: State):
         return "check"
 
     @reactive.effect
-    @reactive.event(input.file, api_data, ignore_init=True)
+    @reactive.event(input.file, api_data, bulk_data, ignore_init=True)
     def _new_data():
         """New data start the wizard afresh, at the first step with a question."""
         with reactive.isolate():
@@ -1706,7 +1877,10 @@ def importer_server(input, output, session, state: State):
             target = next_needed(current) if ready else STEPS[STEPS.index(current) + 1]
             forward = ui.input_action_button("next", t("wiz_next", lang, step_title(target, lang)),
                                              class_="btn-primary", disabled=not ready)
-            hint = None if ready else ui.span(t(f"wiz_missing_{current}", lang), class_="small text-muted me-3")
+            missing_key = f"wiz_missing_{current}"
+            if current == "data" and origin() == "file" and bulk_or_none() is not None:
+                missing_key = "wiz_missing_data_bulk"
+            hint = None if ready else ui.span(t(missing_key, lang), class_="small text-muted me-3")
         return ui.div(
             ui.div(back),
             ui.div(hint, forward, class_="d-flex align-items-center"),
