@@ -208,15 +208,27 @@ def importer_server(input, output, session, state: State):
                                       value=keep(input, "factor", 1), width="100%")
         if origin() == "api":
             source, licence = provider_source(), provider_licence()
-            parts = [
-                f"{t('source', lang)}: {lbl.label('quellen', source) if source is not None else t('as_previous_year', lang)}",
-                f"{t('licence', lang)}: {lbl.label('lizenzen', licence) if licence is not None else t('as_previous_year', lang)}",
-                t("api_footnotes_from_flags", lang),
+            parts = [f"{t('source', lang)}: {lbl.label('quellen', source)}" if source is not None else "",
+                     f"{t('licence', lang)}: {lbl.label('lizenzen', licence)}" if licence is not None else "",
+                     t("api_footnotes_from_flags", lang)]
+            # what the database lacks for this provider is asked, never left out silently
+            missing = []
+            if source is None:
+                missing.append(ui.input_selectize("source", t("source", lang), {"": t("as_previous_year", lang), **lbl.choices("quellen")},
+                                                  selected=keep(input, "source", ""), width="100%"))
+            if licence is None:
+                missing.append(ui.input_selectize("licence", t("licence", lang), {"": t("as_previous_year", lang), **lbl.choices("lizenzen")},
+                                                  selected=keep(input, "licence", ""), width="100%"))
+            question = [
+                t("api_missing_source", lang, providers.display_name(ds.module, lang)) if ds is not None and source is None else "",
+                t("api_missing_licence", lang, getattr(ds.module, "LICENCE", "")) if ds is not None and licence is None else "",
+                t("api_missing_choose", lang),
             ]
             return ui.card(
                 header,
-                ui.div(" · ".join(parts), class_="alert alert-success small py-2"),
-                ui.layout_columns(factor, col_widths=[3], class_="filter-row"),
+                ui.div(" · ".join(p for p in parts if p), class_="alert alert-success small py-2"),
+                ui.p(" ".join(q for q in question if q), class_="mb-2") if missing else None,
+                ui.layout_columns(*missing, factor, col_widths=[3] * (len(missing) + 1), class_="filter-row"),
                 ui.output_ui("provider_extras"),
             )
         intro = t("wiz_details_own", lang) if ds is None else t("wiz_details_provider", lang, providers.display_name(ds.module, lang))
@@ -258,14 +270,14 @@ def importer_server(input, output, session, state: State):
         return None if match.empty else match.iloc[0]
 
     def source_id() -> Optional[int]:
-        if origin() == "api":
+        if origin() == "api" and provider_source() is not None:
             return provider_source()
-        return int(input.source()) if input.source() else None
+        return int(input.source()) if "source" in input and input.source() else None
 
     def licence_id() -> Optional[int]:
-        if origin() == "api":
+        if origin() == "api" and provider_licence() is not None:
             return provider_licence()
-        return int(input.licence()) if input.licence() else None
+        return int(input.licence()) if "licence" in input and input.licence() else None
 
     def general_footnotes() -> List[int]:
         """The footnote for all values; from the API only the flags become footnotes."""
@@ -632,15 +644,11 @@ def importer_server(input, output, session, state: State):
 
     def file_kinds(lang: str):
         """What can be imported from where, as a table."""
-        rows = [
-            ("fmt_own", "fmt_own_formats", "fmt_own_where"),
-            ("Eurostat", "fmt_eurostat_formats", "fmt_eurostat_where"),
-            ("OECD", "fmt_oecd_formats", "fmt_oecd_where"),
-            ("fmt_worldbank", "fmt_worldbank_formats", "fmt_worldbank_where"),
+        # one row per provider module: its name, and the texts fmt_<key>_formats and fmt_<key>_where
+        rows = [(t("fmt_own", lang), t("fmt_own_formats", lang), t("fmt_own_where", lang))] + [
+            (providers.display_name(module, lang), t(f"fmt_{key}_formats", lang), t(f"fmt_{key}_where", lang))
+            for key, module in providers.PROVIDERS.items()
         ]
-
-        def text(key: str) -> str:
-            return t(key, lang) if key.startswith("fmt_") else key
 
         return ui.card(
             ui.card_header(labelled(t("fmt_title", lang), "provider_import", lang)),
@@ -648,7 +656,7 @@ def importer_server(input, output, session, state: State):
             ui.tags.table(
                 ui.tags.thead(ui.tags.tr(*[ui.tags.th(t(k, lang)) for k in ("fmt_source", "fmt_formats", "fmt_where")])),
                 ui.tags.tbody(*[
-                    ui.tags.tr(ui.tags.td(ui.strong(text(source))), ui.tags.td(text(formats)), ui.tags.td(text(where)))
+                    ui.tags.tr(ui.tags.td(ui.strong(source)), ui.tags.td(formats), ui.tags.td(where))
                     for source, formats, where in rows
                 ]),
                 class_="table table-sm small mb-1 file-kinds",
@@ -1535,8 +1543,9 @@ def importer_server(input, output, session, state: State):
         if name == "layout":
             return provider_needs_series(ds) if ds is not None else table_needs_columns()
         if name == "details":
-            # an own table says nothing about source and licence
-            if ds is None or (origin() != "api" and provider_source() is None):
+            # an own table says nothing about source and licence; a provider whose source or licence the database
+            # lacks has them asked
+            if ds is None or provider_source() is None or provider_licence() is None:
                 return True
             return bool(flags_without_footnote(ds))
         return False

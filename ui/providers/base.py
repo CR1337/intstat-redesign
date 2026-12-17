@@ -77,7 +77,8 @@ def make_dataset(
     long["period"] = long["period"].astype(str).str.strip()
     geo = next((d for d in geo_dimensions if d in dimensions), None)
     notes = []
-    if "freq" in dimensions and set(codes["freq"]) - {"A"}:
+    frequency = next((d for d in ("freq", "frequency") if d in dimensions), None)
+    if frequency and set(codes[frequency]) - {"A"}:
         notes.append("not_annual")
     return Dataset(
         provider=provider, file_format=file_format, code=code, title=title, updated=updated,

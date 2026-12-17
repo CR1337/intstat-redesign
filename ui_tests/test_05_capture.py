@@ -4,10 +4,15 @@ The tests write values for TEST_YEAR, for which the test data has none, check th
 them (with their links) afterwards.
 """
 import re
+import sys
 from pathlib import Path
 
 import pytest
 from playwright.sync_api import expect
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "ui"))
+import providers  # noqa: E402
 
 TEST_YEAR = 2025
 
@@ -836,3 +841,61 @@ def test_import_api_changes_at_the_provider(ui, db, fake_others, cleanup):
     ui.click("import-api_fetch")
     ui.wait_note("lässt sich nicht lesen – vermutlich hat der Anbieter seine Schnittstelle geändert")
     ui.step("Geändertes Format: klare Meldung")
+
+
+# the IMF, ILOSTAT, FAO and WHO: a real downloaded file each, and a fetch from the local stand-in of their API
+NEW_PROVIDERS = [
+    # key, name in German, sample file, its dataset code, catalogue search, the dataset in the catalogue, request seen
+    ("imf", "IWF", "imf/il_portal_timeseries-per-row.csv", "IMF:IMF.STA/IL", "liquidity", "IMF:IMF.STA/IL", "/3.0/data/dataflow/IMF.STA/IL/"),
+    ("ilo", "ILOSTAT", "ilo/UNE_DEAP_SEX_AGE_RT_A_bulk_codes.csv", "ILO:UNE_DEAP_SEX_AGE_RT", "unemployment rate",
+     "ILO:UNE_DEAP_SEX_AGE_RT", "/data/indicator/"),
+    ("fao", "FAO", "fao/Land use - FAOSTAT_data_en_2-22-2024.csv", "FAO:RL", "land use", "FAO:RL", "Inputs_LandUse"),
+    ("who", "WHO", "who/217795A_ALL_LATEST.csv", "WHO:HWF_0001", "life expectancy", "WHO:WHOSIS_000001", "/api/WHOSIS_000001"),
+]
+
+
+@pytest.mark.parametrize("key,name,sample,file_code,search,api_code,request_part", NEW_PROVIDERS, ids=[p[0] for p in NEW_PROVIDERS])
+def test_import_new_provider(ui, db, fake_new, key, name, sample, file_code, search, api_code, request_part):
+    """A real file of the provider is recognised as its dataset; its API (local stand-in) gives the same kind of data.
+
+    Nothing is saved: no indicator names these datasets, so the wizard asks for one.
+    """
+    path = ROOT / "provider_samples" / sample
+    if not path.exists():
+        pytest.skip(f"sample {sample} missing (provider_samples/ is not in git)")
+    ui.login("write-1")
+    ui.go("import")
+    ui.page.set_input_files("#import-file", str(path))
+    ui.idle(4000)
+    expect(ui.page.locator("#import-mapping .card-header")).to_contain_text(f"{name}: Datensatz {file_code}", timeout=30000)
+    assert current_step(ui) == "indicator", "no indicator names the dataset"
+    expect(ui.page.locator("#import-indicator_step")).to_contain_text(file_code)
+    ui.step(f"Datei von {name} erkannt")
+
+    open_step(ui, "data")
+    ui.page.click("#import-origin a[data-value=api]")
+    ui.idle(1000)
+    ui.page.click(f"#import-api_provider input[value={key}]")
+    ui.idle(3000)
+    ui.page.fill("#import-api_search", search)
+    ui.idle(3000)
+    assert api_code in catalogue_codes(ui), catalogue_codes(ui)
+    ui.step(f"{name}: Katalog durchsucht")
+    if catalogue_codes(ui) != [api_code]:
+        ui.page.locator("#import-api_grid td", has_text=api_code).first.click()
+        ui.idle(2500)
+    ui.click("import-api_fetch")
+    ui.idle(4000)
+    assert any(request_part in str(r) for r in fake_new[key].requests), fake_new[key].requests[-3:]
+    expect(ui.page.locator("#import-mapping .card-header")).to_contain_text(f"{name}: Datensatz {api_code}", timeout=30000)
+    assert current_step(ui) == "indicator"
+    # source and licence of the provider, or a question for what the database lacks
+    open_step(ui, "details")
+    licence = providers.PROVIDERS[key].LICENCE
+    known = db.value("SELECT COUNT(*) FROM view_lizenzen_aktuell WHERE name = %s", [licence])
+    if known:
+        expect(ui.page.locator("#import-details_step")).to_contain_text(f"Lizenz: {licence}")
+    else:
+        expect(ui.page.locator("#import-details_step")).to_contain_text(f"Die Datenbank kennt die Lizenz „{licence}“ nicht.")
+        expect(ui.page.locator("#import-licence")).to_be_attached()
+    ui.step(f"{name}: abgerufen, Indikator und Angaben gefragt")
