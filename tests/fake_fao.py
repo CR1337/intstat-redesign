@@ -175,3 +175,15 @@ def land_use() -> FakeDomain:
 def trade_matrix(size_kb: Optional[int] = None) -> FakeDomain:
     return FakeDomain("Trade: Detailed trade matrix", "Trade_DetailedTradeMatrix", TM_DATA, dict(TM_CODE_LISTS),
                       size_kb=size_kb)
+
+
+def trade_matrix_excerpt(size_kb: Optional[int] = None) -> FakeDomain:
+    """TM with FAO's real code lists and a cut of its real data (tests/bulk_samples/fao_tm, see bulk_archives.py).
+
+    size_kb: the FileSize the catalogue gives, e.g. that of the real ZIP (410792), which is over
+    api.MAX_DOWNLOAD_BYTES: the domain is then downloaded to a temporary file.
+    """
+    from bulk_archives import tm_code_lists, tm_data
+
+    return FakeDomain("Trade: Detailed trade matrix", "Trade_DetailedTradeMatrix", tm_data(), tm_code_lists(),
+                      size_kb=size_kb)

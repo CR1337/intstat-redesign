@@ -4,6 +4,12 @@ The Data Explorer's *Download* → *Table in CSV* / *Full data in CSV* gives SDM
 the API the same with `format=csvfilewithlabels`, or without labels with `format=csvfile`. STRUCTURE_ID names the
 agency and the dataflow, e.g. 'OECD.ELS.SAE:DSD_POPULATION@DF_POP_HIST(1.0)'. Countries are ISO 3166 alpha-3 codes
 (REF_AREA), aggregates such as OECD, EA20 or EU27_2020 are none. OBS_STATUS is one SDMX code per value (A = normal).
+
+The API also gives SDMX-ML and SDMX-JSON (read by providers.sdmx_ml and providers.sdmx_json): `format=genericdata`,
+`format=structurespecificdata` (SDMX-ML 2.1), Accept 'application/vnd.sdmx.data+xml;version=3.0.0' (SDMX-ML 3.0),
+`format=jsondata` (SDMX-JSON 1.0) and Accept 'application/vnd.sdmx.data+json;version=2.0.0' (SDMX-JSON 2.0, also the
+default of the 3.0 API `…/public/rest/v2/data/dataflow/…`). SDMX-JSON 1.0 names only the data structure
+(DSD_POPULATION), not the dataflow (DSD_POPULATION@DF_POP_HIST): its dataset code is then agency and data structure.
 """
 from __future__ import annotations
 
@@ -61,6 +67,8 @@ def country_code(code: str) -> Optional[str]:
 
 
 def detect(content: bytes, filename: str) -> bool:
+    if sdmx.message_kind(content) in ("xml", "json"):
+        return sdmx.owner(content).upper().startswith("OECD")
     return sdmx.is_sdmx_csv(content) and sdmx.agency_of(content).upper().startswith("OECD")
 
 
@@ -70,7 +78,10 @@ def dataset_code(agency: str, flow: str) -> str:
 
 
 def read(content: bytes, filename: str) -> Dataset:
-    parsed = sdmx.read(content.decode("utf-8-sig", errors="replace"))
+    if sdmx.message_kind(content) in ("xml", "json"):
+        parsed = sdmx.read_message(content)
+    else:
+        parsed = sdmx.read(content.decode("utf-8-sig", errors="replace"))
     long = parsed.long
     long["flag"] = long["flag"].str.upper().where(long["flag"].str.upper() != NORMAL, "")
     return make_dataset(

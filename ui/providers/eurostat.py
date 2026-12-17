@@ -10,7 +10,11 @@ the Data Browser also offers for download:
   Like 1.0, but starting with STRUCTURE, STRUCTURE_ID (and STRUCTURE_NAME with labels=name).
   labels=both writes 'code: label' into header and cells, labels=name adds a label column after each code column.
 - JSON-stat 2.0: `statistics/1.0/data/<dataset>?lang=de|en|fr`, with labels in the chosen language.
-SDMX-ML (XML) is not read.
+- SDMX-ML 2.1 (`sdmx/2.1/data/<dataset>/<key>`, GenericData by default or with Accept
+  'application/vnd.sdmx.genericdata+xml;version=2.1', StructureSpecificData with
+  'application/vnd.sdmx.structurespecificdata+xml;version=2.1') and SDMX-ML 3.0 (`sdmx/3.0/data/dataflow/ESTAT/
+  <dataset>/1.0/*?c[geo]=…`, structure-specific), read by providers.sdmx_ml. Codes only, like SDMX-CSV 1.0. An error
+  answer saved as a file (a SOAP <Fault>) raises ProviderMessage. Eurostat offers no SDMX-JSON.
 """
 from __future__ import annotations
 
@@ -77,6 +81,9 @@ def country_code(code: str) -> Optional[str]:
 def detect(content: bytes, filename: str) -> bool:
     head = content[:4000].decode("utf-8-sig", errors="replace").lstrip()
     first_line = head.split("\n", 1)[0]
+    if sdmx.message_kind(content) in ("xml", "json"):
+        # SDMX-ML/SDMX-JSON of Eurostat, or an error answer that names no agency
+        return sdmx.owner(content) in ("", "ESTAT")
     if head.startswith("{"):
         return bool(JSON_STAT.search(head))
     if "\\TIME_PERIOD" in first_line or "\\time" in first_line.lower():
@@ -86,6 +93,8 @@ def detect(content: bytes, filename: str) -> bool:
 
 
 def read(content: bytes, filename: str) -> Dataset:
+    if sdmx.message_kind(content) in ("xml", "json"):
+        return _from_parsed(sdmx.read_message(content))
     text = content.decode("utf-8-sig", errors="replace")
     stripped = text.lstrip()
     if stripped.startswith("{"):
@@ -120,10 +129,14 @@ def _read_tsv(text: str, filename: str) -> Dataset:
     return _dataset("TSV", code, "", "", {d: d for d in dimensions}, long, {})
 
 
-# SDMX-CSV 1.0 and 2.0 (read by providers.sdmx, shared with the OECD)
+# SDMX-CSV 1.0 and 2.0 (read by providers.sdmx, shared with the OECD), SDMX-ML (providers.sdmx_ml)
 
 def _read_sdmx_csv(text: str) -> Dataset:
-    parsed = sdmx.read(text)
+    return _from_parsed(sdmx.read(text))
+
+
+def _from_parsed(parsed: sdmx.Parsed) -> Dataset:
+    """SDMX-CSV, SDMX-ML or SDMX-JSON: flags in lower case, the dataset code as the API knows it (tps00001)."""
     parsed.long["flag"] = parsed.long["flag"].str.lower()
     return _dataset(parsed.file_format, parsed.flow.lower(), parsed.title, parsed.updated, parsed.dimensions, parsed.long, parsed.codes)
 

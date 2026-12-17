@@ -260,6 +260,8 @@ TEXTS: Dict[str, Tuple[str, str]] = {
     "wiz_restart": ("Weitere Daten importieren", "Import more data"),
     "wiz_choose": ("— bitte wählen —", "— please choose —"),
     "wiz_missing_data": ("Bitte eine Datei wählen oder Daten abrufen.", "Please choose a file or fetch data."),
+    "wiz_missing_data_bulk": ("Bitte links wählen, was aus der Datei gelesen werden soll, und „Auswahl lesen“.",
+                              "Please choose on the left what to read from the file, and “Read selection”."),
     "wiz_missing_indicator": ("Bitte den Indikator wählen.", "Please choose the indicator."),
     "wiz_missing_layout": ("Bitte die Spalten zuordnen bzw. die Reihe wählen.", "Please assign the columns or choose the series."),
     "wiz_missing_details": ("Bitte die Angaben vervollständigen.", "Please complete the details."),
@@ -378,38 +380,58 @@ TEXTS: Dict[str, Tuple[str, str]] = {
         "Eine Länderspalte (ISO-Code oder Name) und Jahre mit Werten; Indikator, Quelle und Lizenz wählen Sie links.",
         "A country column (ISO code or name) and years with values; choose indicator, source and licence on the left.",
     ),
-    "fmt_eurostat_formats": ("TSV (auch .tsv.gz), SDMX-CSV 1.0 und 2.0, JSON-stat", "TSV (also .tsv.gz), SDMX-CSV 1.0 and 2.0, JSON-stat"),
-    "fmt_eurostat_where": ("Data Browser (ec.europa.eu/eurostat/databrowser): Download", "Data Browser (ec.europa.eu/eurostat/databrowser): Download"),
-    "fmt_oecd_formats": ("SDMX-CSV, mit oder ohne Bezeichnungen", "SDMX-CSV, with or without labels"),
+    "fmt_eurostat_formats": (
+        "TSV (auch .tsv.gz), SDMX-CSV 1.0 und 2.0, JSON-stat, SDMX-ML 2.1 und 3.0, Excel (.xlsx) mit Codes",
+        "TSV (also .tsv.gz), SDMX-CSV 1.0 and 2.0, JSON-stat, SDMX-ML 2.1 and 3.0, Excel (.xlsx) with codes",
+    ),
+    "fmt_eurostat_where": (
+        "Data Browser (ec.europa.eu/eurostat/databrowser): Download; für Excel vorher unter Anzeigeeinstellungen die Codes einschalten",
+        "Data Browser (ec.europa.eu/eurostat/databrowser): Download; for Excel turn on the codes under Display settings first",
+    ),
+    "fmt_oecd_formats": (
+        "SDMX-CSV, mit oder ohne Bezeichnungen; Table in Excel mit Labels „Both“ oder „Identifier“; SDMX-ML 2.1 und 3.0, "
+        "SDMX-JSON 1.0 und 2.0 der Schnittstelle",
+        "SDMX-CSV, with or without labels; Table in Excel with Labels \"Both\" or \"Identifier\"; SDMX-ML 2.1 and 3.0, "
+        "SDMX-JSON 1.0 and 2.0 from the API",
+    ),
     "fmt_oecd_where": (
-        "Data Explorer (data-explorer.oecd.org): Download → Table in CSV oder Full data in CSV",
-        "Data Explorer (data-explorer.oecd.org): Download → Table in CSV or Full data in CSV",
+        "Data Explorer (data-explorer.oecd.org): Download → Table in CSV, Full data in CSV oder Table in Excel",
+        "Data Explorer (data-explorer.oecd.org): Download → Table in CSV, Full data in CSV or Table in Excel",
     ),
-    "fmt_worldbank_formats": ("CSV oder ZIP einer Indikatorseite, DataBank-CSV, JSON der Schnittstelle", "CSV or ZIP of an indicator page, DataBank CSV, API JSON"),
+    "fmt_worldbank_formats": (
+        "CSV, ZIP oder Excel (.xls) einer Indikatorseite, DataBank-CSV oder -Excel, JSON der Schnittstelle, "
+        "Massendownload der WDI (WDI_CSV.zip)",
+        "CSV, ZIP or Excel (.xls) of an indicator page, DataBank CSV or Excel, API JSON, WDI bulk download (WDI_CSV.zip)",
+    ),
     "fmt_worldbank_where": (
-        "data.worldbank.org: Indikatorseite → Download → CSV; databank.worldbank.org: Download options → CSV",
-        "data.worldbank.org: indicator page → Download → CSV; databank.worldbank.org: Download options → CSV",
+        "data.worldbank.org: Indikatorseite → Download → CSV; databank.worldbank.org: Download options → CSV; "
+        "datacatalog.worldbank.org: World Development Indicators → CSV",
+        "data.worldbank.org: indicator page → Download → CSV; databank.worldbank.org: Download options → CSV; "
+        "datacatalog.worldbank.org: World Development Indicators → CSV",
     ),
-    "fmt_imf_formats": ("CSV (eine Zeitreihe je Zeile), SDMX-CSV 1.0 und 2.0", "CSV (one time series per row), SDMX-CSV 1.0 and 2.0"),
+    "fmt_imf_formats": (
+        "CSV (eine Zeitreihe je Zeile), SDMX-CSV 1.0 und 2.0, SDMX-ML 2.1 und 3.0, SDMX-JSON",
+        "CSV (one time series per row), SDMX-CSV 1.0 and 2.0, SDMX-ML 2.1 and 3.0, SDMX-JSON",
+    ),
     "fmt_imf_where": (
-        "data.imf.org: Datensatz → Download → CSV (Timeseries per row) oder SDMX 2.1/3.0 → SDMX-CSV",
-        "data.imf.org: dataset → Download → CSV (Timeseries per row) or SDMX 2.1/3.0 → SDMX-CSV",
+        "data.imf.org: Datensatz → Download → CSV (Timeseries per row) oder SDMX 2.1/3.0 → SDMX-CSV, SDMX-ML oder SDMX-JSON",
+        "data.imf.org: dataset → Download → CSV (Timeseries per row) or SDMX 2.1/3.0 → SDMX-CSV, SDMX-ML or SDMX-JSON",
     ),
     "fmt_ilo_formats": (
-        "CSV des Bulk-Downloads (auch .csv.gz, TSV, CSV mit ;, mit Codes, gern mit Bezeichnungen), JSON, SDMX-CSV 1.0 und 2.0",
-        "CSV of the bulk download (also .csv.gz, TSV, CSV with ;, with codes, optionally with labels), JSON, SDMX-CSV 1.0 and 2.0",
+        "CSV des Bulk-Downloads (auch .csv.gz, TSV, CSV mit ;, mit Codes, gern mit Bezeichnungen), JSON, Excel (.xlsx), SDMX-CSV 1.0 und 2.0, SDMX-ML, SDMX-JSON",
+        "CSV of the bulk download (also .csv.gz, TSV, CSV with ;, with codes, optionally with labels), JSON, Excel (.xlsx), SDMX-CSV 1.0 and 2.0, SDMX-ML, SDMX-JSON",
     ),
     "fmt_ilo_where": (
         "ilostat.ilo.org: Daten → Bulk-Download oder Datenkatalog (Download mit Codes); data.ilo.org: Download → CSV",
         "ilostat.ilo.org: Data → Bulk download or data catalogue (download with codes); data.ilo.org: Download → CSV",
     ),
     "fmt_fao_formats": (
-        "CSV der Website, Massendownload als ZIP oder CSV (normalisiert oder breit)",
-        "website CSV, bulk download as ZIP or CSV (normalized or wide)",
+        "CSV oder XLS der Website, Massendownload als ZIP oder CSV (normalisiert oder breit), auch die Handelsmatrizen",
+        "website CSV or XLS, bulk download as ZIP or CSV (normalized or wide), the trade matrices too",
     ),
     "fmt_fao_where": (
-        "FAOSTAT (www.fao.org/faostat): Daten → Bereich → Download data → CSV; Bulk Downloads → All Data (Normalized)",
-        "FAOSTAT (www.fao.org/faostat): Data → domain → Download data → CSV; Bulk Downloads → All Data (Normalized)",
+        "FAOSTAT (www.fao.org/faostat): Daten → Bereich → Download data → CSV oder XLS; Bulk Downloads → All Data (Normalized)",
+        "FAOSTAT (www.fao.org/faostat): Data → domain → Download data → CSV or XLS; Bulk Downloads → All Data (Normalized)",
     ),
     "fmt_who_formats": (
         "CSV einer Indikatorseite von data.who.int, JSON der GHO-Schnittstelle (OData)",
@@ -558,6 +580,34 @@ TEXTS: Dict[str, Tuple[str, str]] = {
     "api_linked": ("„{}“ ist jetzt mit {} verknüpft.", "“{}” is now linked to {}."),
     "api_footnotes_from_flags": ("Fußnoten aus den Kennzeichen", "footnotes from the flags"),
     "api_empty": ("Für diese Auswahl hat {} keine Werte.", "{} has no values for this selection."),
+    # a bulk archive too large to read whole (WDI_CSV.zip, FAOSTAT's trade matrices)
+    "bulk_title": ("Große Datei: Auswahl", "Large file: selection"),
+    "bulk_intro": (
+        "Dieser Massendownload von {0} ist zu groß, um ihn ganz zu lesen ({1} MB Daten). Wählen Sie, was gelesen "
+        "werden soll; dafür wird die Datei einmal durchgelesen (etwa {2} s).",
+        "This bulk download from {0} is too large to be read whole ({1} MB of data). Choose what to read; for that the "
+        "file is read through once (about {2} s).",
+    ),
+    "bulk_file": (
+        "{0}: Massendownload {1} ({2}) mit {3}. Zu groß, um ihn ganz zu lesen: Wählen Sie links, was gelesen werden soll.",
+        "{0}: bulk download {1} ({2}) with {3}. Too large to read whole: choose on the left what to read.",
+    ),
+    "bulk_choose": ("{} wählen …", "Choose {} …"),
+    "bulk_choose_first": ("Bitte zuerst wählen: {}.", "Please choose first: {}."),
+    "bulk_estimate": ("Höchstens etwa {} Werte.", "At most about {} values."),
+    "bulk_estimate_large": (
+        "Etwa {} Werte – mehr als {} werden nicht übernommen. Bitte weiter eingrenzen.",
+        "About {} values – more than {} are not taken. Please narrow it down.",
+    ),
+    "bulk_read": ("Auswahl lesen", "Read selection"),
+    "bulk_reading": ("Lese die Auswahl aus {} …", "Reading the selection from {} …"),
+    "bulk_empty": ("Für diese Auswahl hat die Datei keine Werte.", "The file has no values for this selection."),
+    "bulk_too_large": (
+        "Die Auswahl hat mehr als {} Werte. Bitte weitere Dimensionen oder die Jahre eingrenzen.",
+        "The selection has more than {} values. Please narrow down more dimensions or the years.",
+    ),
+    "progress_download": ("{0} MB heruntergeladen ({1} %)", "{0} MB downloaded ({1} %)"),
+    "progress_read": ("{1} % der Datei durchgesehen", "{1} % of the file looked through"),
     "provider_fetched": ("abgerufen über die Schnittstelle", "fetched through the API"),
     "provider_file": ("{0}: Datensatz {1} ({2}), {3} Werte", "{0}: dataset {1} ({2}), {3} values"),
     "provider_updated": ("Stand der Daten: {}", "Last data update: {}"),
@@ -1258,24 +1308,24 @@ At most 300 lines are shown. For older changes, narrow down the period, person o
         (
             """Eine Datei eines Anbieters wie Eurostat oder der OECD enthält meist viele Datenreihen je Land, z. B. das BIP in mehreren Einheiten. Wählen Sie je **Dimension** (Einheit, Merkmal, Geschlecht …) einen Wert; übernommen wird die so bestimmte Reihe.
 
-- **Eurostat:** TSV (auch .tsv.gz), SDMX-CSV 1.0 und 2.0 (mit Codes oder Bezeichnungen) und JSON-stat, aus dem Data Browser unter *Download*. Länder werden über den Eurostat-Code erkannt (EL = Griechenland, UK = Vereinigtes Königreich).
-- **OECD:** SDMX-CSV aus dem Data Explorer (*Download* → *Table in CSV* oder *Full data in CSV*). Länder sind ISO-Codes (DEU, FRA).
-- **Weltbank (World Development Indicators):** die CSV- oder ZIP-Datei einer Indikatorseite (*Download* → *CSV*), ein CSV-Export aus DataBank oder JSON der Schnittstelle. Länder sind ISO-Codes.
-- **IWF:** CSV von data.imf.org (*Download* → *CSV*, eine Zeitreihe je Zeile) oder SDMX-CSV. Die frühere IFS ist dort auf Datensätze wie CPI, ER oder IL verteilt. Länder sind ISO-Codes.
-- **ILOSTAT:** CSV des Bulk-Downloads (mit Codes, auch .csv.gz), JSON oder SDMX-CSV des Data Explorers. Länder sind ISO-Codes.
-- **FAO:** CSV der FAOSTAT-Website oder ein Massendownload (ZIP). Länder sind M49-Codes (276 = Deutschland).
+- **Eurostat:** TSV (auch .tsv.gz), SDMX-CSV 1.0 und 2.0 (mit Codes oder Bezeichnungen), JSON-stat, SDMX-ML und Excel (mit eingeschalteten Codes), aus dem Data Browser unter *Download*. Länder werden über den Eurostat-Code erkannt (EL = Griechenland, UK = Vereinigtes Königreich).
+- **OECD:** SDMX-CSV aus dem Data Explorer (*Download* → *Table in CSV* oder *Full data in CSV*), *Table in Excel* (Labels „Both“ oder „Identifier“), SDMX-ML oder SDMX-JSON der Schnittstelle. Länder sind ISO-Codes (DEU, FRA).
+- **Weltbank (World Development Indicators):** die CSV-, ZIP- oder Excel-Datei einer Indikatorseite (*Download*), ein CSV- oder Excel-Export aus DataBank, JSON der Schnittstelle oder der ganze Massendownload WDI_CSV.zip (daraus wird nur der gewählte Indikator gelesen). Länder sind ISO-Codes.
+- **IWF:** CSV von data.imf.org (*Download* → *CSV*, eine Zeitreihe je Zeile) SDMX-CSV, SDMX-ML oder SDMX-JSON. Die frühere IFS ist dort auf Datensätze wie CPI, ER oder IL verteilt. Länder sind ISO-Codes.
+- **ILOSTAT:** CSV oder Excel des Bulk-Downloads (mit Codes, auch .csv.gz), JSON, SDMX-CSV, SDMX-ML oder SDMX-JSON des Data Explorers. Länder sind ISO-Codes.
+- **FAO:** CSV oder XLS der FAOSTAT-Website oder ein Massendownload (ZIP; bei den großen Handelsmatrizen wird nur die gewählte Auswahl gelesen). Länder sind M49-Codes (276 = Deutschland).
 - **WHO:** CSV einer Indikatorseite von data.who.int oder JSON der GHO-Schnittstelle. Länder sind ISO-Codes bzw. M49-Codes.
 - **Ländergruppen** (EU27_2020, OECD, WLD, Einkommensgruppen …) und Regionen werden übersprungen. **Nur Jahreswerte** werden übernommen.
 - **Indikator:** Steht der Datensatzcode bei einem Indikator unter *Kennung bei der Quelle*, wird er ausgewählt; mit z. B. „nama_10_gdp?unit=CP_MEUR&na_item=B1GQ“ auch die Werte der Dimensionen. Bei der Weltbank ist der Code der Indikator selbst, z. B. „SP.POP.TOTL“; die anderen Anbieter stellen ihr Kürzel voran, z. B. „IMF:IMF.STA/CPI“, „ILO:UNE_DEAP_SEX_AGE_RT“, „FAO:QCL“, „WHO:WHOSIS_000001“.
 - Als **Quelle** wird der Anbieter vorgeschlagen, falls vorhanden.""",
             """A file from a provider such as Eurostat or the OECD usually holds many series per country, e.g. GDP in several units. Choose one value per **dimension** (unit, item, sex …); the series so defined is taken over.
 
-- **Eurostat:** TSV (also .tsv.gz), SDMX-CSV 1.0 and 2.0 (with codes or labels) and JSON-stat, from the Data Browser under *Download*. Countries are recognised by their Eurostat code (EL = Greece, UK = United Kingdom).
-- **OECD:** SDMX-CSV from the Data Explorer (*Download* → *Table in CSV* or *Full data in CSV*). Countries are ISO codes (DEU, FRA).
-- **World Bank (World Development Indicators):** the CSV or ZIP file of an indicator page (*Download* → *CSV*), a CSV export from DataBank or JSON from the API. Countries are ISO codes.
-- **IMF:** CSV from data.imf.org (*Download* → *CSV*, one time series per row) or SDMX-CSV. The former IFS is split there into datasets such as CPI, ER or IL. Countries are ISO codes.
-- **ILOSTAT:** CSV of the bulk download (with codes, also .csv.gz), JSON or SDMX-CSV of the Data Explorer. Countries are ISO codes.
-- **FAO:** CSV from the FAOSTAT website or a bulk download (ZIP). Countries are M49 codes (276 = Germany).
+- **Eurostat:** TSV (also .tsv.gz), SDMX-CSV 1.0 and 2.0 (with codes or labels), JSON-stat, SDMX-ML and Excel (with codes turned on), from the Data Browser under *Download*. Countries are recognised by their Eurostat code (EL = Greece, UK = United Kingdom).
+- **OECD:** SDMX-CSV from the Data Explorer (*Download* → *Table in CSV* or *Full data in CSV*), *Table in Excel* (labels “Both” or “Identifier”), SDMX-ML or SDMX-JSON from the API. Countries are ISO codes (DEU, FRA).
+- **World Bank (World Development Indicators):** the CSV, ZIP or Excel file of an indicator page (*Download*), a CSV or Excel export from DataBank, JSON from the API or the whole bulk download WDI_CSV.zip (only the chosen indicator is read from it). Countries are ISO codes.
+- **IMF:** CSV from data.imf.org (*Download* → *CSV*, one time series per row) SDMX-CSV, SDMX-ML or SDMX-JSON. The former IFS is split there into datasets such as CPI, ER or IL. Countries are ISO codes.
+- **ILOSTAT:** CSV or Excel of the bulk download (with codes, also .csv.gz), JSON, SDMX-CSV, SDMX-ML or SDMX-JSON of the Data Explorer. Countries are ISO codes.
+- **FAO:** CSV or XLS from the FAOSTAT website or a bulk download (ZIP; of the big trade matrices only the chosen selection is read). Countries are M49 codes (276 = Germany).
 - **WHO:** CSV of a data.who.int indicator page or JSON from the GHO API. Countries are ISO or M49 codes.
 - **Country groups** (EU27_2020, OECD, WLD, income groups …) and regions are skipped. **Only annual values** are taken over.
 - **Indicator:** if an indicator has the dataset code as its *code at the source*, it is selected; with e.g. “nama_10_gdp?unit=CP_MEUR&na_item=B1GQ” the dimension values as well. At the World Bank the code is the indicator itself, e.g. “SP.POP.TOTL”; the other providers put their prefix first, e.g. “IMF:IMF.STA/CPI”, “ILO:UNE_DEAP_SEX_AGE_RT”, “FAO:QCL”, “WHO:WHOSIS_000001”.
@@ -1344,7 +1394,7 @@ Both lead to the same preview: data from the API are prepared exactly like a dow
         (
             """1. **Anbieter wählen:** Eurostat, OECD, Weltbank, IWF, ILOSTAT, FAO oder WHO.
 2. **Datensatz suchen:** Rechts steht der ganze Katalog des Anbieters, nach seinen Themen gruppiert. Eingrenzen lässt er sich mit Stichwörtern oder Code (z. B. „Bevölkerung Januar“ oder „nama_10_gdp“ bei Eurostat, „population“ bei der OECD, „SP.POP.TOTL“ bei der Weltbank), nach Thema (auch per Klick links in der Themenliste), danach, ob schon ein Indikator verknüpft ist (★), bei Eurostat auch nach Art und Aktualität der Daten. Eine Zeile anklicken wählt den Datensatz. Außer Eurostat führen alle Anbieter ihre Kataloge nur auf Englisch (ILOSTAT auch auf Französisch und Spanisch).
-3. **Eingrenzen:** Je Dimension die gewünschten Werte wählen; leer heißt alle. Vorgeschlagen sind Jahreswerte und Summen. Länder und Partnerländer bleiben meist leer. Ein Indikator der Weltbank hat keine Dimensionen, es kommen immer alle Länder. Die FAO lädt immer ihren ganzen Bereich herunter und filtert danach; sehr große Bereiche (Handelsmatrix) gehen nicht.
+3. **Eingrenzen:** Je Dimension die gewünschten Werte wählen; leer heißt alle. Vorgeschlagen sind Jahreswerte und Summen. Länder und Partnerländer bleiben meist leer. Ein Indikator der Weltbank hat keine Dimensionen, es kommen immer alle Länder. Die FAO lädt immer ihren ganzen Bereich herunter und filtert danach; sehr große Bereiche wie die Handelsmatrix (400 MB) werden dafür auf die Festplatte des Servers geladen, das dauert ein bis zwei Minuten.
 4. **Ab Jahr** begrenzt den Zeitraum.
 5. **Daten abrufen.** Danach geht es weiter wie bei einer Datei.
 
@@ -1353,13 +1403,43 @@ Zu große Auswahlen beantworten die Anbieter nicht oder nur zeitversetzt; dann b
 Mit ★ markiert sind die Datensätze, die ein Indikator in seiner *Kennung bei der Quelle* nennt; die Spalte „Indikator in der Datenbank“ nennt ihn, z. B. „nama_10_gdp?unit=CP_MEUR&na_item=B1GQ“; die genannten Werte sind dann schon ausgewählt. Nach dem Abruf wird der Indikator über diese Kennung gefunden. Verweist noch keiner auf die Reihe, lässt er sich dort einmal verknüpfen.""",
             """1. **Choose the provider:** Eurostat, OECD, World Bank, IMF, ILOSTAT, FAO or WHO.
 2. **Search dataset:** on the right is the provider's whole catalogue, grouped by its topics. Narrow it down by keywords or code (e.g. “population January” or “nama_10_gdp” at Eurostat, “population” at the OECD, “SP.POP.TOTL” at the World Bank), by topic (also by a click in the topic list on the left), by whether an indicator is linked already (★), and at Eurostat also by kind and how recent the data are. Clicking a row chooses the dataset. Except Eurostat, all providers keep their catalogues in English only (ILOSTAT also in French and Spanish).
-3. **Narrow down:** choose the wanted values per dimension; empty means all. Annual data and totals are suggested. Countries and partner countries usually stay empty. A World Bank indicator has no dimensions; all countries always come. The FAO always downloads its whole domain and filters afterwards; very large domains (trade matrix) are not possible.
+3. **Narrow down:** choose the wanted values per dimension; empty means all. Annual data and totals are suggested. Countries and partner countries usually stay empty. A World Bank indicator has no dimensions; all countries always come. The FAO always downloads its whole domain and filters afterwards; very large domains such as the trade matrix (400 MB) are downloaded to the server's disk for that, which takes a minute or two.
 4. **From year** limits the period.
 5. **Fetch data.** From then on it works like a file.
 
 Providers don't answer too large selections, or only later; then please narrow them down.
 
 Marked with ★ are the datasets an indicator names in its *code at the source*; the column “Indicator in the database” names it, e.g. “nama_10_gdp?unit=CP_MEUR&na_item=B1GQ”; the values named there are already chosen. After fetching, the indicator is found through this code. If none refers to the series yet, it can be linked there once.""",
+        ),
+    ),
+    "import_bulk": (
+        ("Große Dateien", "Large files"),
+        (
+            """Manche Massendownloads sind zu groß, um sie ganz zu lesen: die World Development Indicators der Weltbank (WDI_CSV.zip, 270 MB, rund 1.500 Indikatoren) oder die Handelsmatrizen der FAO (TCL, TM, bis 400 MB, entpackt 8 GB).
+
+Von solchen Dateien liest der Import zuerst nur die mitgelieferten Codelisten: welche Indikatoren, Länder, Produkte usw. es gibt. Hier wählen Sie, was davon Sie brauchen; leer heißt alle. **Ab Jahr** begrenzt den Zeitraum.
+
+**Auswahl lesen** geht die Datei dann einmal durch und behält nur die gewählten Zeilen; bei der Handelsmatrix dauert das etwa eine halbe Minute. Danach geht es weiter wie bei jeder anderen Datei eines Anbieters: Indikator, Reihe, Angaben, Prüfen.
+
+Mehr als 2 Millionen Werte werden nicht übernommen; die Schätzung unter der Auswahl zeigt, ob es passt. Kleinere Dateien (unter 100 MB) werden wie bisher ganz gelesen.""",
+            """Some bulk downloads are too large to be read whole: the World Bank's World Development Indicators (WDI_CSV.zip, 270 MB, about 1,500 indicators) or FAO's trade matrices (TCL, TM, up to 400 MB, 8 GB unpacked).
+
+Of such files the import first reads only the code lists that come with them: which indicators, countries, products etc. there are. Here you choose what you need of them; empty means all. **From year** limits the period.
+
+**Read selection** then goes through the file once and keeps only the chosen rows; for the trade matrix that takes about half a minute. After that it works like any other file from a provider: indicator, series, details, check.
+
+More than 2 million values are not taken; the estimate below the selection shows whether it fits. Smaller files (under 100 MB) are read whole as before.""",
+        ),
+    ),
+    "import_bulk_single": (
+        ("Genau eine Reihe", "Exactly one series"),
+        (
+            """Ein Indikator der Weltbank ist ein eigener Datensatz mit eigenem Code (z. B. SP.POP.TOTL), genau wie beim Download einer Indikatorseite oder beim Abruf über die Schnittstelle. Darum wird je Lesen genau einer gewählt; der Indikator der Datenbank wird dann über seine *Kennung bei der Quelle* gefunden.
+
+Die Liste ist nach den Themen der Weltbank gruppiert; mit ★ markiert und vorn stehen die Indikatoren, die schon mit einem Indikator der Datenbank verknüpft sind. Tippen sucht in Code und Name.""",
+            """A World Bank indicator is a dataset of its own with its own code (e.g. SP.POP.TOTL), just like the download of an indicator page or a fetch through the API. So exactly one is chosen per reading; the database's indicator is then found through its *code at the source*.
+
+The list is grouped by the World Bank's topics; marked with ★ and first are the indicators already linked to an indicator of the database. Typing searches code and name.""",
         ),
     ),
     "provider_factor": (

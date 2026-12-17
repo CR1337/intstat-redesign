@@ -150,3 +150,89 @@ def _dataset(file_format: str, long: pd.DataFrame, indicators: Dict[str, str], c
         dataset.code = found[0]
         dataset.title = dataset.codes["indicator"][found[0]]
     return dataset
+
+
+# the bulk download of a whole database (WDI_CSV.zip, 270 MB): too large to read whole
+
+BULK_KEYS = ["Country Name", "Country Code", "Indicator Name", "Indicator Code"]
+BULK_TITLES: Dict[str, str] = {"WDI": "World Development Indicators"}
+
+
+def open_bulk(path: str, filename: str):
+    """The World Bank's bulk ZIP of a database (https://databank.worldbank.org/data/download/WDI_CSV.zip) as a
+    providers.bulk.Bulk; None for other files.
+
+    The ZIP holds the data (WDICSV.csv: 'Country Name, Country Code, Indicator Name, Indicator Code, 1960 …', one line
+    per country and indicator, 190 MB) and code lists: WDISeries.csv (Series Code, Topic, Indicator Name …) and
+    WDICountry.csv (Country Code, Short Name, Table Name …), plus notes (WDIfootnote.csv …) that are not read. The
+    indicator is a dimension of which one code is chosen, so the data read are one World Bank dataset with the
+    indicator's code, like the indicator's own download or the API; the countries can be narrowed down.
+    """
+    import csv
+    import zipfile
+
+    from providers import api, bulk
+
+    try:
+        archive = zipfile.ZipFile(path)
+    except (zipfile.BadZipFile, OSError):
+        return None
+
+    def first_line(name: str) -> List[str]:
+        with archive.open(name) as stream:
+            line = stream.read(64 * 1024).split(b"\n", 1)[0].decode("utf-8-sig", errors="replace").strip("\r")
+        return [c.strip() for c in next(csv.reader([line]), [])]
+
+    def table(name: str) -> pd.DataFrame:
+        with archive.open(name) as stream:
+            return pd.read_csv(stream, dtype=str, keep_default_na=False, encoding="utf-8-sig")
+
+    with archive:
+        heads = {i.filename: first_line(i.filename) for i in archive.infolist() if i.filename.lower().endswith(".csv")}
+        data = next((n for n, h in heads.items() if h[:4] == BULK_KEYS), None)
+        series = next((n for n, h in heads.items() if h[:1] == ["Series Code"] and "Indicator Name" in h), None)
+        countries = next((n for n, h in heads.items() if h[:1] == ["Country Code"] and "Table Name" in h), None)
+        if data is None or series is None or countries is None:
+            return None
+        series_table, country_table = table(series), table(countries)
+        info = archive.getinfo(data)
+    header = heads[data]
+    years = [c for c in header if re.fullmatch(r"\d{4}", c)]
+    updated = "%04d-%02d-%02d" % info.date_time[:3]
+    stem = re.sub(r"(CSV|Data)?\.csv$", "", data.rsplit("/", 1)[-1], flags=re.I) or "WDI"
+    indicators = dict(zip(series_table["Series Code"].str.strip(), series_table["Indicator Name"].str.strip()))
+    topics = dict(zip(series_table["Series Code"].str.strip(), series_table.get("Topic", pd.Series("", index=series_table.index)).str.strip()))
+    names = dict(zip(country_table["Country Code"].str.strip(), country_table["Table Name"].str.strip()))
+    struct = api.Structure(code=stem, title=BULK_TITLES.get(stem.upper(), stem), dimensions={"indicator": "Indicator", "country": "Country"},
+                           codes={"indicator": indicators, "country": names}, geo="country", preferred={})
+
+    def kept_years(since: Optional[int]) -> List[str]:
+        return [y for y in years if not since or int(y) >= int(since)]
+
+    def estimate(choices, since) -> Optional[int]:
+        count = len(choices.get("indicator") or indicators) * len(choices.get("country") or names)
+        return count * len(kept_years(since))
+
+    def read(choices, since) -> Dataset:
+        if not kept_years(since):
+            raise api.NoData(", ".join(choices["indicator"]))
+        wanted = {"Indicator Code": list(choices["indicator"])}
+        if choices.get("country"):
+            wanted["Country Code"] = list(choices["country"])
+        columns = BULK_KEYS + kept_years(since)
+        with zipfile.ZipFile(path) as opened:
+            member = opened.getinfo(data)
+            frame = bulk.filter_csv(lambda: bulk.Counting(opened.open(member), member.file_size), header, wanted,
+                                    columns=columns, max_rows=max(1, bulk.MAX_VALUES // max(1, len(columns) - 4)))
+        if frame.empty:
+            raise api.NoData(", ".join(choices["indicator"]))
+        dataset = _read_bulk(frame.to_csv(index=False))
+        if dataset.observations.empty:
+            raise api.NoData(", ".join(choices["indicator"]))
+        dataset.file_format = f"{stem} bulk ZIP"
+        dataset.updated = updated
+        return dataset
+
+    return bulk.Bulk(provider="worldbank", path=path, filename=filename, file_format=f"{stem} bulk ZIP", structure=struct,
+                     reader=read, estimator=estimate, single=("indicator",), groups={"indicator": topics},
+                     data_bytes=info.file_size)

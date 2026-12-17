@@ -22,9 +22,17 @@ Countries are ISO 3166 alpha-3 codes, except Kosovo (KOS), West Bank and Gaza (W
 Aggregates: G001 (World), G163 (Euro Area) and all other G…/GX…/U… codes, the IMF's regions (AFR, APD, EUR, MCD,
 WHD, SDS) and the institutions in IL and FA (BIS, ECB, EZB, IMF …).
 
-Not read: SDMX-ML and SDMX-JSON (the portal offers them too, the CSVs carry the same), the portal's *Observation per
-row* CSV (no dataset code and the values scaled for display, e.g. in millions). There is no Excel download, only an
-Excel add-in.
+- SDMX-ML and SDMX-JSON (read by providers.sdmx_ml and providers.sdmx_json): API `2.1/data/…` with Accept
+  'application/vnd.sdmx.structurespecificdata+xml;version=2.1' (SDMX-ML 2.1, also the default; GenericData and
+  SDMX-JSON are not served there), API `3.0/data/dataflow/…` with Accept 'application/vnd.sdmx.data+xml;version=3.0.0' or
+  'application/vnd.sdmx.data+json;version=2.0.0'; the portal's *SDMX 2.1 → SDMX-ML / SDMX-JSON* and *SDMX 3.0 →
+  SDMX-ML / SDMX-JSON*. SDMX-ML 3.0 and the portal's SDMX-JSON 1.0 name no dataflow (only the data structure, e.g.
+  DSD_IL, or nothing); the dataflow is then taken from the dataset's citation ('…/datasets/IMF.STA:IL'), the portal's
+  file name (dataset_…_IMF.STA_IL_13.0.1.xml), or the data structure without 'DSD_'.
+
+Not read: the portal's *Observation per row* CSV. Its values are divided by 10^SCALE for display (e.g. millions),
+but SCALE is not in the file, and neither are the flags nor the dataset (only its file name names it). There is no
+Excel download, only an Excel add-in.
 """
 from __future__ import annotations
 
@@ -118,7 +126,8 @@ def _is_imf_agency(agency: str) -> bool:
 
 def _header(content: bytes) -> List[str]:
     text = content[:20000].decode("utf-8-sig", errors="replace").lstrip()
-    rows = list(csv.reader(io.StringIO(text.split("\n", 2)[0])))
+    # splitlines: a binary file (a workbook) may hold a lone '\r', which csv refuses
+    rows = list(csv.reader(io.StringIO((text.splitlines() or [""])[0])))
     return rows[0] if rows else []
 
 
@@ -151,6 +160,8 @@ def _is_portal(content: bytes) -> bool:
 
 
 def detect(content: bytes, filename: str) -> bool:
+    if sdmx.message_kind(content) in ("xml", "json"):
+        return _is_imf_agency(sdmx.owner(content))
     if _is_sdmx(content):
         column = "DATAFLOW" if _header(content)[0].strip().upper() == "DATAFLOW" else "STRUCTURE_ID"
         return _is_imf_agency(_agency(_first_cell(content, column)))
@@ -160,6 +171,8 @@ def detect(content: bytes, filename: str) -> bool:
 
 
 def read(content: bytes, filename: str) -> Dataset:
+    if sdmx.message_kind(content) in ("xml", "json"):
+        return _read_message(content, filename)
     text = content.decode("utf-8-sig", errors="replace").lstrip()
     if _is_sdmx(content):
         return _read_sdmx(text)
@@ -208,6 +221,33 @@ def _read_sdmx(text: str) -> Dataset:
     long["flag"] = _flags(long["flag"])
     return _dataset(parsed.file_format, dataset_code(parsed.agency, parsed.flow), parsed.title, parsed.dimensions,
                     long, parsed.codes)
+
+
+# SDMX-ML and SDMX-JSON
+
+# the dataset in the citation the portal's downloads carry, and in the portal's file names
+CITATION = re.compile(r"data\.imf\.org/en/datasets/+(IMF(?:\.[A-Z]+)?|ISORA):([A-Za-z0-9_@]+)")
+PORTAL_FILE = re.compile(r"_(IMF(?:\.[A-Z]+)?)_([A-Za-z0-9_@]+?)_\d+\.\d+\.\d+\.\w+$")
+
+
+def _message_flow(parsed: sdmx.Parsed, content: bytes, filename: str) -> Tuple[str, str]:
+    """Agency and dataflow of an SDMX-ML/SDMX-JSON message, also where it names only its data structure."""
+    if parsed.flow_kind == "dataflow" and parsed.flow:
+        return parsed.agency, parsed.flow
+    match = CITATION.search(content.decode("utf-8", errors="replace")) or PORTAL_FILE.search(filename.rsplit("/", 1)[-1])
+    if match:
+        return match.group(1), match.group(2)
+    return parsed.agency, re.sub(r"^DSD_", "", parsed.flow)
+
+
+def _read_message(content: bytes, filename: str) -> Dataset:
+    # STATUS is the IMF's flag, OBS_STATUS that of the dataflows taken over from SDMX partners (as in SDMX-CSV)
+    parsed = sdmx.read_message(content, flags=("OBS_STATUS", "STATUS"))
+    long = parsed.long
+    long["flag"] = _flags(long["flag"])
+    agency, flow = _message_flow(parsed, content, filename)
+    return _dataset(parsed.file_format, dataset_code(agency, flow), parsed.title, parsed.dimensions, long,
+                    parsed.codes)
 
 
 # the portal's CSV, one time series per row

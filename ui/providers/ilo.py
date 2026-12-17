@@ -14,7 +14,15 @@ ILOSTAT (https://ilostat.ilo.org) offers its data in these forms:
   MEASURE as dimensions and the classifications by their type (SEX, AGE, ECO …); SOURCE is an attribute.
 - SDMX-CSV of the API's SDMX facade (https://rplumber.ilo.org/sdmx/v2/data/dataflow/ILO/<id>/1.0?format=csv):
   SDMX-CSV 2.0 with <COLUMN>_LABEL columns, SOURCE as a dimension, the dataflow named DF_<indicator>_<freq>.
-Excel downloads (.xlsx of the catalogue, the Data Explorer's table) and Stata/SPSS/R files are not read.
+  With format=json the same table as a JSON list of records, read alike.
+- SDMX-ML and SDMX-JSON (read by providers.sdmx_ml and providers.sdmx_json): the SDMX service with Accept
+  'application/vnd.sdmx.genericdata+xml;version=2.1' or '…structurespecificdata+xml;version=2.1' (SDMX-ML 2.1),
+  'application/vnd.sdmx.data+json; charset=utf-8; version=1.0' or '…version=2.0.0' (SDMX-JSON), or with
+  format=structurespecificdata/genericdata; the API's SDMX facade with format=sdmx-ml (SDMX-ML 3.1) or
+  format=sdmx-json (SDMX-JSON 2.1). The SDMX service names only the data structure (UNE_DEAP_SEX_AGE_RT), which is
+  the indicator just as the dataflow DF_UNE_DEAP_SEX_AGE_RT.
+The bulk table as .xlsx (`format=.xlsx`) and the Data Explorer's *Table in Excel* are read through providers.excel;
+Stata/SPSS/R files are not read.
 
 Every format becomes the same Dataset: dataset code 'ILO:<indicator>' (without the frequency, e.g.
 'ILO:UNE_DEAP_SEX_AGE_RT'), dimensions ref_area, freq, sex and one per classification, named by the type its codes
@@ -137,7 +145,11 @@ def _header(content: bytes) -> Tuple[str, List[str]]:
 
 def detect(content: bytes, filename: str) -> bool:
     head = content[:4000].decode("utf-8-sig", errors="replace").lstrip()
+    if sdmx.message_kind(content) in ("xml", "json"):
+        return sdmx.owner(content).upper() == "ILO"
     if head.startswith("["):
+        if _is_facade_json(head):
+            return True
         return '"ref_area"' in head and '"obs_value"' in head
     if sdmx.is_sdmx_csv(content):
         return sdmx.agency_of(content).upper() == "ILO"
@@ -146,8 +158,12 @@ def detect(content: bytes, filename: str) -> bool:
 
 
 def read(content: bytes, filename: str) -> Dataset:
+    if sdmx.message_kind(content) in ("xml", "json"):
+        return _from_parsed(sdmx.read_message(content))
     text = content.decode("utf-8-sig", errors="replace")
     stripped = text.lstrip()
+    if stripped.startswith("[") and _is_facade_json(stripped[:4000]):
+        return _read_facade_json(json.loads(stripped))
     if stripped.startswith("[") or stripped.startswith("{"):
         return _read_json(json.loads(stripped))
     if sdmx.is_sdmx_csv(content):
@@ -221,8 +237,30 @@ def _read_table(frame: pd.DataFrame, file_format: str, decimal_comma: bool) -> D
     return _dataset(file_format, code, title, "", dimensions, long, codes)
 
 
+def _is_facade_json(head: str) -> bool:
+    """The SDMX facade's format=json: [{"STRUCTURE": "dataflow", "STRUCTURE_ID": "ILO:DF_…(1.0)", …}, …]."""
+    return bool(re.match(r'\[\s*\{\s*"STRUCTURE"\s*:', head)) and '"STRUCTURE_ID":"ILO:' in head.replace(" ", "")
+
+
+def _read_facade_json(records: List[dict]) -> Dataset:
+    """The facade's JSON records are its SDMX-CSV 2.0 rows: written back as CSV and read as such."""
+    columns = list(dict.fromkeys(k for record in records for k in record))
+    out = io.StringIO()
+    writer = csv.writer(out, lineterminator="\n")
+    writer.writerow(columns)
+    for record in records:
+        writer.writerow(["" if record.get(c) is None else str(record.get(c)) for c in columns])
+    parsed = sdmx.read(out.getvalue())
+    parsed.file_format = "JSON (SDMX-CSV 2.0)"
+    return _from_parsed(parsed)
+
+
 def _read_sdmx(text: str) -> Dataset:
-    parsed = sdmx.read(text)
+    return _from_parsed(sdmx.read(text))
+
+
+def _from_parsed(parsed: sdmx.Parsed) -> Dataset:
+    """SDMX-CSV, SDMX-ML or SDMX-JSON: SOURCE and a single MEASURE are no dimensions, the code is 'ILO:<indicator>'."""
     long = parsed.long
     dimensions = {d: t for d, t in parsed.dimensions.items() if d != "source"}
     # MEASURE is the indicator without its classifications; one per dataflow

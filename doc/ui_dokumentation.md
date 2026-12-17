@@ -495,7 +495,7 @@ Ablauf im Einzelnen:
     | WHO | rund 3.100 Indikatoren des Global Health Observatory in rund 40 Themen | „life expectancy“, „WHO:WHOSIS_000001“ | Englisch |
 
     Mit ★ markiert sind die Datensätze, die ein Indikator in seiner *Kennung bei der Quelle* nennt.
-3. **Eingrenzen:** Für den gewählten Datensatz erscheint je Dimension ein Feld, mit den Bezeichnungen in der Sprache der Oberfläche, soweit der Anbieter sie hat. Leer heißt alle Werte. Ein Indikator der Weltbank hat keine Dimensionen; es kommen immer alle Länder. Die FAO hat keine Schnittstelle ohne Anmeldung: Abgerufen wird ihr Massendownload, also immer der ganze Bereich, der danach gefiltert wird; die Handelsmatrizen TCL und TM sind dafür zu groß (über 200 MB). Vorgeschlagen sind die Werte, die Indikatoren in ihrer Kennung bei der Quelle nennen, sonst Jahreswerte und Summen. So bringt ein Abruf die Reihen aller verknüpften Indikatoren. Darunter steht, wie viele Werte die Auswahl höchstens umfasst; bei der OECD, deren Katalog keine Jahre nennt, ohne „Ab Jahr“ nur die Zahl der Zeitreihen.
+3. **Eingrenzen:** Für den gewählten Datensatz erscheint je Dimension ein Feld, mit den Bezeichnungen in der Sprache der Oberfläche, soweit der Anbieter sie hat. Leer heißt alle Werte. Ein Indikator der Weltbank hat keine Dimensionen; es kommen immer alle Länder. Die FAO hat keine Schnittstelle ohne Anmeldung: Abgerufen wird ihr Massendownload, also immer der ganze Bereich, der danach gefiltert wird; auch die Handelsmatrizen TCL und TM (bis 400 MB, darin eine CSV-Datei von 8 GB): Der Server lädt sie in eine temporäre Datei und liest nur die gewählten Zeilen, was bei TM etwa eine Minute dauert (Fortschrittsbalken). Vorgeschlagen sind die Werte, die Indikatoren in ihrer Kennung bei der Quelle nennen, sonst Jahreswerte und Summen. So bringt ein Abruf die Reihen aller verknüpften Indikatoren. Darunter steht, wie viele Werte die Auswahl höchstens umfasst; bei der OECD, deren Katalog keine Jahre nennt, ohne „Ab Jahr“ nur die Zahl der Zeitreihen.
 4. **Ab Jahr** begrenzt den Zeitraum.
 5. **Daten abrufen.** Die Daten kommen im Format einer heruntergeladenen Datei: JSON-stat von Eurostat, SDMX-CSV von OECD und IWF, JSON von der Weltbank (in Seiten, die zusammengefügt werden), CSV von ILOSTAT und FAO, JSON (OData) von der WHO. Während des Abrufs zeigt die Seite eine Fortschrittsmeldung; große Auswahlen können eine Minute dauern.
 
@@ -528,26 +528,35 @@ Große Auswahlen, etwa ein ganzer Datensatz mit Millionen Werten, beantworten di
 | SDMX-CSV 1.0 | `…/sdmx/2.1/data/tps00001?format=SDMX-CSV` |
 | SDMX-CSV 2.0, auch mit Bezeichnungen | `…/sdmx/3.0/data/dataflow/ESTAT/tps00001/1.0?format=csvdata&formatVersion=2.0&labels=both` |
 | JSON-stat 2.0, mit Bezeichnungen auf Deutsch | `…/statistics/1.0/data/tps00001?lang=de` |
+| SDMX-ML 2.1 (Generic oder StructureSpecific) | `…/sdmx/2.1/data/tps00001?format=genericdata` bzw. `?format=structurespecificdata` |
+| SDMX-ML 3.0 | `…/sdmx/3.0/data/dataflow/ESTAT/tps00001/1.0` |
+| Excel (.xlsx) | Data Browser: vorher unter *Anzeigeeinstellungen* „Codes“ oder „Bezeichnungen und Codes“ einschalten, dann *Download* → *Tabellenkalkulation*; Kennzeichen neben den Werten oder auf eigenem Blatt |
 
-Die Schnittstelle beginnt mit `https://ec.europa.eu/eurostat/api/dissemination`. SDMX-ML (XML) wird nicht gelesen. Dateien mit Bezeichnungen (SDMX-CSV 2.0 mit `labels=both`, JSON-stat) zeigen lesbare Namen statt Codes wie „CP_MEUR“. Große Datensätze lassen sich über die Schnittstelle vorab eingrenzen, z. B. JSON-stat mit `&unit=CP_MEUR&na_item=B1GQ`.
+Die Schnittstelle beginnt mit `https://ec.europa.eu/eurostat/api/dissemination`. Eine Excel-Datei nur mit Bezeichnungen (die Voreinstellung) wird abgelehnt, weil ohne Codes weder Länder noch Indikatoren sicher zu erkennen sind; die Meldung sagt, was umzustellen ist. SDMX-ML enthält nur Codes. Dateien mit Bezeichnungen (SDMX-CSV 2.0 mit `labels=both`, JSON-stat) zeigen lesbare Namen statt Codes wie „CP_MEUR“. Große Datensätze lassen sich über die Schnittstelle vorab eingrenzen, z. B. JSON-stat mit `&unit=CP_MEUR&na_item=B1GQ`.
 
 **Lesbare Formate der übrigen Anbieter:**
 
 | Anbieter | Format | Herkunft |
 |---|---|---|
 | OECD | SDMX-CSV 2.0, mit oder ohne Bezeichnungen | Data Explorer: *Download* → *Table in CSV* oder *Full data in CSV*; Schnittstelle `https://sdmx.oecd.org/public/rest/data/<Agentur>,<Datenfluss>,/<Schlüssel>?format=csvfilewithlabels` |
+| OECD | Excel (.xlsx) | Data Explorer: *Download* → *Table in Excel*, mit *Labels* „Both“ oder „Identifier“ (nur Namen wird abgelehnt). Dimensionen mit nur einem Wert lässt die Tabelle weg |
+| OECD | SDMX-ML 2.1 und 3.0, SDMX-JSON 1.0 und 2.0 | Schnittstelle, z. B. `?format=genericdata`, `?format=jsondata` |
 | Weltbank | CSV oder ZIP (mit zwei Metadaten-Dateien) | Indikatorseite auf data.worldbank.org: *Download* → *CSV*; `https://api.worldbank.org/v2/de/indicator/SP.POP.TOTL?downloadformat=csv` |
-| Weltbank | DataBank-CSV, auch mit mehreren Indikatoren | databank.worldbank.org: *Download options* → *CSV*; der Indikator wird dann wie eine Dimension gewählt |
+| Weltbank | Excel (.xls) einer Indikatorseite | *Download* → *EXCEL*; `…/indicator/SP.POP.TOTL?downloadformat=excel` |
+| Weltbank | DataBank-CSV oder -Excel, auch mit mehreren Indikatoren | databank.worldbank.org: *Download options* → *CSV* bzw. *Excel*; der Indikator wird dann wie eine Dimension gewählt |
+| Weltbank | Massendownload der WDI (WDI_CSV.zip, rund 280 MB, alle 1.500 Indikatoren) | datacatalog.worldbank.org: World Development Indicators → CSV; `https://databank.worldbank.org/data/download/WDI_CSV.zip`; siehe „Große Dateien“ unten |
 | Weltbank | JSON | `https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=20000` |
-| IWF | CSV „Timeseries per row“ (mit Namen oder IDs), SDMX-CSV 1.0 und 2.0 | data.imf.org: Datensatz → *Download* → *CSV* bzw. *SDMX 2.1/3.0* → *SDMX-CSV*; Schnittstelle `https://api.imf.org/external/sdmx` |
-| ILOSTAT | CSV des Bulk-Downloads (mit Codes, auch mit Bezeichnungen, .csv.gz, TSV, CSV mit ;), JSON | ilostat.ilo.org: *Daten* → *Bulk download* oder Datenkatalog; `https://rplumber.ilo.org/data/indicator/?id=UNE_DEAP_SEX_AGE_RT_A&format=.csv` |
-| ILOSTAT | SDMX-CSV 1.0 und 2.0 | data.ilo.org (Data Explorer): *Download* → CSV |
-| FAO | CSV der Website | FAOSTAT: Bereich → *Download data* → CSV |
-| FAO | Massendownload, normalisiert oder breit (ZIP oder CSV) | FAOSTAT: *Bulk Downloads*, z. B. `https://bulks-faostat.fao.org/production/Inputs_LandUse_E_All_Data_(Normalized).zip` |
+| IWF | CSV „Timeseries per row“ (mit Namen oder IDs), SDMX-CSV 1.0 und 2.0, SDMX-ML 2.1 und 3.0, SDMX-JSON | data.imf.org: Datensatz → *Download* → *CSV* bzw. *SDMX 2.1/3.0* → *SDMX-CSV*, *SDMX-ML* oder *SDMX-JSON*; Schnittstelle `https://api.imf.org/external/sdmx` |
+| ILOSTAT | CSV des Bulk-Downloads (mit Codes, auch mit Bezeichnungen, .csv.gz, TSV, CSV mit ;), Excel (.xlsx), JSON | ilostat.ilo.org: *Daten* → *Bulk download* oder Datenkatalog; `https://rplumber.ilo.org/data/indicator/?id=UNE_DEAP_SEX_AGE_RT_A&format=.csv` |
+| ILOSTAT | SDMX-CSV 1.0 und 2.0, SDMX-ML 2.1, SDMX-JSON | data.ilo.org (Data Explorer): *Download* → CSV; SDMX-ML und SDMX-JSON über dessen Schnittstelle |
+| FAO | CSV oder XLS der Website | FAOSTAT: Bereich → *Download data* → CSV bzw. XLS |
+| FAO | Massendownload, normalisiert oder breit (ZIP oder CSV), auch die Handelsmatrizen TCL und TM (siehe „Große Dateien“) | FAOSTAT: *Bulk Downloads*, z. B. `https://bulks-faostat.fao.org/production/Inputs_LandUse_E_All_Data_(Normalized).zip` |
 | WHO | CSV einer Indikatorseite | data.who.int: Indikatorseite → *Download* |
 | WHO | JSON (OData) des Global Health Observatory | `https://ghoapi.azureedge.net/api/WHOSIS_000001`, Antwort speichern |
 
-Ob eine SDMX-CSV-Datei von Eurostat, der OECD, dem IWF oder ILOSTAT stammt, entscheidet die Agentur in der Spalte STRUCTURE_ID (ESTAT, OECD.…, IMF.… oder ILO). Excel-Dateien der Anbieter werden wie eigene Tabellen gelesen.
+Ob eine SDMX-CSV-Datei von Eurostat, der OECD, dem IWF oder ILOSTAT stammt, entscheidet die Agentur in der Spalte STRUCTURE_ID (ESTAT, OECD.…, IMF.… oder ILO), bei SDMX-ML und SDMX-JSON die Agentur in der Nachricht. Excel-Dateien werden als Datei des Anbieters erkannt, wenn ihr Aufbau einem seiner Downloads entspricht; jede andere Excel-Datei ist eine eigene Tabelle. Die Diagramm-Exporte (Power BI) der WHO enthalten nur PDF oder PNG, und ihre Excel-Dateien sind Anhangtabellen von Veröffentlichungen mit eigenem Aufbau; beides lässt sich höchstens als eigene Tabelle importieren.
+
+**Große Dateien:** Der Massendownload der WDI (WDI_CSV.zip) und die Handelsmatrizen der FAO (TCL, TM, bis 400 MB) sind zu groß, um sie ganz zu lesen. Ab 100 MB liest die Seite von einem solchen Archiv nur die mitgelieferten Codelisten. In der Seitenleiste erscheint dann **„Große Datei: Auswahl“** mit einem Feld je Dimension wie beim Abruf über die Schnittstelle: bei der WDI genau ein Indikator (schon verknüpfte stehen oben) und wahlweise Länder, bei der FAO Erzeugnis, Element, Länder usw. Die Schätzung darunter nennt die Zahl der Werte (rot über 2 Millionen). **„Auswahl lesen“** geht einmal durch die Datei und behält nur die gewählten Zeilen; ein Balken zeigt den Fortschritt (WDI etwa eine Sekunde, TM mit 8 GB etwa eine halbe Minute). Danach geht es wie bei jeder Datei des Anbieters weiter. Bis dahin bleibt der Assistent im ersten Schritt. Eine neue Auswahl beginnt den Import von vorn.
 
 **Ablauf:**
 

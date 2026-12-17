@@ -37,6 +37,8 @@ ENABLED = os.environ.get("INTSTAT_UI_TESTS") == "1"
 DB_HOST = os.environ.get("INTSTAT_DB_HOST", "127.0.0.1")
 DB_PORT = int(os.environ.get("INTSTAT_DB_PORT", "3306"))
 DB_NAME = os.environ.get("INTSTAT_DB_NAME", "intstat2")
+# the UI server opens files from this size lazily if they are bulk archives (tests/bulk_archives.py builds ~20 KB ones)
+BULK_TEST_BYTES = 10_000
 TIMEOUT_MS = 60_000
 
 # accounts from database_definition/users/users.json; root comes from .env
@@ -287,7 +289,9 @@ def base_url(fake_eurostat, fake_others, fake_new):
                                                    "INTSTAT_IMF_API": fake_new["imf"].url, "INTSTAT_ILO_API": fake_new["ilo"].url,
                                                    "INTSTAT_FAO_API": fake_new["fao"].url,
                                                    "INTSTAT_WHO_API": fake_new["who"].url + "/api",
-                                                   "INTSTAT_WHO_TOPICS_API": fake_new["who"].url + "/news"},
+                                                   "INTSTAT_WHO_TOPICS_API": fake_new["who"].url + "/news",
+                                                   # small cut-down bulk archives are opened lazily like the real ones
+                                                   "INTSTAT_BULK_BYTES": str(BULK_TEST_BYTES)},
     )
     url = f"http://127.0.0.1:{port}/"
     for _ in range(120):

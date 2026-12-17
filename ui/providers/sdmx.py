@@ -5,7 +5,9 @@
   column after every code column; with labels=both 'code: label' in header and cells.
 
 The observation flag is OBS_FLAG (Eurostat: letters like 'ep') or OBS_STATUS (OECD: one SDMX code such as 'E').
-`read` gives the parts a provider module turns into its Dataset.
+`read` gives the parts a provider module turns into its Dataset. The XML and JSON forms of SDMX give the same parts
+(`providers.sdmx_ml`, `providers.sdmx_json`); `message_kind` tells the three apart, `identify` finds the agency and
+dataflow of an XML or JSON message without reading it whole.
 """
 from __future__ import annotations
 
@@ -13,7 +15,7 @@ import csv
 import io
 import re
 from dataclasses import dataclass
-from typing import Dict, Optional, Tuple
+from typing import Dict, Optional, Sequence, Tuple
 
 import pandas as pd
 
@@ -34,6 +36,8 @@ class Parsed:
     dimensions: Dict[str, str]           # id (lower case) -> title
     codes: Dict[str, Dict[str, str]]     # id -> code -> label
     long: pd.DataFrame                   # dimension columns, period, value, flag
+    # what `flow` names: the dataflow, or only the data structure (some XML and JSON messages name no dataflow)
+    flow_kind: str = "dataflow"
 
 
 def first_line(content: bytes) -> str:
@@ -114,3 +118,116 @@ def read(text: str) -> Parsed:
     title = column(ids.index("STRUCTURE_NAME")).iloc[0] if with_names and len(body) else ""
     updated = column(ids.index("LAST UPDATE")).iloc[0] if "LAST UPDATE" in ids and len(body) else ""
     return Parsed(f"SDMX-CSV {version}", agency, flow, title, updated, dimensions, codes, long)
+
+
+# XML and JSON messages: which kind, and whose
+
+XML_ROOTS = ("GenericData", "StructureSpecificData", "CompactData", "GenericTimeSeriesData",
+             "StructureSpecificTimeSeriesData", "Error", "Fault")
+_XML_ROOT = re.compile(r"<(?:[\w.-]+:)?(\w+)[\s>/]")
+_DATAFLOW_URN = re.compile(r"Dataflow=([\w.@-]+):([\w.@-]+)\(")
+_STRUCTURE_URN = re.compile(r"DataStructure=([\w.@-]+):([\w.@-]+)\(")
+_USAGE_REF = re.compile(r"<(?:[\w-]+:)?StructureUsage>\s*<(?:[\w-]+:)?Ref\b([^>]*)>")
+_STRUCTURE_REF = re.compile(r"<(?:[\w-]+:)?Structure>\s*<(?:[\w-]+:)?Ref\b([^>]*)>")
+_KEY_FAMILY = re.compile(r"<(?:[\w-]+:)?KeyFamilyRef>\s*([^<\s]+)\s*<")
+_KEY_FAMILY_AGENCY = re.compile(r"<(?:[\w-]+:)?KeyFamilyAgency>\s*([^<\s]+)\s*<")
+_XML_SENDER = re.compile(r"<(?:[\w-]+:)?Sender\s[^>]*?\bid=\"([^\"]+)\"")
+_JSON_SENDER = re.compile(r'"sender"\s*:\s*\{\s*"id"\s*:\s*"([^"]+)"')
+_ATTRIBUTE = re.compile(r'(\w+)="([^"]*)"')
+HEAD = 200_000
+
+
+def _head(content: bytes, size: int = 4000) -> str:
+    return content[:size].decode("utf-8-sig", errors="replace").lstrip()
+
+
+def message_kind(content: bytes) -> Optional[str]:
+    """'csv' for SDMX-CSV, 'xml' for an SDMX-ML message (also an error message), 'json' for SDMX-JSON, else None."""
+    head = _head(content)
+    if head.startswith("<"):
+        # skip the declaration and comments: <?xml …?><!--NSI Web Service …--><message:GenericData …>
+        body = re.sub(r"^(\s*<\?.*?\?>|\s*<!--.*?-->)*", "", head, flags=re.S).lstrip()
+        match = _XML_ROOT.match(body)
+        return "xml" if match and match.group(1) in XML_ROOTS else None
+    if head.startswith("{"):
+        if re.search(r'"dataSets"\s*:', _head(content, HEAD)):
+            return "json"
+        # an SDMX-JSON error message: {"meta": {…sdmx-json…}, "errors": [{"code": …, "title": …}]}
+        return "json" if re.search(r'"errors"\s*:\s*\[\s*\{', head) and "sdmx" in head.lower() else None
+    return "csv" if is_sdmx_csv(content) else None
+
+
+@dataclass
+class Identity:
+    """Who sent an XML or JSON message and which data it holds, as far as its header says."""
+    sender: str = ""
+    agency: str = ""
+    flow: str = ""
+    flow_kind: str = "dataflow"  # or 'datastructure' when the message names only its data structure
+
+    @property
+    def owner(self) -> str:
+        """The agency, else the sender: what decides the provider."""
+        return self.agency or self.sender
+
+
+def identify(content: bytes) -> Identity:
+    """Sender, agency and dataflow of an SDMX-ML or SDMX-JSON message, read from its first part.
+
+    The dataflow comes from a dataflow URN (namespace, StructureUsage, links) or a StructureUsage reference; failing
+    that the data structure is taken (Structure reference, data structure URN, the KeyFamilyRef of SDMX-ML 2.0 headers).
+    """
+    text = _head(content, HEAD)
+    sender = _XML_SENDER.search(text) or _JSON_SENDER.search(text)
+    identity = Identity(sender=sender.group(1) if sender else "")
+    usage = _USAGE_REF.search(text)
+    if usage:
+        attributes = dict(_ATTRIBUTE.findall(usage.group(1)))
+        if attributes.get("id"):
+            identity.agency, identity.flow = attributes.get("agencyID", ""), attributes["id"]
+            return identity
+    match = _DATAFLOW_URN.search(text)
+    if match:
+        identity.agency, identity.flow = match.group(1), match.group(2)
+        return identity
+    identity.flow_kind = "datastructure"
+    reference = _STRUCTURE_REF.search(text)
+    if reference:
+        attributes = dict(_ATTRIBUTE.findall(reference.group(1)))
+        if attributes.get("id"):
+            identity.agency, identity.flow = attributes.get("agencyID", ""), attributes["id"]
+            return identity
+    match = _STRUCTURE_URN.search(text)
+    if match:
+        identity.agency, identity.flow = match.group(1), match.group(2)
+        return identity
+    family = _KEY_FAMILY.search(text)
+    if family:
+        agency = _KEY_FAMILY_AGENCY.search(text)
+        identity.agency, identity.flow = (agency.group(1) if agency else ""), family.group(1)
+    return identity
+
+
+def owner(content: bytes) -> str:
+    """The agency of an SDMX message in any form (CSV: of its first row; XML and JSON: of its header, else the sender);
+    '' if it doesn't say."""
+    kind = message_kind(content)
+    if kind == "csv":
+        return agency_of(content)
+    if kind in ("xml", "json"):
+        return identify(content).owner
+    return ""
+
+
+def read_message(content: bytes, flags: Sequence[str] = FLAG_COLUMNS) -> Parsed:
+    """An SDMX-ML or SDMX-JSON message as the parts `read` gives for SDMX-CSV.
+
+    flags: the attributes that carry the observation flag, the first one the message has is taken.
+    """
+    from providers import sdmx_json, sdmx_ml
+    kind = message_kind(content)
+    if kind == "xml":
+        return sdmx_ml.read(content, flags)
+    if kind == "json":
+        return sdmx_json.read(content, flags)
+    raise ValueError("no SDMX-ML or SDMX-JSON message")
