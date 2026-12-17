@@ -255,7 +255,27 @@ def fake_others():
 
 
 @pytest.fixture(scope="session")
-def base_url(fake_eurostat, fake_others):
+def fake_new():
+    """Local stand-ins for the IMF, ILOSTAT, FAO and WHO APIs (tests/fake_<key>.py), by provider key."""
+    sys.path.insert(0, str(ROOT / "tests"))
+    from fake_fao import FakeFao, land_use
+    from fake_ilo import FakeIlo, unemployment
+    from fake_imf import FakeImf, international_liquidity
+    from fake_who import FakeWho, life_expectancy
+
+    fakes = {
+        "imf": FakeImf({"IMF.STA/IL": international_liquidity()}).start(),
+        "ilo": FakeIlo({"UNE_DEAP_SEX_AGE_RT": unemployment()}).start(),
+        "fao": FakeFao({"RL": land_use()}).start(),
+        "who": FakeWho({"WHOSIS_000001": life_expectancy()}).start(),
+    }
+    yield fakes
+    for fake in fakes.values():
+        fake.stop()
+
+
+@pytest.fixture(scope="session")
+def base_url(fake_eurostat, fake_others, fake_new):
     """Its own UI server on a free port, so a running server for people is not disturbed."""
     port = _free_port()
     SCREENSHOTS.mkdir(parents=True, exist_ok=True)
@@ -263,7 +283,11 @@ def base_url(fake_eurostat, fake_others):
     process = subprocess.Popen(
         [sys.executable, "-m", "shiny", "run", "--port", str(port), "ui/app.py"],
         cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, env={**os.environ, "INTSTAT_EUROSTAT_API": fake_eurostat.url,
-                                                   "INTSTAT_OECD_API": fake_others[0].url, "INTSTAT_WORLDBANK_API": fake_others[1].url},
+                                                   "INTSTAT_OECD_API": fake_others[0].url, "INTSTAT_WORLDBANK_API": fake_others[1].url,
+                                                   "INTSTAT_IMF_API": fake_new["imf"].url, "INTSTAT_ILO_API": fake_new["ilo"].url,
+                                                   "INTSTAT_FAO_API": fake_new["fao"].url,
+                                                   "INTSTAT_WHO_API": fake_new["who"].url + "/api",
+                                                   "INTSTAT_WHO_TOPICS_API": fake_new["who"].url + "/news"},
     )
     url = f"http://127.0.0.1:{port}/"
     for _ in range(120):

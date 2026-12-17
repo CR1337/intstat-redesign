@@ -1,4 +1,5 @@
-"""Import files of data providers: Eurostat, OECD, World Bank. No database, no Shiny.
+"""Import files of data providers: Eurostat, OECD, World Bank (WDI), IMF, ILOSTAT, FAO (FAOSTAT), WHO (GHO). No database,
+no Shiny.
 
 A provider module offers:
 - `detect(content, filename) -> bool`: whether the file is one of its downloads,
@@ -26,10 +27,12 @@ from typing import Dict, List, Optional, Sequence, Tuple
 import numpy as np
 import pandas as pd
 
-from providers import eurostat, oecd, worldbank
+from providers import eurostat, fao, ilo, imf, oecd, who, worldbank
 from providers.base import Dataset
 
-PROVIDERS: Dict[str, ModuleType] = {"eurostat": eurostat, "oecd": oecd, "worldbank": worldbank}
+PROVIDERS: Dict[str, ModuleType] = {
+    "eurostat": eurostat, "oecd": oecd, "worldbank": worldbank, "imf": imf, "ilo": ilo, "fao": fao, "who": who,
+}
 ANNUAL = re.compile(r"^\d{4}$")
 
 
@@ -43,6 +46,8 @@ def unpack(content: bytes) -> bytes:
         return gzip.decompress(content)
     if content[:4] == b"PK\x03\x04":
         with zipfile.ZipFile(io.BytesIO(content)) as archive:
+            if "[Content_Types].xml" in archive.namelist():
+                return content  # an Excel workbook (.xlsx) is a ZIP too, but no archive of files
             names = [n for n in archive.namelist() if not n.endswith("/") and "metadata" not in n.split("/")[-1].lower()]
             if not names:
                 return content

@@ -1,4 +1,5 @@
-"""World Bank downloads: API JSON, the bulk CSV (also as the ZIP it comes in) and DataBank CSV exports.
+"""World Bank downloads of the World Development Indicators (WDI): API JSON, the bulk CSV (also as the ZIP it comes
+in) and DataBank CSV exports.
 
 - API JSON (https://api.worldbank.org/v2/country/all/indicator/<code>?format=json): a list [paging, rows], one row per
   country and year with indicator, country, countryiso3code, date, value, obs_status.
@@ -24,7 +25,7 @@ from providers.base import Dataset, ProviderMessage, make_dataset
 NAME: str = "World Bank"
 # the name in the UI languages, where it differs from NAME
 NAMES: Dict[str, str] = {"de": "Weltbank"}
-SOURCE_NAMES: Tuple[str, ...] = ("WB", "World Bank", "Weltbank")
+SOURCE_NAMES: Tuple[str, ...] = ("WB", "WB-WDI", "WDI", "World Bank", "Weltbank")
 # the World Bank's data are published under CC BY 4.0; name as in lizenzen.name
 LICENCE: str = "CC BY 4.0"
 # the language of the labels in downloaded files (the Data Explorer and the World Bank default to English)

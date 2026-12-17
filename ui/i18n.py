@@ -243,7 +243,7 @@ TEXTS: Dict[str, Tuple[str, str]] = {
     "saving": ("Wird gespeichert …", "Saving …"),
     "entry_summary": ("{} neue und {} geänderte Werte gespeichert.", "{} new and {} changed values saved."),
     # import
-    "import_file": ("Datei (CSV, Excel, Eurostat, OECD, Weltbank)", "File (CSV, Excel, Eurostat, OECD, World Bank)"),
+    "import_file": ("Datei (CSV, Excel oder Datei eines Anbieters)", "File (CSV, Excel or a provider's file)"),
     "footnote_for_all": ("Fußnote für alle importierten Werte", "Footnote for all imported values"),
     "import_unreadable": ("Die Datei kann nicht gelesen werden: {}", "The file cannot be read: {}"),
     # the import wizard
@@ -385,16 +385,47 @@ TEXTS: Dict[str, Tuple[str, str]] = {
         "Data Explorer (data-explorer.oecd.org): Download → Table in CSV oder Full data in CSV",
         "Data Explorer (data-explorer.oecd.org): Download → Table in CSV or Full data in CSV",
     ),
-    "fmt_worldbank": ("Weltbank", "World Bank"),
     "fmt_worldbank_formats": ("CSV oder ZIP einer Indikatorseite, DataBank-CSV, JSON der Schnittstelle", "CSV or ZIP of an indicator page, DataBank CSV, API JSON"),
     "fmt_worldbank_where": (
         "data.worldbank.org: Indikatorseite → Download → CSV; databank.worldbank.org: Download options → CSV",
         "data.worldbank.org: indicator page → Download → CSV; databank.worldbank.org: Download options → CSV",
     ),
-    "fmt_after": (
-        "Ohne Datei geht es auch: Im Reiter „Schnittstelle“ werden die Daten direkt bei Eurostat, der OECD oder der Weltbank abgerufen.",
-        "It also works without a file: the “API” tab fetches the data directly from Eurostat, the OECD or the World Bank.",
+    "fmt_imf_formats": ("CSV (eine Zeitreihe je Zeile), SDMX-CSV 1.0 und 2.0", "CSV (one time series per row), SDMX-CSV 1.0 and 2.0"),
+    "fmt_imf_where": (
+        "data.imf.org: Datensatz → Download → CSV (Timeseries per row) oder SDMX 2.1/3.0 → SDMX-CSV",
+        "data.imf.org: dataset → Download → CSV (Timeseries per row) or SDMX 2.1/3.0 → SDMX-CSV",
     ),
+    "fmt_ilo_formats": (
+        "CSV des Bulk-Downloads (auch .csv.gz, TSV, CSV mit ;, mit Codes, gern mit Bezeichnungen), JSON, SDMX-CSV 1.0 und 2.0",
+        "CSV of the bulk download (also .csv.gz, TSV, CSV with ;, with codes, optionally with labels), JSON, SDMX-CSV 1.0 and 2.0",
+    ),
+    "fmt_ilo_where": (
+        "ilostat.ilo.org: Daten → Bulk-Download oder Datenkatalog (Download mit Codes); data.ilo.org: Download → CSV",
+        "ilostat.ilo.org: Data → Bulk download or data catalogue (download with codes); data.ilo.org: Download → CSV",
+    ),
+    "fmt_fao_formats": (
+        "CSV der Website, Massendownload als ZIP oder CSV (normalisiert oder breit)",
+        "website CSV, bulk download as ZIP or CSV (normalized or wide)",
+    ),
+    "fmt_fao_where": (
+        "FAOSTAT (www.fao.org/faostat): Daten → Bereich → Download data → CSV; Bulk Downloads → All Data (Normalized)",
+        "FAOSTAT (www.fao.org/faostat): Data → domain → Download data → CSV; Bulk Downloads → All Data (Normalized)",
+    ),
+    "fmt_who_formats": (
+        "CSV einer Indikatorseite von data.who.int, JSON der GHO-Schnittstelle (OData)",
+        "CSV of a data.who.int indicator page, GHO API JSON (OData)",
+    ),
+    "fmt_who_where": (
+        "data.who.int: Indikatorseite → Download; ghoapi.azureedge.net/api/<Code>: Antwort speichern",
+        "data.who.int: indicator page → Download; ghoapi.azureedge.net/api/<code>: save the answer",
+    ),
+    "fmt_after": (
+        "Ohne Datei geht es auch: Im Reiter „Schnittstelle“ werden die Daten direkt bei Eurostat, der OECD, der Weltbank, dem IWF, der ILO, der FAO oder der WHO abgerufen.",
+        "It also works without a file: the “API” tab fetches the data directly from Eurostat, the OECD, the World Bank, the IMF, the ILO, the FAO or the WHO.",
+    ),
+    "api_missing_source": ("Die Datenbank kennt {} nicht als Quelle.", "The database doesn't have {} as a source."),
+    "api_missing_licence": ("Die Datenbank kennt die Lizenz „{}“ nicht.", "The database doesn't have the licence “{}”."),
+    "api_missing_choose": ("Bitte wählen; leer heißt: wie im Vorjahr.", "Please choose; empty means: as the previous year."),
     "api_since": ("Ab Jahr (leer = alle)", "From year (empty = all)"),
     "api_estimate": ("Höchstens etwa {} Werte.", "At most about {} values."),
     "api_estimate_series": ("{} Zeitreihen, also höchstens so viele Werte je Jahr.", "{} series, so at most that many values per year."),
@@ -1210,7 +1241,7 @@ At most 300 lines are shown. For older changes, narrow down the period, person o
 - **Länder** werden über ISO-Codes (DE, DEU) und deutsche oder englische Namen erkannt; „Österreich“, „Oesterreich“ und „AUT“ sind gleich. Nicht erkannte Länder ordnen Sie von Hand zu.
 - Leere Zellen und Kennzeichen wie „..“, „-“, „n/a“ werden übersprungen.
 - Dezimalkomma oder -punkt wird erkannt.
-- **Dateien von Eurostat, OECD und Weltbank** werden erkannt; dann wählen Sie statt Spalten die Datenreihe aus.
+- **Dateien von Eurostat, OECD, Weltbank, IWF, ILOSTAT, FAO und WHO** werden erkannt; dann wählen Sie statt Spalten die Datenreihe aus.
 - Gespeichert wird erst mit **„… Werte übernehmen“**, nach der Vorschau.""",
             """Takes over values from **CSV** (separator ; , or tab) or **Excel** (.xlsx, .xls).
 
@@ -1218,28 +1249,36 @@ At most 300 lines are shown. For older changes, narrow down the period, person o
 - **Countries** are recognised by ISO codes (DE, DEU) and German or English names; “Österreich”, “Oesterreich” and “AUT” are the same. Map unrecognised countries by hand.
 - Empty cells and markers like “..”, “-”, “n/a” are skipped.
 - Decimal comma or point is detected.
-- **Files from Eurostat, the OECD and the World Bank** are recognised; you then choose the series instead of columns.
+- **Files from Eurostat, the OECD, the World Bank, the IMF, ILOSTAT, the FAO and the WHO** are recognised; you then choose the series instead of columns.
 - Nothing is saved before **“Take over … values”**, after the preview.""",
         ),
     ),
     "provider_import": (
         ("Dateien von Datenanbietern", "Files from data providers"),
         (
-            """Eine Datei von Eurostat oder der OECD enthält meist viele Datenreihen je Land, z. B. das BIP in mehreren Einheiten. Wählen Sie je **Dimension** (Einheit, Merkmal, Geschlecht …) einen Wert; übernommen wird die so bestimmte Reihe.
+            """Eine Datei eines Anbieters wie Eurostat oder der OECD enthält meist viele Datenreihen je Land, z. B. das BIP in mehreren Einheiten. Wählen Sie je **Dimension** (Einheit, Merkmal, Geschlecht …) einen Wert; übernommen wird die so bestimmte Reihe.
 
 - **Eurostat:** TSV (auch .tsv.gz), SDMX-CSV 1.0 und 2.0 (mit Codes oder Bezeichnungen) und JSON-stat, aus dem Data Browser unter *Download*. Länder werden über den Eurostat-Code erkannt (EL = Griechenland, UK = Vereinigtes Königreich).
 - **OECD:** SDMX-CSV aus dem Data Explorer (*Download* → *Table in CSV* oder *Full data in CSV*). Länder sind ISO-Codes (DEU, FRA).
-- **Weltbank:** die CSV- oder ZIP-Datei einer Indikatorseite (*Download* → *CSV*), ein CSV-Export aus DataBank oder JSON der Schnittstelle. Länder sind ISO-Codes.
+- **Weltbank (World Development Indicators):** die CSV- oder ZIP-Datei einer Indikatorseite (*Download* → *CSV*), ein CSV-Export aus DataBank oder JSON der Schnittstelle. Länder sind ISO-Codes.
+- **IWF:** CSV von data.imf.org (*Download* → *CSV*, eine Zeitreihe je Zeile) oder SDMX-CSV. Die frühere IFS ist dort auf Datensätze wie CPI, ER oder IL verteilt. Länder sind ISO-Codes.
+- **ILOSTAT:** CSV des Bulk-Downloads (mit Codes, auch .csv.gz), JSON oder SDMX-CSV des Data Explorers. Länder sind ISO-Codes.
+- **FAO:** CSV der FAOSTAT-Website oder ein Massendownload (ZIP). Länder sind M49-Codes (276 = Deutschland).
+- **WHO:** CSV einer Indikatorseite von data.who.int oder JSON der GHO-Schnittstelle. Länder sind ISO-Codes bzw. M49-Codes.
 - **Ländergruppen** (EU27_2020, OECD, WLD, Einkommensgruppen …) und Regionen werden übersprungen. **Nur Jahreswerte** werden übernommen.
-- **Indikator:** Steht der Datensatzcode bei einem Indikator unter *Kennung bei der Quelle*, wird er ausgewählt; mit z. B. „nama_10_gdp?unit=CP_MEUR&na_item=B1GQ“ auch die Werte der Dimensionen. Bei der Weltbank ist der Code der Indikator selbst, z. B. „SP.POP.TOTL“.
+- **Indikator:** Steht der Datensatzcode bei einem Indikator unter *Kennung bei der Quelle*, wird er ausgewählt; mit z. B. „nama_10_gdp?unit=CP_MEUR&na_item=B1GQ“ auch die Werte der Dimensionen. Bei der Weltbank ist der Code der Indikator selbst, z. B. „SP.POP.TOTL“; die anderen Anbieter stellen ihr Kürzel voran, z. B. „IMF:IMF.STA/CPI“, „ILO:UNE_DEAP_SEX_AGE_RT“, „FAO:QCL“, „WHO:WHOSIS_000001“.
 - Als **Quelle** wird der Anbieter vorgeschlagen, falls vorhanden.""",
-            """A file from Eurostat or the OECD usually holds many series per country, e.g. GDP in several units. Choose one value per **dimension** (unit, item, sex …); the series so defined is taken over.
+            """A file from a provider such as Eurostat or the OECD usually holds many series per country, e.g. GDP in several units. Choose one value per **dimension** (unit, item, sex …); the series so defined is taken over.
 
 - **Eurostat:** TSV (also .tsv.gz), SDMX-CSV 1.0 and 2.0 (with codes or labels) and JSON-stat, from the Data Browser under *Download*. Countries are recognised by their Eurostat code (EL = Greece, UK = United Kingdom).
 - **OECD:** SDMX-CSV from the Data Explorer (*Download* → *Table in CSV* or *Full data in CSV*). Countries are ISO codes (DEU, FRA).
-- **World Bank:** the CSV or ZIP file of an indicator page (*Download* → *CSV*), a CSV export from DataBank or JSON from the API. Countries are ISO codes.
+- **World Bank (World Development Indicators):** the CSV or ZIP file of an indicator page (*Download* → *CSV*), a CSV export from DataBank or JSON from the API. Countries are ISO codes.
+- **IMF:** CSV from data.imf.org (*Download* → *CSV*, one time series per row) or SDMX-CSV. The former IFS is split there into datasets such as CPI, ER or IL. Countries are ISO codes.
+- **ILOSTAT:** CSV of the bulk download (with codes, also .csv.gz), JSON or SDMX-CSV of the Data Explorer. Countries are ISO codes.
+- **FAO:** CSV from the FAOSTAT website or a bulk download (ZIP). Countries are M49 codes (276 = Germany).
+- **WHO:** CSV of a data.who.int indicator page or JSON from the GHO API. Countries are ISO or M49 codes.
 - **Country groups** (EU27_2020, OECD, WLD, income groups …) and regions are skipped. **Only annual values** are taken over.
-- **Indicator:** if an indicator has the dataset code as its *code at the source*, it is selected; with e.g. “nama_10_gdp?unit=CP_MEUR&na_item=B1GQ” the dimension values as well. At the World Bank the code is the indicator itself, e.g. “SP.POP.TOTL”.
+- **Indicator:** if an indicator has the dataset code as its *code at the source*, it is selected; with e.g. “nama_10_gdp?unit=CP_MEUR&na_item=B1GQ” the dimension values as well. At the World Bank the code is the indicator itself, e.g. “SP.POP.TOTL”; the other providers put their prefix first, e.g. “IMF:IMF.STA/CPI”, “ILO:UNE_DEAP_SEX_AGE_RT”, “FAO:QCL”, “WHO:WHOSIS_000001”.
 - The **provider** is suggested as source, if it exists.""",
         ),
     ),
@@ -1270,7 +1309,7 @@ Required fields carry an **asterisk**, fields marked *(optional)* may stay empty
             """Der Import fragt nur, was die Daten nicht selbst sagen:
 
 1. **Daten:** Datei wählen oder bei einem Anbieter abrufen.
-2. **Indikator:** Dateien und Abrufe von Eurostat, OECD und Weltbank finden ihn über die *Kennung bei der Quelle*. Eine eigene Tabelle nennt ihn nie; dann wird er gewählt.
+2. **Indikator:** Dateien und Abrufe der Anbieter finden ihn über die *Kennung bei der Quelle*. Eine eigene Tabelle nennt ihn nie; dann wird er gewählt.
 3. **Aufbau der Tabelle** bzw. **Reihe:** die Spalten Land, Jahr und Wert oder die Reihe eines Datensatzes, dazu nicht erkannte Länder.
 4. **Angaben:** Quelle, Lizenz und Fußnoten; bei Anbietern auch Kennzeichen und Umrechnungsfaktor.
 5. **Prüfen und übernehmen:** die Vorschau, dann speichern.
@@ -1279,7 +1318,7 @@ Schritte, die die Daten vollständig beantworten, sind als *erkannt* markiert un
             """The import only asks what the data do not say themselves:
 
 1. **Data:** choose a file or fetch from a provider.
-2. **Indicator:** files and fetches from Eurostat, the OECD and the World Bank find it through the *code at the source*. An own table never names it; then it is chosen.
+2. **Indicator:** files and fetches from the providers find it through the *code at the source*. An own table never names it; then it is chosen.
 3. **Table layout** or **Series:** the country, year and value columns or the series of a dataset, plus countries not recognised.
 4. **Details:** source, licence and footnotes; for providers also flags and conversion factor.
 5. **Check and save:** the preview, then saving.
@@ -1290,12 +1329,12 @@ Steps the data answer completely are marked *recognised* and skipped. A click on
     "import_origin": (
         ("Herkunft der Daten", "Source of the data"),
         (
-            """- **Datei:** eine CSV- oder Excel-Datei, oder eine bei Eurostat, der OECD oder der Weltbank heruntergeladene Datei.
-- **Schnittstelle:** die Daten werden direkt bei **Eurostat**, der **OECD** oder der **Weltbank** abgerufen, ohne Umweg über eine Datei. Dafür braucht der Server einen Internetzugang. Indikator, Quelle, Lizenz und Fußnoten kommen hier mit den Daten: Der Indikator ist der, dessen *Kennung bei der Quelle* die abgerufene Reihe nennt, Quelle ist der Anbieter, Lizenz CC BY 4.0, und die Kennzeichen der Werte werden zu Fußnoten.
+            """- **Datei:** eine CSV- oder Excel-Datei, oder eine bei einem Anbieter (Eurostat, OECD, Weltbank, IWF, ILOSTAT, FAO, WHO) heruntergeladene Datei.
+- **Schnittstelle:** die Daten werden direkt beim Anbieter abgerufen (**Eurostat**, **OECD**, **Weltbank**, **IWF**, **ILOSTAT**, **FAO**, **WHO**), ohne Umweg über eine Datei. Dafür braucht der Server einen Internetzugang. Indikator, Quelle, Lizenz und Fußnoten kommen hier mit den Daten: Der Indikator ist der, dessen *Kennung bei der Quelle* die abgerufene Reihe nennt, Quelle ist der Anbieter, Lizenz die des Anbieters (meist CC BY 4.0), und die Kennzeichen der Werte werden zu Fußnoten.
 
 Beide Wege führen zur selben Vorschau: Daten aus der Schnittstelle werden genauso aufbereitet wie eine heruntergeladene Datei.""",
-            """- **File:** a CSV or Excel file, or a file downloaded from Eurostat, the OECD or the World Bank.
-- **API:** the data are fetched directly from **Eurostat**, the **OECD** or the **World Bank**, without a file. The server needs internet access for this. Indicator, source, licence and footnotes come with the data here: the indicator is the one whose *code at the source* names the fetched series, the source is the provider, the licence CC BY 4.0, and the values' flags become footnotes.
+            """- **File:** a CSV or Excel file, or a file downloaded from a provider (Eurostat, OECD, World Bank, IMF, ILOSTAT, FAO, WHO).
+- **API:** the data are fetched directly from the provider (**Eurostat**, **OECD**, **World Bank**, **IMF**, **ILOSTAT**, **FAO**, **WHO**), without a file. The server needs internet access for this. Indicator, source, licence and footnotes come with the data here: the indicator is the one whose *code at the source* names the fetched series, the source is the provider, the licence the provider's (mostly CC BY 4.0), and the values' flags become footnotes.
 
 Both lead to the same preview: data from the API are prepared exactly like a downloaded file.""",
         ),
@@ -1303,18 +1342,18 @@ Both lead to the same preview: data from the API are prepared exactly like a dow
     "api_search": (
         ("Abruf über die Schnittstelle", "Fetching through the API"),
         (
-            """1. **Anbieter wählen:** Eurostat, OECD oder Weltbank.
-2. **Datensatz suchen:** Rechts steht der ganze Katalog des Anbieters, nach seinen Themen gruppiert. Eingrenzen lässt er sich mit Stichwörtern oder Code (z. B. „Bevölkerung Januar“ oder „nama_10_gdp“ bei Eurostat, „population“ bei der OECD, „SP.POP.TOTL“ bei der Weltbank), nach Thema (auch per Klick links in der Themenliste), danach, ob schon ein Indikator verknüpft ist (★), bei Eurostat auch nach Art und Aktualität der Daten. Eine Zeile anklicken wählt den Datensatz. OECD und Weltbank führen ihre Kataloge nur auf Englisch.
-3. **Eingrenzen:** Je Dimension die gewünschten Werte wählen; leer heißt alle. Vorgeschlagen sind Jahreswerte und Summen. Länder und Partnerländer bleiben meist leer. Ein Indikator der Weltbank hat keine Dimensionen, es kommen immer alle Länder.
+            """1. **Anbieter wählen:** Eurostat, OECD, Weltbank, IWF, ILOSTAT, FAO oder WHO.
+2. **Datensatz suchen:** Rechts steht der ganze Katalog des Anbieters, nach seinen Themen gruppiert. Eingrenzen lässt er sich mit Stichwörtern oder Code (z. B. „Bevölkerung Januar“ oder „nama_10_gdp“ bei Eurostat, „population“ bei der OECD, „SP.POP.TOTL“ bei der Weltbank), nach Thema (auch per Klick links in der Themenliste), danach, ob schon ein Indikator verknüpft ist (★), bei Eurostat auch nach Art und Aktualität der Daten. Eine Zeile anklicken wählt den Datensatz. Außer Eurostat führen alle Anbieter ihre Kataloge nur auf Englisch (ILOSTAT auch auf Französisch und Spanisch).
+3. **Eingrenzen:** Je Dimension die gewünschten Werte wählen; leer heißt alle. Vorgeschlagen sind Jahreswerte und Summen. Länder und Partnerländer bleiben meist leer. Ein Indikator der Weltbank hat keine Dimensionen, es kommen immer alle Länder. Die FAO lädt immer ihren ganzen Bereich herunter und filtert danach; sehr große Bereiche (Handelsmatrix) gehen nicht.
 4. **Ab Jahr** begrenzt den Zeitraum.
 5. **Daten abrufen.** Danach geht es weiter wie bei einer Datei.
 
 Zu große Auswahlen beantworten die Anbieter nicht oder nur zeitversetzt; dann bitte weiter eingrenzen.
 
 Mit ★ markiert sind die Datensätze, die ein Indikator in seiner *Kennung bei der Quelle* nennt; die Spalte „Indikator in der Datenbank“ nennt ihn, z. B. „nama_10_gdp?unit=CP_MEUR&na_item=B1GQ“; die genannten Werte sind dann schon ausgewählt. Nach dem Abruf wird der Indikator über diese Kennung gefunden. Verweist noch keiner auf die Reihe, lässt er sich dort einmal verknüpfen.""",
-            """1. **Choose the provider:** Eurostat, OECD or World Bank.
-2. **Search dataset:** on the right is the provider's whole catalogue, grouped by its topics. Narrow it down by keywords or code (e.g. “population January” or “nama_10_gdp” at Eurostat, “population” at the OECD, “SP.POP.TOTL” at the World Bank), by topic (also by a click in the topic list on the left), by whether an indicator is linked already (★), and at Eurostat also by kind and how recent the data are. Clicking a row chooses the dataset. The OECD and the World Bank keep their catalogues in English only.
-3. **Narrow down:** choose the wanted values per dimension; empty means all. Annual data and totals are suggested. Countries and partner countries usually stay empty. A World Bank indicator has no dimensions; all countries always come.
+            """1. **Choose the provider:** Eurostat, OECD, World Bank, IMF, ILOSTAT, FAO or WHO.
+2. **Search dataset:** on the right is the provider's whole catalogue, grouped by its topics. Narrow it down by keywords or code (e.g. “population January” or “nama_10_gdp” at Eurostat, “population” at the OECD, “SP.POP.TOTL” at the World Bank), by topic (also by a click in the topic list on the left), by whether an indicator is linked already (★), and at Eurostat also by kind and how recent the data are. Clicking a row chooses the dataset. Except Eurostat, all providers keep their catalogues in English only (ILOSTAT also in French and Spanish).
+3. **Narrow down:** choose the wanted values per dimension; empty means all. Annual data and totals are suggested. Countries and partner countries usually stay empty. A World Bank indicator has no dimensions; all countries always come. The FAO always downloads its whole domain and filters afterwards; very large domains (trade matrix) are not possible.
 4. **From year** limits the period.
 5. **Fetch data.** From then on it works like a file.
 

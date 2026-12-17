@@ -404,12 +404,12 @@ Aus der *Prüfliste* („Wert korrigieren“) und der *Aktualität* („Werte f�
 
 ![Import](ui_bilder/13_import.png)
 
-Die Seite übernimmt Werte aus einer **CSV- oder Excel-Datei** (.csv, .txt, .xlsx, .xls) und aus **Downloads von Eurostat, der OECD und der Weltbank** (siehe unten).
+Die Seite übernimmt Werte aus einer **CSV- oder Excel-Datei** (.csv, .txt, .xlsx, .xls) und aus **Downloads von Eurostat, der OECD, der Weltbank, dem IWF, ILOSTAT, der FAO und der WHO** (siehe unten).
 
 **Ablauf:** Der Import ist ein Assistent in fünf Schritten. Er fragt nur, was die Daten nicht selbst sagen. Oben steht die Leiste der Schritte: Schritte, die die Daten vollständig beantworten, sind als **erkannt** markiert und werden übersprungen, Schritte mit einer offenen Frage als **Angabe fehlt**. Ein Klick auf einen Schritt öffnet ihn jederzeit, auch einen erkannten, um etwas zu ändern. Unten führen **Zurück** und **Weiter: …** durch die Schritte; „Weiter“ nennt den nächsten Schritt mit einer Frage und ist gesperrt, solange im aktuellen Schritt etwas fehlt (der Grund steht daneben). Nach dem Lesen der Daten springt der Assistent gleich zum ersten Schritt mit einer Frage, bei einem vollständig erkannten Download der Weltbank zum Beispiel direkt zur Vorschau.
 
 1. **Daten:** eine **Datei** wählen oder auf dem Reiter **Schnittstelle** Daten abrufen (siehe unten). Für eine Datei bestätigt ein grüner Kasten, was gelesen wurde, z. B. „Tabelle mit 4 Zeilen und 4 Spalten“ oder „Eurostat: Datensatz tps00001 (TSV), 581 Werte“.
-2. **Indikator:** Eine eigene Tabelle nennt ihren Indikator nie; er wird gewählt, vorausgewählt ist nichts. Dateien und Abrufe von Eurostat, OECD und Weltbank finden ihn über die *Kennung bei der Quelle* (siehe unten); gibt es keinen solchen Indikator, wird er gewählt oder mit **Neuen Indikator anlegen …** angelegt. Bei untergliederten Indikatoren erscheint ein weiteres Feld mit zwei Möglichkeiten:
+2. **Indikator:** Eine eigene Tabelle nennt ihren Indikator nie; er wird gewählt, vorausgewählt ist nichts. Dateien und Abrufe der Anbieter finden ihn über die *Kennung bei der Quelle* (siehe unten); gibt es keinen solchen Indikator, wird er gewählt oder mit **Neuen Indikator anlegen …** angelegt. Bei untergliederten Indikatoren erscheint ein weiteres Feld mit zwei Möglichkeiten:
     - **aus einer Spalte der Datei:** jede Zeile hat ihren eigenen Untergliederungswert, z. B. eine Spalte „Partnerland“,
     - **ein fester Wert** für die ganze Datei, z. B. „Frankreich“.
 3. **Aufbau der Tabelle** (bei Anbieterdaten **Reihe**, siehe unten): Der Aufbau wird erkannt, die Spalten werden an ihren Namen erkannt (Land, Country, Jahr, Year, Wert, Value …). Gefragt wird nur, wenn eine Spalte nicht an ihrem Namen zu erkennen ist oder Länder bzw. Untergliederungswerte nicht erkannt werden.
@@ -447,20 +447,20 @@ Deutschland;Italy;2023;60000,0
 Deutschland;China;2023;183086,1
 ```
 
-#### Daten von Eurostat, OECD und Weltbank
+#### Daten von Anbietern: Eurostat, OECD, Weltbank, IWF, ILOSTAT, FAO und WHO
 
-Daten dieser drei Anbieter kommen auf zwei Wegen, umgeschaltet mit den Reitern unter **Herkunft der Daten**:
+Daten dieser sieben Anbieter kommen auf zwei Wegen, umgeschaltet mit den Reitern unter **Herkunft der Daten**:
 
 - **Datei:** eine beim Anbieter heruntergeladene Datei, die der Import selbst erkennt. Der Indikator wird über seine *Kennung bei der Quelle* gefunden, sonst gewählt; Quelle und Lizenz des Anbieters sind vorgewählt und lassen sich im Schritt **Angaben** ändern.
 - **Schnittstelle:** direkt beim Anbieter abgerufen, ohne Datei. Dafür braucht der Server einen Internetzugang; die Oberfläche selbst bleibt offline nutzbar. Quelle, Lizenz und Fußnoten kommen hier mit den Daten, der Indikator über seine Kennung bei der Quelle (siehe unten).
 
-Beide Wege werden zuerst in dieselbe Zwischenform gebracht: die Werte mit ihren Dimensionen, Bezeichnungen und Kennzeichen. Danach geht es für beide gleich weiter. Statt der Spaltenzuordnung zeigt der Schritt **Reihe** eine Karte „Eurostat: Datensatz …“ (oder „OECD: …“, „Weltbank: …“). Hat eine Dimension mehrere Werte, wird einer gewählt; gefragt wird nur, wenn weder der Indikator (über seine Kennung) noch die übliche Wahl des Anbieters (Jahreswerte, Summen) entscheidet. Außerdem fragt der Schritt immer, wenn die Daten **Länder enthalten, die es in der Datenbank nicht gibt**: Sie werden aufgelistet (bei der Weltbank leicht über hundert) und lassen sich einem Land zuordnen, sonst werden ihre Werte nicht übernommen. Ländergruppen und Regionen (EU, Welt, OECD …) stehen nicht in der Liste: Die Datenbank führt Werte nur für Länder, sie werden immer übersprungen.
+Beide Wege werden zuerst in dieselbe Zwischenform gebracht: die Werte mit ihren Dimensionen, Bezeichnungen und Kennzeichen. Danach geht es für beide gleich weiter. Statt der Spaltenzuordnung zeigt der Schritt **Reihe** eine Karte „Eurostat: Datensatz …“ (oder „OECD: …“, „IWF: …“ usw.). Hat eine Dimension mehrere Werte, wird einer gewählt; gefragt wird nur, wenn weder der Indikator (über seine Kennung) noch die übliche Wahl des Anbieters (Jahreswerte, Summen) entscheidet. Außerdem fragt der Schritt immer, wenn die Daten **Länder enthalten, die es in der Datenbank nicht gibt**: Sie werden aufgelistet (bei der Weltbank leicht über hundert) und lassen sich einem Land zuordnen, sonst werden ihre Werte nicht übernommen. Ländergruppen und Regionen (EU, Welt, OECD …) stehen nicht in der Liste: Die Datenbank führt Werte nur für Länder, sie werden immer übersprungen.
 
-**Welche Dateien gehen?** Solange keine Datei gewählt ist, zeigt die Seite eine Übersicht: eigene Tabellen (CSV, Excel), Eurostat (TSV, SDMX-CSV, JSON-stat), OECD (SDMX-CSV) und Weltbank (CSV/ZIP, DataBank, JSON), jeweils mit dem Weg, wie man die Datei beim Anbieter bekommt.
+**Welche Dateien gehen?** Solange keine Datei gewählt ist, zeigt die Seite eine Übersicht: eigene Tabellen (CSV, Excel) und je Anbieter seine Formate (Tabellen unten), jeweils mit dem Weg, wie man die Datei beim Anbieter bekommt.
 
 **Abruf über die Schnittstelle:**
 
-Rechts steht der **ganze Katalog** des gewählten Anbieters, nach dessen Themen gruppiert: links die Themen mit der Zahl der Einträge (bei Eurostat Themen und Unterthemen, bei der OECD Themen wie *Society › Demography*, bei der Weltbank Themen wie *Health*), rechts eine Tabelle aller Einträge mit Code, Titel, Thema, dem verknüpften Indikator der Datenbank (★) und, bei Eurostat, Zeitraum, Zahl der Werte und Stand. Eingrenzen lässt sich der Katalog nach:
+Rechts steht der **ganze Katalog** des gewählten Anbieters, nach dessen Themen gruppiert: links die Themen mit der Zahl der Einträge (bei Eurostat Themen und Unterthemen, bei der OECD Themen wie *Society › Demography*, bei der Weltbank Themen wie *Health*, beim IWF Bereiche wie *External sector*, bei ILOSTAT Thema und Datenbank, bei der FAO die Gruppen ihrer Bereiche, bei der WHO die Themen ihrer Website), rechts eine Tabelle aller Einträge mit Code, Titel, Thema, dem verknüpften Indikator der Datenbank (★) und, soweit der Anbieter sie nennt (Eurostat, ILOSTAT, FAO), Zeitraum, Zahl der Werte und Stand. Eingrenzen lässt sich der Katalog nach:
 
 - **Stichwort oder Code** (alle Wörter müssen vorkommen),
 - **Thema** (Auswahlfeld oder Klick in der Themenliste),
@@ -481,23 +481,27 @@ Geänderte Einheiten fallen wie bei Dateien in der Vorschau auf („Faktor … �
 
 Ablauf im Einzelnen:
 
-1. **Anbieter wählen:** Eurostat, OECD oder Weltbank. Ein Wechsel verwirft bereits abgerufene Daten.
+1. **Anbieter wählen:** Eurostat, OECD, Weltbank, IWF, ILOSTAT, FAO oder WHO. Ein Wechsel verwirft bereits abgerufene Daten.
 2. **Datensatz suchen:** im Katalog rechts (siehe oben), durch Stichwörter oder Code und die Filter:
 
     | Anbieter | Katalog | Beispiel | Sprache der Bezeichnungen |
     |---|---|---|---|
     | Eurostat | rund 7.600 Datensätze und Tabellen in 11 Themen | „Bevölkerung Januar“, „nama_10_gdp“ | Deutsch, Englisch, Französisch |
     | OECD | rund 1.500 Datenflüsse in 16 Themen, Code „Agentur,Datenfluss“ | „historical population“, „OECD.ELS.SAE,DSD_POPULATION@DF_POP_HIST“ | Englisch (Französisch) |
-    | Weltbank | rund 1.500 Indikatoren der World Development Indicators in 21 Themen | „forest area“, „SP.POP.TOTL“ | Englisch |
+    | Weltbank | rund 1.500 Indikatoren der World Development Indicators (WB-WDI) in 21 Themen | „forest area“, „SP.POP.TOTL“ | Englisch |
+    | IWF | rund 100 Datenflüsse in 11 Bereichen; die frühere IFS ist auf 25 Datenflüsse verteilt (CPI, ER, IL, BOP, MFS_… ), die zusätzlich unter dem Thema „International Financial Statistics (IFS)“ stehen | „consumer price“, „IMF:IMF.STA/CPI“ | Englisch |
+    | ILOSTAT | rund 1.200 Indikatoren in 27 Themen | „unemployment rate“, „ILO:UNE_DEAP_SEX_AGE_RT“ | Englisch, Französisch, Spanisch |
+    | FAO | rund 70 Bereiche von FAOSTAT in 20 Gruppen | „land use“, „FAO:QCL“ | Englisch |
+    | WHO | rund 3.100 Indikatoren des Global Health Observatory in rund 40 Themen | „life expectancy“, „WHO:WHOSIS_000001“ | Englisch |
 
     Mit ★ markiert sind die Datensätze, die ein Indikator in seiner *Kennung bei der Quelle* nennt.
-3. **Eingrenzen:** Für den gewählten Datensatz erscheint je Dimension ein Feld, mit den Bezeichnungen in der Sprache der Oberfläche, soweit der Anbieter sie hat. Leer heißt alle Werte. Ein Indikator der Weltbank hat keine Dimensionen; es kommen immer alle Länder. Vorgeschlagen sind die Werte, die Indikatoren in ihrer Kennung bei der Quelle nennen, sonst Jahreswerte und Summen. So bringt ein Abruf die Reihen aller verknüpften Indikatoren. Darunter steht, wie viele Werte die Auswahl höchstens umfasst; bei der OECD, deren Katalog keine Jahre nennt, ohne „Ab Jahr“ nur die Zahl der Zeitreihen.
+3. **Eingrenzen:** Für den gewählten Datensatz erscheint je Dimension ein Feld, mit den Bezeichnungen in der Sprache der Oberfläche, soweit der Anbieter sie hat. Leer heißt alle Werte. Ein Indikator der Weltbank hat keine Dimensionen; es kommen immer alle Länder. Die FAO hat keine Schnittstelle ohne Anmeldung: Abgerufen wird ihr Massendownload, also immer der ganze Bereich, der danach gefiltert wird; die Handelsmatrizen TCL und TM sind dafür zu groß (über 200 MB). Vorgeschlagen sind die Werte, die Indikatoren in ihrer Kennung bei der Quelle nennen, sonst Jahreswerte und Summen. So bringt ein Abruf die Reihen aller verknüpften Indikatoren. Darunter steht, wie viele Werte die Auswahl höchstens umfasst; bei der OECD, deren Katalog keine Jahre nennt, ohne „Ab Jahr“ nur die Zahl der Zeitreihen.
 4. **Ab Jahr** begrenzt den Zeitraum.
-5. **Daten abrufen.** Die Daten kommen im Format einer heruntergeladenen Datei: JSON-stat von Eurostat, SDMX-CSV von der OECD, JSON von der Weltbank (in Seiten, die zusammengefügt werden). Während des Abrufs zeigt die Seite eine Fortschrittsmeldung; große Auswahlen können eine Minute dauern.
+5. **Daten abrufen.** Die Daten kommen im Format einer heruntergeladenen Datei: JSON-stat von Eurostat, SDMX-CSV von OECD und IWF, JSON von der Weltbank (in Seiten, die zusammengefügt werden), CSV von ILOSTAT und FAO, JSON (OData) von der WHO. Während des Abrufs zeigt die Seite eine Fortschrittsmeldung; große Auswahlen können eine Minute dauern.
 
 **Indikator, Quelle, Lizenz und Fußnoten** kommen bei der Schnittstelle mit den Daten; der Indikator steht im Schritt **Indikator**, Quelle, Lizenz und Fußnoten im Schritt **Angaben**:
 
-- **Indikator:** der, dessen *Kennung bei der Quelle* den Datensatz und die gewählte Reihe nennt, z. B. `nama_10_gdp?unit=CP_MEUR&na_item=B1GQ` (Eurostat), `OECD.ELS.SAE,DSD_POPULATION@DF_POP_HIST?sex=_T` (OECD) oder `SP.POP.TOTL` (Weltbank). Viele Indikatoren tragen schon den Code der Weltbank und werden dort ohne Verknüpfen erkannt. Wechselt man die Reihe, wechselt der Indikator mit.
+- **Indikator:** der, dessen *Kennung bei der Quelle* den Datensatz und die gewählte Reihe nennt, z. B. `nama_10_gdp?unit=CP_MEUR&na_item=B1GQ` (Eurostat), `OECD.ELS.SAE,DSD_POPULATION@DF_POP_HIST?sex=_T` (OECD) oder `SP.POP.TOTL` (Weltbank); die übrigen Anbieter stellen ihr Kürzel voran: `IMF:IMF.STA/CPI?…`, `ILO:UNE_DEAP_SEX_AGE_RT?sex=SEX_T`, `FAO:QCL?item=0111&element=5510`, `WHO:WHOSIS_000001?sex=SEX_BTSX`. Viele Indikatoren tragen schon den Code der Weltbank und werden dort ohne Verknüpfen erkannt. Wechselt man die Reihe, wechselt der Indikator mit.
 - **Indikator verknüpfen:** Verweist noch kein Indikator auf die Reihe, fragt der Schritt **Indikator** in einem gelben Kasten danach. Dort den Indikator wählen und **„Indikator verknüpfen“** klicken: Seine Kennung bei der Quelle wird auf die Reihe gesetzt (eine bisherige Kennung, etwa der Weltbank, wird ersetzt und darunter angezeigt). Ab dann wird er bei jedem Abruf erkannt.
 - **Neuen Indikator anlegen:** Gibt es den Indikator noch nicht, startet **„Neuen Indikator anlegen …“** im gelben Kasten einen Assistenten (bei Eurostat-Dateien steht die Schaltfläche in der Karte). Er fragt in vier Schritten alles ab, was die Datenbank für einen Indikator braucht; Pflichtangaben tragen ein \*, freiwillige Felder „(optional)“. Jeder Schritt wird geprüft, bevor es weitergeht; „Zurück“ behält alle Eingaben.
 
@@ -509,7 +513,7 @@ Ablauf im Einzelnen:
     | 4. Kennung und Überblick | Kennung bei der Quelle (optional), dazu alle Angaben im Überblick | die Kennung der gewählten Reihe |
 
     Erst **„Indikator anlegen“** schreibt in die Datenbank: das neue Thema und die neue Einheit, falls gewählt, dann den Indikator. Über seine Kennung wird er sofort gefunden, die Vorschau erscheint; bei Dateien ist er in der Seitenleiste ausgewählt.
-- **Quelle:** der Anbieter, gefunden über die Kurznamen der Quellen („Eurostat“, „OECD“, „WB“ oder „Weltbank“); **Lizenz:** CC BY 4.0, unter der alle drei ihre Daten veröffentlichen. Fehlen sie in der Datenbank, gilt wie bei Dateien „wie im Vorjahr“.
+- **Quelle:** der Anbieter, gefunden über die Kurznamen der Quellen („Eurostat“, „OECD“, „WB“, „WB-WDI“ oder „Weltbank“, „IWF“ oder „IMF“, „ILO“ oder „ILOSTAT“, „FAO“, „WHO“); **Lizenz:** die des Anbieters: CC BY 4.0 bei Eurostat, OECD, Weltbank, ILOSTAT und FAO, „IMF-Nutzungsbedingungen“ beim IWF, „WHO Data Terms“ bei der WHO. Fehlt die Quelle oder die Lizenz in der Datenbank, fragt der Schritt **Angaben** danach; leer heißt „wie im Vorjahr“.
 - **Fußnoten:** aus den Kennzeichen der Werte (siehe Schritt 5 unten).
 
 Große Auswahlen, etwa ein ganzer Datensatz mit Millionen Werten, beantworten die Anbieter nicht sofort (Eurostat) oder nur sehr langsam (OECD); Antworten über 200 MB bricht der Server ab. Die Seite meldet dann „Die Auswahl ist zu groß“; bitte weitere Dimensionen oder die Jahre eingrenzen. Ab etwa 200.000 Werten warnt die Schätzung schon vorher.
@@ -527,7 +531,7 @@ Große Auswahlen, etwa ein ganzer Datensatz mit Millionen Werten, beantworten di
 
 Die Schnittstelle beginnt mit `https://ec.europa.eu/eurostat/api/dissemination`. SDMX-ML (XML) wird nicht gelesen. Dateien mit Bezeichnungen (SDMX-CSV 2.0 mit `labels=both`, JSON-stat) zeigen lesbare Namen statt Codes wie „CP_MEUR“. Große Datensätze lassen sich über die Schnittstelle vorab eingrenzen, z. B. JSON-stat mit `&unit=CP_MEUR&na_item=B1GQ`.
 
-**Lesbare Formate von OECD und Weltbank:**
+**Lesbare Formate der übrigen Anbieter:**
 
 | Anbieter | Format | Herkunft |
 |---|---|---|
@@ -535,8 +539,15 @@ Die Schnittstelle beginnt mit `https://ec.europa.eu/eurostat/api/dissemination`.
 | Weltbank | CSV oder ZIP (mit zwei Metadaten-Dateien) | Indikatorseite auf data.worldbank.org: *Download* → *CSV*; `https://api.worldbank.org/v2/de/indicator/SP.POP.TOTL?downloadformat=csv` |
 | Weltbank | DataBank-CSV, auch mit mehreren Indikatoren | databank.worldbank.org: *Download options* → *CSV*; der Indikator wird dann wie eine Dimension gewählt |
 | Weltbank | JSON | `https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=20000` |
+| IWF | CSV „Timeseries per row“ (mit Namen oder IDs), SDMX-CSV 1.0 und 2.0 | data.imf.org: Datensatz → *Download* → *CSV* bzw. *SDMX 2.1/3.0* → *SDMX-CSV*; Schnittstelle `https://api.imf.org/external/sdmx` |
+| ILOSTAT | CSV des Bulk-Downloads (mit Codes, auch mit Bezeichnungen, .csv.gz, TSV, CSV mit ;), JSON | ilostat.ilo.org: *Daten* → *Bulk download* oder Datenkatalog; `https://rplumber.ilo.org/data/indicator/?id=UNE_DEAP_SEX_AGE_RT_A&format=.csv` |
+| ILOSTAT | SDMX-CSV 1.0 und 2.0 | data.ilo.org (Data Explorer): *Download* → CSV |
+| FAO | CSV der Website | FAOSTAT: Bereich → *Download data* → CSV |
+| FAO | Massendownload, normalisiert oder breit (ZIP oder CSV) | FAOSTAT: *Bulk Downloads*, z. B. `https://bulks-faostat.fao.org/production/Inputs_LandUse_E_All_Data_(Normalized).zip` |
+| WHO | CSV einer Indikatorseite | data.who.int: Indikatorseite → *Download* |
+| WHO | JSON (OData) des Global Health Observatory | `https://ghoapi.azureedge.net/api/WHOSIS_000001`, Antwort speichern |
 
-Ob eine SDMX-CSV-Datei von Eurostat oder der OECD stammt, entscheidet die Agentur in der Spalte STRUCTURE_ID (ESTAT oder OECD.…).
+Ob eine SDMX-CSV-Datei von Eurostat, der OECD, dem IWF oder ILOSTAT stammt, entscheidet die Agentur in der Spalte STRUCTURE_ID (ESTAT, OECD.…, IMF.… oder ILO). Excel-Dateien der Anbieter werden wie eigene Tabellen gelesen.
 
 **Ablauf:**
 
@@ -544,12 +555,12 @@ Ob eine SDMX-CSV-Datei von Eurostat oder der OECD stammt, entscheidet die Agentu
 2. **Indikator:** Steht der Datensatzcode bei einem Indikator unter *Kennung bei der Quelle*, wird er beim Hochladen ausgewählt. Mit z. B. `nama_10_gdp?unit=CP_MEUR&na_item=B1GQ` sind auch die Dimensionen voreingestellt. Die Seite zeigt die passende Kennung für die aktuelle Auswahl als Tipp an.
 3. **Untergliederung:** Bei untergliederten Indikatoren wählt man die Dimension, deren Werte die Untergliederungswerte sind; die Dimension „partner“ ist vorgeschlagen.
 4. **Umrechnungsfaktor:** Jeder Wert wird damit multipliziert, z. B. 0,000001 für Personen → Mio. Personen. Liegen die Werte der Datei um eine Zehnerpotenz neben den gespeicherten, schlägt die Vorschau den Faktor vor („Faktor … übernehmen“).
-5. **Kennzeichen als Fußnote:** Eurostat-Kennzeichen, auch kombinierte wie „ep“, werden zu Fußnoten. Vorgeschlagen sind p → v (vorläufig), e → s (geschätzt), b → b (Zeitreihenbruch), f → p (Prognose), u → u (geringe Zuverlässigkeit). Die OECD hat einen Status je Wert (OBS_STATUS): E → s (geschätzt), P → v (vorläufig), F → p (Prognose), B → b, R → r, U → u; „A“ (normaler Wert) ist kein Kennzeichen. Die Weltbank liefert praktisch keine Kennzeichen. Die Spalte „Kennzeichen“ der Vorschau zeigt sie je Wert.
+5. **Kennzeichen als Fußnote:** Eurostat-Kennzeichen, auch kombinierte wie „ep“, werden zu Fußnoten. Vorgeschlagen sind p → v (vorläufig), e → s (geschätzt), b → b (Zeitreihenbruch), f → p (Prognose), u → u (geringe Zuverlässigkeit). Die OECD hat einen Status je Wert (OBS_STATUS): E → s (geschätzt), P → v (vorläufig), F → p (Prognose), B → b, R → r, U → u; „A“ (normaler Wert) ist kein Kennzeichen. Der IWF hat „B“ (Zeitreihenbruch), ILOSTAT B → b, I und M → s (geschätzt), U → u; die FAO E und I → s, B → b, P → v, F → p, U → u, „A“ (amtlich) ist kein Kennzeichen; bei der WHO werden Werte, die nur als Grenze angegeben sind („<500“), zu u. Die Weltbank liefert praktisch keine Kennzeichen. Die Spalte „Kennzeichen“ der Vorschau zeigt sie je Wert.
 6. Als **Quelle** ist bei Dateien der Anbieter vorgeschlagen, wenn es ihn gibt.
 
-**Länder** werden bei OECD und Weltbank über den dreistelligen ISO-Code erkannt (DEU, FRA), bei Eurostat über den Eurostat-Code, der fast immer der ISO-Code ist. Ausnahmen sind EL (Griechenland), UK (Vereinigtes Königreich) und CN_X_HK (China). Übersprungen werden:
+**Länder** werden bei OECD, Weltbank, IWF, ILOSTAT und in der JSON-Datei der WHO über den dreistelligen ISO-Code erkannt (DEU, FRA), bei der FAO und in der CSV-Datei der WHO über den M49-Code (276 = Deutschland), bei Eurostat über den Eurostat-Code, der fast immer der ISO-Code ist. Ausnahmen sind EL (Griechenland), UK (Vereinigtes Königreich) und CN_X_HK (China). Übersprungen werden:
 
-- Ländergruppen und Regionen (EU27_2020, EA20, DE1; bei der OECD z. B. OECD, EA20; bei der Weltbank Regionen und Einkommensgruppen wie WLD, EUU, HIC), auch als Partner,
+- Ländergruppen und Regionen (EU27_2020, EA20, DE1; bei der OECD z. B. OECD, EA20; bei der Weltbank Regionen und Einkommensgruppen wie WLD, EUU, HIC; beim IWF z. B. G001; bei ILOSTAT X01 … X99; bei der FAO Welt, Kontinente und Ländergruppen; bei der WHO Regionen und Einkommensgruppen), auch als Partner,
 - Länder und Partner, die es in der Datenbank nicht gibt. Sie können trotzdem von Hand zugeordnet werden.
 - nicht jährliche Werte (Quartale, Monate).
 
